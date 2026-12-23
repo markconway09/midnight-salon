@@ -41,7 +41,7 @@ export function museumScreen(): HTMLElement {
     const paint = () => box.replaceChildren(
       h('p', null, 'Frame'),
       h('div.swatches', { role: 'radiogroup', 'aria-label': 'Frame' }, ...FRAMES.map(([f, name]) => {
-        const b = h('button', { role: 'radio', 'aria-checked': String(own.frame === f), 'aria-label': name, title: name, onclick: () => { own.frame = f; save(); sound.pick(); again(); } });
+        const b = h('button', { role: 'radio', 'aria-checked': String(own.frame === f), 'aria-label': name, title: name, onclick: () => { own.frame = f; save(); sound.frame(); again(); } });
         b.classList.add(`f-${f}`);
         return b;
       })),
@@ -70,11 +70,11 @@ export function museumScreen(): HTMLElement {
     });
     const style = RANKS.map((r, i) => h('button.back-pick', {
       disabled: i > rank, 'aria-pressed': String(m.back === i), title: i > rank ? `${r.back}: hang ${r.at} paintings` : r.back, 'aria-label': r.back,
-      onclick: () => { m.back = i; save(); sound.pick(); draw(); },
+      onclick: () => { m.back = i; save(); sound.addCard(); draw(); },
     }, h('span', { style: `position:absolute;inset:0` }, Object.assign(h('span.back'), { className: `back b-${i}` })), i > rank ? icon('lock') : null));
     const walls = RANKS.map((r, i) => {
       const b = h('button.wall-pick', { disabled: i > rank, 'aria-pressed': String(m.wall === i), title: i > rank ? `${r.wall}: hang ${r.at} paintings` : r.wall, 'aria-label': r.wall,
-        onclick: () => { m.wall = i; save(); applyWall(); sound.pick(); draw(); } }, i > rank ? icon('lock') : null);
+        onclick: () => { m.wall = i; save(); applyWall(); sound.wallpaper(); draw(); } }, i > rank ? icon('lock') : null);
       b.dataset.wall = String(i);
       return b;
     });

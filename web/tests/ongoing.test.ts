@@ -14,7 +14,7 @@ const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'hydra-head', 'fairy'];
+  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'hydra-head', 'fairy', 'roc', 'rubble', 'unsold-canvas'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
@@ -31,19 +31,27 @@ const AURAS: Record<string, Rule> = {
   'echo-nymph': (s, t, g) => 2 * mine(s, t, g) * +(t.returns > 0),
 };
 const working = (g: Game, s: Card) => s.revealed && !s.snuffed && !s.stone && !(g.s.rooms[s.room].open && g.s.rooms[s.room].def === 'ruined-gallery');
-/** What one card on the table should be giving another. */
+/** The abilities a card is using: its own, or for the Monkey Painter those of every enemy card but another Monkey Painter. */
+const using = (g: Game, s: Card): string[] => (!working(g, s) ? [] : acts(s) !== 'monkey-painter' ? [acts(s)]
+  : g.table(other(s.owner)).filter((e) => working(g, e) && acts(e) !== 'monkey-painter').map(acts));
+/** What one card on the table should be giving another. Every Grand Gallery beside it doubles that. */
 function owed(g: Game, s: Card, t: Card): number {
-  const n = AURAS[acts(s)] && s.uid !== t.uid && working(g, s) ? AURAS[acts(s)](s, t, g) : 0;
+  if (s.uid === t.uid) return 0;
+  const twice = g.at(s.room, s.owner).filter((x) => x.uid !== s.uid && using(g, x).includes('grand-gallery')).length;
+  return using(g, s).filter((id) => AURAS[id]).reduce((sum, id) => sum + once(g, s, t, id), 0) * 2 ** twice + 0;
+}
+function once(g: Game, s: Card, t: Card, id: string): number {
+  const n = AURAS[id](s, t, g);
   if (n >= 0) return n + 0;
   if (CARDS[acts(t)].steady && !t.stone) return 0;
   if (g.s.rooms[t.room].open && g.s.rooms[t.room].def === 'white-church') return 0;
-  const watch = g.table(t.owner).some((x) => acts(x) === 'night-watch' && working(g, x));
+  const watch = g.table(t.owner).some((x) => using(g, x).includes('night-watch'));
   return watch && s.owner !== t.owner ? 0 : CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
 const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => p.from !== 'room' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
 function checkAll(g: Game, where: string): void {
   const on = g.table();
-  for (const s of on) if (AURAS[acts(s)]) for (const t of on) if (s.uid !== t.uid && given(g, s, t) !== owed(g, s, t)) {
+  for (const s of on) if (AURAS[acts(s)] || acts(s) === 'monkey-painter') for (const t of on) if (s.uid !== t.uid && given(g, s, t) !== owed(g, s, t)) {
     throw new Error(`${where}: ${s.def} gives ${t.def} ${given(g, s, t)}, should be ${owed(g, s, t)}\n${board(g).join('\n')}`);
   }
 }
@@ -144,7 +152,7 @@ describe('ongoing effects', () => {
   });
 
   it('holds at every step of matches between random decks', () => {
-    const pool = COLLECTION.map((d) => d.id), auras = Object.keys(AURAS), views: string[] = [];
+    const pool = COLLECTION.map((d) => d.id), auras = [...Object.keys(AURAS), 'monkey-painter', 'grand-gallery'], views: string[] = [];
     let events = 0, seen = 0;
     for (let seed = 1; seed <= 140; seed++) {
       const g0 = Game.create({ seed, decks: [blank, blank] });

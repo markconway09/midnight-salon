@@ -75,7 +75,7 @@ room('starry-village', 'The Starry Village', 'Whoever is winning here has +1 can
   candles: (g, r, s) => (g.total(r, s) > g.total(r, other(s)) ? 1 : 0),
 });
 room('isle-of-the-dead', 'Isle of the Dead', 'When your card is discarded or destroyed, a 2-Power Shade arrives on your side here.', {
-  onLost: (g, r, c) => { g.summon(c.owner, 'shade', r); },
+  onLost: (g, r, c) => { g.arrive(c.owner, 'shade', r); },
 });
 room('erupting-mountain', 'The Erupting Mountain', 'At the end of hour 4, every card here is destroyed.', {
   onHour: (g, r) => {
@@ -116,10 +116,10 @@ room('steam-railway', 'The Steam Railway', 'Each hour, the weakest card on each 
   onHour: (g, r) => { if (g.s.hour < HOURS) for (const s of sides) { const c = g.weakest(g.at(r, s)); if (c) g.moveRandom(c); } },
 });
 room('sunday-island', 'The Sunday Island', 'When this room opens, two 1-Power Strollers arrive on each side.', {
-  onOpen: (g, r) => { for (const s of sides) for (let i = 0; i < 2; i++) g.summon(s, 'stroller', r); },
+  onOpen: (g, r) => { for (const s of sides) for (let i = 0; i < 2; i++) g.arrive(s, 'stroller', r); },
 });
 room('mirror-bar', 'The Mirror Bar', 'At the end of hour 5, a copy of the strongest card on each side arrives here.', {
-  onHour: (g, r) => { if (g.s.hour === 5) for (const s of sides) { const c = g.strongest(g.at(r, s)); if (c) g.summon(s, g.copyOf(c, s), r); } },
+  onHour: (g, r) => { if (g.s.hour === 5) for (const s of sides) { const c = g.strongest(g.at(r, s)); if (c) g.arrive(s, g.copyOf(c, s), r); } },
 });
 room('playground', 'The Playground', 'When this room opens, both players get two random 1-Cost cards.', {
   onOpen: (g) => { for (const s of sides) for (let i = 0; i < 2; i++) g.give(s, g.pick(g.oneCosts())!); },

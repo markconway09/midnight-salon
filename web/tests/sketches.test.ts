@@ -168,10 +168,10 @@ describe('the Wild Hunt', () => {
     const g = lab();
     g.gather(0, 7);
     const l = play(g, 0, 'hunt-leader', 2);
-    expect(g.raw(hunt(g)[0])).toBe(10);
-    expect(g.raw(l)).toBe(CARDS['hunt-leader'].power + 5);
+    expect(g.raw(l)).toBe(CARDS['hunt-leader'].power + 7);
     play(g, 0, 'erlking', 1);
-    expect(hunt(g).map((c) => g.raw(c))).toEqual([10, 10]);
+    expect(hunt(g).map((c) => g.raw(c))).toEqual([9, 9]);
+    expect(g.raw(play(g, 0, 'hunt-leader', 0))).toBe(CARDS['hunt-leader'].power + 18); // both of them
   });
   it('gathers from riders, wolves, the dead and the headless', () => {
     const g = lab();
@@ -396,24 +396,37 @@ describe('cards that used to draw', () => {
 });
 
 describe('Repaint', () => {
-  it('turns a card into a painting that costs 1 more, keeps gained Power and skips the Unveil', () => {
-    for (let seed = 0; seed < 40; seed++) {
-      const g = lab(), a = put(g, 0, 'milkmaid'); g.s.rng = seed; g.buff(a, 3);
-      const unveils = g.player(0).stats.unveils;
+  it('turns a card into a painting that costs 1 more, keeps gained Power and uses the new Unveil', () => {
+    let used = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const g = lab(), a = put(g, 0, 'milkmaid'); g.s.rng = seed; g.buff(a, 3); g.recording = true;
       play(g, 0, 'second-thoughts');
-      expect(CARDS[a.def].cost).toBe(2); expect(CARDS[a.def].token || CARDS[a.def].sketch).toBeFalsy();
-      expect([a.cost, a.base, a.repaints, g.player(0).stats.unveils]).toEqual([2, CARDS[a.def].power, 1, unveils]);
+      const at = g.events.findIndex((e) => e.t === 'repaint'), id = new Game(g.events[at].snap).find(a.uid)!.def, next = g.events[at + 1];
+      expect(CARDS[id].cost).toBe(2); expect(CARDS[id].token || CARDS[id].sketch).toBeFalsy();
+      expect(a.repaints).toBe(1);
+      expect(next.t === 'unveil' && next.uid === a.uid, id).toBe(!!CARDS[id].unveil);
+      used += +!!CARDS[id].unveil;
+      expect(new Game(g.events[at].snap).raw(new Game(g.events[at].snap).find(a.uid)!)).toBe(CARDS[id].power + 3);
+    }
+    expect(used).toBeGreaterThan(15);
+  });
+  it('stays quiet in hand, and where Unveil abilities don’t happen', () => {
+    for (let seed = 0; seed < 25; seed++) {
+      const g = lab('abbey-in-the-oaks'), a = put(g, 0, 'milkmaid'), h = g.give(0, 'milkmaid')!; g.s.rng = seed; g.recording = true;
+      g.repaint(a); g.repaint(h);
+      expect(g.events.filter((e) => e.t === 'unveil')).toEqual([]);
+      expect(g.events.filter((e) => e.t === 'blocked' && e.uid === a.uid && e.what === 'unveil').length).toBe(CARDS[a.def].unveil ? 1 : 0);
     }
   });
   it('goes up to the dearest painting and no further', () => {
     const g = lab(), a = put(g, 0, 'sun-chariot');
-    expect(g.repaint(a)).toBe(true); expect(a.def).toBe('olympian');
-    expect(g.repaint(a)).toBe(false); expect(a.def).toBe('olympian');
+    expect(g.repaint(a)).toBe(true); expect(a.cost).toBe(8); const top = a.def;
+    expect(g.repaint(a)).toBe(false); expect(a.def).toBe(top);
   });
   it('Medea repaints her neighbours, and only yours', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), far = put(g, 0, 'fifer', 1), e = put(g, 1, 'fifer');
     const m = play(g, 0, 'medea');
-    expect([a.cost, b.cost, far.def, e.def, m.def]).toEqual([2, 7, 'fifer', 'fifer', 'medea']);
+    expect([a.repaints, b.repaints, far.repaints, e.def, m.def]).toEqual([1, 1, 0, 'fifer', 'medea']);
   });
   it('Daphne turns instead of dying', () => {
     const g = lab(), d = put(g, 0, 'daphne');
@@ -432,11 +445,19 @@ describe('Repaint', () => {
     const h = lab(), a = put(h, 0, 'milkmaid'), b = put(h, 0, 'milkmaid', 1), k = put(h, 0, 'puck');
     h.resolve([[], []]); expect([a.repaints, b.repaints, k.repaints]).toEqual([1, 0, 0]);
   });
-  it('the Caterpillar goes through two changes at the start of the hour', () => {
-    const g = lab(), c = put(g, 0, 'caterpillar');
-    g.recording = true; g.resolve([[], []]);
-    expect([c.cost, c.repaints]).toEqual([3, 2]);
-    expect(g.events.filter((e) => e.t === 'repaint').length).toBe(2);
+  it('the Caterpillar changes, uses what it became, then changes again', () => {
+    let both = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const g = lab(), c = put(g, 0, 'caterpillar'); put(g, 0, 'milkmaid'); g.s.rng = seed;
+      g.recording = true; g.resolve([[], []]);
+      const own = g.events.filter((e) => e.uid === c.uid && (e.t === 'repaint' || e.t === 'unveil'));
+      // What it turned into each time, with "!" for every one that has an Unveil.
+      const want = own.filter((e) => e.t === 'repaint').flatMap((e) => (CARDS[new Game(e.snap).find(c.uid)!.def].unveil ? ['repaint', 'unveil'] : ['repaint']));
+      expect(own.map((e) => e.t)).toEqual(want);
+      expect(c.repaints).toBe(2);
+      both += +(want.length === 4);
+    }
+    expect(both).toBeGreaterThan(3);
   });
   it('Ovid and the White Bull count every coat', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), plain = put(g, 0, 'red-dragon', 1), o = put(g, 0, 'ovid', 2), bull = put(g, 0, 'white-bull', 2);

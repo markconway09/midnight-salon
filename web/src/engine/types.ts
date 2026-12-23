@@ -76,6 +76,10 @@ export interface Player {
   /** Wild Hunt Power that is waiting for space in the hand. */
   hunt: number;
   playedThisHour: number;
+  /** Hour during which every card costs 4. */
+  flatHour: number;
+  /** The last card this side played that wasn’t a Sketch. */
+  last: number;
 }
 
 export interface Room {
@@ -122,7 +126,8 @@ export type EventType =
   | 'hour' | 'open' | 'draw' | 'lock' | 'reveal' | 'unveil' | 'blocked' | 'tick' | 'buff' | 'destroy'
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
-  | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate';
+  | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
+  | 'stow';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
@@ -153,7 +158,7 @@ export interface GameEvent {
   n?: number;
   /** For 'blocked': which kind of ability was stopped. */
   what?: Clash['what'];
-  /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. */
+  /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. */
   def?: string;
   /** For 'candles': when the change counts. */
   when?: 'now' | 'next' | 'always' | 'last';

@@ -194,7 +194,7 @@ danse-macabre|Nuremberg chronicles - Dance of Death (CCLXIIIIv).jpg|The Dance of
 triumph-of-death|Thetriumphofdeath.jpg|The Triumph of Death|Pieter Bruegel the Elder|c. 1562|0.28,0.1,0.45
 hunt-leader|Franz von Stuck - Die Wilde Jagd - G 1405 - Lenbachhaus.jpg|The Wild Chase|Franz von Stuck|c. 1889|0.36,0.01,0.46
 erlking|Moritz von Schwind - Der Erlkönig - 615 - Österreichische Galerie Belvedere.jpg|The Erlking|Moritz von Schwind|c. 1830|0.2,0.01,0.5
-night-vigil|Georges de La Tour - Magdalen of Night Light - WGA12337.jpg|Magdalene with the Smoking Flame|Georges de La Tour|c. 1640|0.03,0.03,0.9
+night-vigil|Georg Friedrich Kersting - Man Reading at Lamplight - WGA12122.jpg|Man Reading by Lamplight|Georg Friedrich Kersting|1814|0.1,0.3,0.68
 fire-thief|Jan Cossiers - Prometeo trayendo el fuego, 1637.jpg|Prometheus Carrying Fire|Jan Cossiers|c. 1637|0,0.15,1
 firebird|Firebird.jpg|Ivan Tsarevich and the Firebird|Ivan Bilibin|1899|0.14,0.12,0.74
 night-market|Petrus van Schendel Market by candlelight.jpg || Petrus van Schendel (1806-1870) - Market Scene by Candlelight - KINCM-2005.6142 - Ferens Art Gallery.jpg|Market by Candlelight|Petrus van Schendel|1865|0.05,0.1,0.9
@@ -317,3 +317,42 @@ tarot.strength|Bembo-Visconti-tarot-arcanum-11-strength.jpg|Strength, from the V
 tarot.hanged|Bembo-Visconti-tarot-arcanum-12-hanged man.jpg|The Hanged Man, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
 tarot.death|Bembo-Visconti-tarot-arcanum-13.jpg|Death, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
 tarot.moon|Bembo-Visconti-tarot-arcanum-18-moon.jpg|The Moon, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+broken-pitcher|William-Adolphe Bouguereau (1825-1905) - The Broken Pitcher (1891).jpg|The Broken Pitcher|William-Adolphe Bouguereau|1891|0.06,0.07,0.94
+ragpicker|Edouard Manet Beggar Philisopher Ragpicker.jpg|The Ragpicker|Édouard Manet|c. 1865–69|0.16,0.03,0.72
+miser|Hieronymus Bosch - Death and the Miser - Google Art Project.jpg|Death and the Miser|Hieronymus Bosch|c. 1485–90|0.05,0.27,0.92
+vulcan|Pompeo Batoni,- Vulcan in his Forge,1750.jpg|Vulcan at His Forge|Pompeo Batoni|1750|0.06,0.08,0.7
+hungry-lion|Rousseau-Hungry-Lion.jpg|The Hungry Lion Throws Itself on the Antelope|Henri Rousseau|1905|0.3,0.3,0.42
+reaper|Vincent van Gogh - Wheatfield with a reaper - Google Art Project.jpg|Wheatfield with a Reaper|Vincent van Gogh|1889|0.03,0.22,0.36
+stonebreaker|John Brett - The Stonebreaker - Google Art Project.jpg|The Stonebreaker|John Brett|1857–58|0.42,0.1,0.5
+koschei|Koschei by Sergey Malyutin.jpg|Koschei|Sergey Malyutin|1904|0.14,0.02,0.66
+polyphemus|Odilon Redon - The Cyclops, c. 1914.jpg|The Cyclops|Odilon Redon|c. 1914|0.03,0.08,0.52
+picture-dealer|Watteau Signboard of Gersaint 1720.jpg|The Shop Sign of Gersaint|Jean-Antoine Watteau|1720|0.5,0,0.39
+morgan-le-fay|Frederick Sandys - Morgan-le-Fay - Google Arts & Culture.jpg|Morgan-le-Fay|Frederick Sandys|1864|0.14,0.04,0.82
+unknown-woman|Kramskoy Portrait of a Woman.jpg|Portrait of an Unknown Woman|Ivan Kramskoi|1883|0.32,0.05,0.5
+standard-bearer|Rembrandt - De vaandeldrager (Q21467444).jpeg|The Standard-Bearer|Rembrandt|1636|0.1,0.03,0.82
+merchant|Hans Holbein der Jüngere - Der Kaufmann Georg Gisze - Google Art Project.jpg|The Merchant Georg Gisze|Hans Holbein the Younger|1532|0.18,0.12,0.72
+three-fates|Strudwick - A Golden Thread.jpg|A Golden Thread|John Melhuish Strudwick|1885|0.02,0.02,0.42
+lightning-catcher|Benjamin West, English (born America) - Benjamin Franklin Drawing Electricity from the Sky - Google Art Project.jpg|Benjamin Franklin Drawing Electricity from the Sky|Benjamin West|c. 1816|0.03,0,0.94
+tax-gatherers|Marinus Claeszoon van Reymerswaele - Tax collectors - M.Ob.592 MNW - National Museum in Warsaw.jpg|The Tax Collectors|After Marinus van Reymerswaele|c. 1600–50|0.06,0.12,0.86
+samson|Unknown maker, Italian, probably Genoese School - The Death of Samson - Google Art Project.jpg|The Death of Samson|Genoese School|c. 1650|0.2,0.2,0.48
+anubis|Weighing of the heart3.jpg|The Weighing of the Heart, from the Papyrus of Hunefer|Egyptian|c. 1275 BC|0.16,0.24,0.42
+tanuki|Bunbuku chagama LCCN2008660401.jpg|Lucky Tea Kettle of Morin Temple|Tsukioka Yoshitoshi|1889–92|0.32,0.3,0.6
+rokurokubi|Kunisada-I-Onoe-Kikugoro-III-as-koshimoto-Hirosaki-1825.jpg|Onoe Kikugoro III as a Rokurokubi|Utagawa Kunisada|1825|0.02,0.03,0.96
+prizefighter|Both Members of This Club George Bellows.jpeg|Both Members of This Club|George Bellows|1909|0.15,0.04,0.52
+pied-piper|Pied Piper2.jpg|The Pied Piper of Hamelin|Kate Greenaway|1888|0.46,0,0.54
+sleeping-king|Burne-Jones Last Sleep of Arthur in Avalon v2.jpg|The Last Sleep of Arthur in Avalon|Edward Burne-Jones|1881–98|0.33,0.05,0.3
+king-arthur|Charles Ernest Butler - King Arthur.jpg|King Arthur|Charles Ernest Butler|1903|0.08,0,0.8
+ruin-gazer|Johann Heinrich Füssli 013.jpg|The Artist Moved to Despair by the Grandeur of Antique Fragments|Henry Fuseli|1778–80|0.2,0.02,0.78
+sisyphus|Sisyphus by von Stuck.jpg|Sisyphus|Franz von Stuck|1920|0.25,0.02,0.5
+monkey-painter|Deshays-singepeintre.jpg|The Monkey Painter|Jean-Baptiste Deshays|c. 1750|0.42,0.3,0.56
+apprentice|Tovenaarsleerling S Barth.png|The Sorcerer's Apprentice|Ferdinand Barth|1882|0.06,0.03,0.8
+neptune|Walter Crane - Neptune's Horses (1910).jpg|Neptune's Horses|Walter Crane|1910|0.44,0,0.53
+fairy-godmother|Cinderella and the Fairy Godmother.jpg|Cinderella and the Fairy Godmother|William Henry Margetson|c. 1904–10|0.02,0.02,0.88
+noah|Edward Hicks, American - Noah's Ark - Google Art Project.jpg|Noah's Ark|Edward Hicks|1846|0.37,0.02,0.62
+sun-king|Hyacinthe Rigaud - Louis XIV, roi de France (1638-1715) - Google Art Project.jpg|Louis XIV|Hyacinthe Rigaud|1701|0.18,0.08,0.64
+hope|Assistants and George Frederic Watts - Hope - Google Art Project.jpg|Hope|George Frederic Watts|1886|0.08,0.03,0.84
+grand-gallery|Giovanni Paolo Panini – Modern Rome.jpg|Modern Rome|Giovanni Paolo Panini|1757|0.24,0.04,0.55
+king-solomon|William Blake - The Judgment of Solomon.jpg|The Judgment of Solomon|William Blake|c. 1799–1800|0.24,0.02,0.52
+angel-of-death|Evelyn De Morgan - Angel of Death.jpg|The Angel of Death|Evelyn De Morgan|1880|0.12,0.05,0.84
+rubble|John Brett - Study of Rocks - B1975.4.1034 - Yale Center for British Art.jpg|Study of Rocks|John Brett|19th century|0.2,0.22,0.42
+unsold-canvas|Trompe l'oeil. Bagsiden af et indrammet maleri.jpg|The Reverse of a Framed Painting|Cornelis Norbertus Gijsbrechts|1670|0,0,0.578

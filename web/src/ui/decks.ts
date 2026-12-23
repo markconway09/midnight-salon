@@ -8,6 +8,7 @@ import { filters } from './filters';
 import { icon } from './icons';
 import { rail } from './menu';
 import { askDelete, copyCode, leaveOpen, plates } from './shelves';
+import { sound } from './sound';
 import { isMine, newDeckId, save, store } from './store';
 
 /** Pick the one or two archetypes that say which shelf a deck stands on. */
@@ -44,9 +45,9 @@ export function editScreen(id: string): HTMLElement {
 
   const toggle = (id: string) => {
     const at = deck.cards.indexOf(id);
-    if (at >= 0) deck.cards.splice(at, 1);
-    else if (deck.cards.length >= DECK_SIZE) { toast(`A deck holds ${DECK_SIZE} cards. Remove one first.`); return; }
-    else deck.cards.push(id);
+    if (at >= 0) { deck.cards.splice(at, 1); sound.removeCard(); }
+    else if (deck.cards.length >= DECK_SIZE) { sound.blocked(); toast(`A deck holds ${DECK_SIZE} cards. Remove one first.`); return; }
+    else { deck.cards.push(id); sound.addCard(); }
     keep(); draw();
   };
 

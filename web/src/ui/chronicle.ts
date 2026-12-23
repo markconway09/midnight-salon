@@ -5,6 +5,7 @@ import type { Card, GameEvent, Side, State } from '../engine/types';
 import { defOf, infoFor } from './card';
 import { h, iconButton, minus, signed } from './dom';
 import { icon, type IconName } from './icons';
+import { sound } from './sound';
 import { save, store } from './store';
 
 type Bit = Node | string | null;
@@ -26,7 +27,7 @@ export function chronicle(me: Side, opponent: string) {
   const wide = matchMedia('(min-width: 821px)');
   let open = store.log && wide.matches;
   const set = () => { el.hidden = !open; button.setAttribute('aria-expanded', String(open)); };
-  function toggle(): void { open = !open; if (wide.matches) { store.log = open; save(); } set(); list.scrollTop = list.scrollHeight; }
+  function toggle(): void { open = !open; sound.leaf(); if (wide.matches) { store.log = open; save(); } set(); list.scrollTop = list.scrollHeight; }
   set();
 
   let hour = h('ol');
@@ -66,7 +67,7 @@ export function chronicle(me: Side, opponent: string) {
       const sub = e.src !== undefined || e.srcRoom !== undefined, mine = e.side === me;
       switch (e.t) {
         case 'hour': chapter(`Hour ${e.n}`); break;
-        case 'open': add(false, null, h('b', null, place(s, e.room!)), ' opens'); break;
+        case 'open': if (e.src !== undefined && before?.rooms[e.room!].open) add(true, null, h('b', null, place(before, e.room!)), ' turns into ', h('b', null, place(s, e.room!))); else add(sub, null, h('b', null, place(s, e.room!)), ' opens'); break;
         case 'lock':
           add(false, 'lantern', s.first === me ? 'You reveal first' : `${opponent} reveals first`);
           // Cards moved by hand have already arrived.
@@ -92,13 +93,14 @@ export function chronicle(me: Side, opponent: string) {
         case 'discard': add(sub, null, card(c), ' is discarded'); break;
         case 'move': if (c && then?.find(c.uid)?.room !== e.room) add(sub, null, card(c), ` moves to ${place(s, e.room!)}`); break;
         case 'return': add(sub, null, card(c), ' goes back to hand'); break;
+        case 'stow': add(sub, null, h('b', { class: mine ? 'mine' : 'theirs' }, CARDS[e.def!].name), ` goes into ${mine ? 'your' : 'their'} deck`); break;
         case 'summon': add(sub, null, card(c), ` arrives in ${place(s, e.room!)}`); break;
         case 'transform': add(sub, null, card(e.uid === undefined ? undefined : then?.find(e.uid)), ' becomes ', card(c)); break;
         case 'repaint': add(sub, 'repaint', card(e.uid === undefined ? undefined : then?.find(e.uid)), ' is repainted as ', card(c)); break;
         case 'steal': add(sub, null, card(c), ' changes sides'); break;
         case 'snuff': add(sub, null, card(c), ' is put out'); break;
         case 'assist': add(true, 'coin', card(g.find(e.src!)), ' counts as raising the stakes for ', card(c)); break;
-        case 'dream': add(sub, 'dream', card(c), ' dreams it’s ', c && c.dream ? h('b', null, CARDS[c.dream].name) : 'another card'); break;
+        case 'dream': add(sub, 'dream', card(c), e.src === e.uid ? ' learns from ' : ' dreams it’s ', c && c.dream ? h('b', null, CARDS[c.dream].name) : 'another card'); break;
         case 'omen': if (c && c.def !== 'hidden') add(sub, 'tarot', card(c), ' turns up ', h('b', null, ARCANA[c.omens.split(' ')[0]].name)); break;
         case 'fate': add(true, 'tarot', h('b', null, ARCANA[e.def!].name), ' comes true for ', card(c)); break;
         case 'promise': if (e.what) add(sub, 'stone', card(c), ' waits to take your next card’s abilities'); else add(sub, 'touch', card(c), ` waits to give your next card ${tone(e.n!).textContent}`); break;

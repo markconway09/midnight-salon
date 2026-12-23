@@ -178,4 +178,28 @@ describe('a card brought by another card', () => {
     const g = lab('quiet-town', 'field-of-crows', 'lily-pond'); play(g, 0, ['twin-ladies']);
     expect(g.table(0).filter((c) => c.def === 'twin-ladies').length).toBe(2);
   });
+  it('also when a room brings it', () => {
+    const g = lab('mirror-bar'); g.s.hour = 5; put(g, 0, 'hunt-hounds'); g.resolve([[], []]);
+    expect(g.table(0).filter((c) => c.def === 'hunt-hounds').length).toBe(2);
+    expect(g.player(0).hand.map((c) => [c.def, g.raw(c)])).toEqual([['wild-hunt', 2]]);
+  });
+});
+
+describe('cards that discard and destroy on purpose', () => {
+  it('discard', () => {
+    const g = lab('quiet-town'), p = g.player(0);
+    g.give(0, 'milkmaid'); play(g, 0, ['broken-pitcher']);
+    expect(p.discard.map((c) => c.def)).toEqual(['milkmaid']);
+    g.give(0, 'old-shoes'); g.give(0, 'red-dragon'); play(g, 0, ['ragpicker']);
+    expect(p.discard.at(-1)!.def).toBe('old-shoes');
+    expect(p.hand.map((c) => c.cost).sort()).toEqual([CARDS['old-shoes'].cost + 1, 6]);
+    const m = put(g, 0, 'miser'), n = p.hand.length; g.resolve([[{ type: 'touch', uid: m.uid }], []]);
+    expect(p.hand.length).toBe(n - 1);
+  });
+  it('destroy', () => {
+    const g = lab('quiet-town', 'field-of-crows'), p = g.player(0), held = g.give(0, 'red-dragon')!;
+    put(g, 0, 'old-shoes'); play(g, 0, ['vulcan']); expect([p.destroyed.length, held.mod]).toEqual([1, 1]);
+    const [lion] = play(g, 0, ['hungry-lion']); expect(g.raw(lion)).toBe(CARDS['hungry-lion'].power + CARDS.vulcan.power);
+    put(g, 0, 'old-shoes', 1); play(g, 0, ['reaper']); expect(p.destroyed.length).toBe(4); expect(g.table(0)).toEqual([]);
+  });
 });

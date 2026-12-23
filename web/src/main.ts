@@ -16,6 +16,7 @@ import { matchScreen } from './ui/match';
 import { menuScreen, playScreen } from './ui/menu';
 import { applyWall, museumScreen } from './ui/museum';
 import { shelvesScreen } from './ui/shelves';
+import { listenToControls } from './ui/noises';
 import { music } from './ui/sound';
 import { dealDeck, RANDOM, save, store } from './ui/store';
 
@@ -82,5 +83,6 @@ function route(): void {
 log(`Midnight Salon started. ${navigator.userAgent}, window ${innerWidth}x${innerHeight}`);
 applyWall();
 watchRightClicks();
+listenToControls();
 addEventListener('hashchange', route);
 route();

@@ -22,11 +22,12 @@ export const leaveOpen = (id: string) => { onDesk = id; };
 export const editDeck = (id: string) => { leaveOpen(id); location.hash = `#edit=${id}`; };
 export async function copyCode(d: DeckList): Promise<void> {
   const code = d.cards.join(' ');
+  sound.copy();
   try { await navigator.clipboard.writeText(code); toast('Deck code copied.'); } catch { toast(code); }
 }
 export function askDelete(d: DeckList, then: () => void): void {
   const ask = modal(h('div.placard.ask', null, h('h2', null, `Delete “${d.name}”?`), h('p', null, 'This can’t be undone.'), h('div.row', null,
-    h('button.primary', { onclick: () => { store.decks = store.decks.filter((x) => x !== d); save(); ask.close(); then(); } }, 'Delete deck'),
+    h('button.primary', { onclick: () => { store.decks = store.decks.filter((x) => x !== d); save(); ask.close(); sound.discard(); then(); } }, 'Delete deck'),
     h('button.quiet', { onclick: () => ask.close() }, 'Keep it'))));
 }
 function pasteCode(): void {
@@ -52,7 +53,6 @@ export function shelvesScreen(build: boolean): HTMLElement {
     : allDecks().find((d) => d.id === onDesk)?.id ?? (onDesk === 'new' || store.deck === RANDOM ? fallback() : findDeck(store.deck).id);
 
   const take = (id: string) => {
-    if (id !== taken) sound.pick();
     taken = id;
     if (build) onDesk = id;
     const d = id === RANDOM ? null : findDeck(id);

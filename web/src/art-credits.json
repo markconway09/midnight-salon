@@ -41,12 +41,33 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg"
  },
+ "angel-of-death": {
+  "title": "The Angel of Death",
+  "artist": "Evelyn De Morgan",
+  "year": "1880",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Evelyn_De_Morgan_-_Angel_of_Death.jpg"
+ },
+ "anubis": {
+  "title": "The Weighing of the Heart, from the Papyrus of Hunefer",
+  "artist": "Egyptian",
+  "year": "c. 1275 BC",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Weighing_of_the_heart3.jpg"
+ },
  "ape-forger": {
   "title": "The Experts",
   "artist": "Alexandre-Gabriel Decamps",
   "year": "1837",
   "licence": "CC0",
   "source": "https://www.metmuseum.org/art/collection/search/436114"
+ },
+ "apprentice": {
+  "title": "The Sorcerer's Apprentice",
+  "artist": "Ferdinand Barth",
+  "year": "1882",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Tovenaarsleerling_S_Barth.png"
  },
  "astronomer": {
   "title": "The Astronomer",
@@ -117,6 +138,13 @@
   "year": "c. 1850",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_-_%22The_Bookworm%22.jpg"
+ },
+ "broken-pitcher": {
+  "title": "The Broken Pitcher",
+  "artist": "William-Adolphe Bouguereau",
+  "year": "1891",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:William-Adolphe_Bouguereau_(1825-1905)_-_The_Broken_Pitcher_(1891).jpg"
  },
  "bubble-blower": {
   "title": "Boy Blowing Bubbles",
@@ -419,6 +447,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Midsummer_Eve_-_Edward_Robert_Hughes_(1908).jpg"
  },
+ "fairy-godmother": {
+  "title": "Cinderella and the Fairy Godmother",
+  "artist": "William Henry Margetson",
+  "year": "c. 1904–10",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Cinderella_and_the_Fairy_Godmother.jpg"
+ },
  "falling-icarus": {
   "title": "The Fall of Icarus",
   "artist": "Jacob Peter Gowy",
@@ -601,6 +636,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:William-Adolphe_Bouguereau_(1825-1905)_-_The_Goose_Girl_(1891).jpg"
  },
+ "grand-gallery": {
+  "title": "Modern Rome",
+  "artist": "Giovanni Paolo Panini",
+  "year": "1757",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Giovanni_Paolo_Panini_%E2%80%93_Modern_Rome.jpg"
+ },
  "gravedigger": {
   "title": "The Death of the Gravedigger",
   "artist": "Carlos Schwabe",
@@ -678,6 +720,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Francisco_de_Zurbar%C3%A1n_-_Saint_Francis_of_Assisi_in_His_Tomb,_1630-34.jpg"
  },
+ "hope": {
+  "title": "Hope",
+  "artist": "George Frederic Watts",
+  "year": "1886",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Assistants_and_George_Frederic_Watts_-_Hope_-_Google_Art_Project.jpg"
+ },
+ "hungry-lion": {
+  "title": "The Hungry Lion Throws Itself on the Antelope",
+  "artist": "Henri Rousseau",
+  "year": "1905",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rousseau-Hungry-Lion.jpg"
+ },
  "hunt-hounds": {
   "title": "Dogs on a Leash",
   "artist": "Francisco Goya",
@@ -720,12 +776,33 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg"
  },
+ "king-arthur": {
+  "title": "King Arthur",
+  "artist": "Charles Ernest Butler",
+  "year": "1903",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Charles_Ernest_Butler_-_King_Arthur.jpg"
+ },
+ "king-solomon": {
+  "title": "The Judgment of Solomon",
+  "artist": "William Blake",
+  "year": "c. 1799–1800",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:William_Blake_-_The_Judgment_of_Solomon.jpg"
+ },
  "knight-errant": {
   "title": "Knight at the Crossroads",
   "artist": "Viktor Vasnetsov",
   "year": "1882",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Victor_Vasnetsov_-_Knight_at_the_Crossroads_-_Google_Art_Project.jpg"
+ },
+ "koschei": {
+  "title": "Koschei",
+  "artist": "Sergey Malyutin",
+  "year": "1904",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Koschei_by_Sergey_Malyutin.jpg"
  },
  "lacemaker": {
   "title": "The Lacemaker",
@@ -782,6 +859,13 @@
   "year": "1830",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg"
+ },
+ "lightning-catcher": {
+  "title": "Benjamin Franklin Drawing Electricity from the Sky",
+  "artist": "Benjamin West",
+  "year": "c. 1816",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Benjamin_West,_English_(born_America)_-_Benjamin_Franklin_Drawing_Electricity_from_the_Sky_-_Google_Art_Project.jpg"
  },
  "lone-shell": {
   "title": "The Shell",
@@ -874,6 +958,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Mephistopheles2.jpg"
  },
+ "merchant": {
+  "title": "The Merchant Georg Gisze",
+  "artist": "Hans Holbein the Younger",
+  "year": "1532",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hans_Holbein_der_J%C3%BCngere_-_Der_Kaufmann_Georg_Gisze_-_Google_Art_Project.jpg"
+ },
  "milkmaid": {
   "title": "The Milkmaid",
   "artist": "Johannes Vermeer",
@@ -888,6 +979,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:George_Frederic_Watts_-_The_Minotaur_-_Google_Art_Project.jpg"
  },
+ "miser": {
+  "title": "Death and the Miser",
+  "artist": "Hieronymus Bosch",
+  "year": "c. 1485–90",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_-_Death_and_the_Miser_-_Google_Art_Project.jpg"
+ },
  "monarch-of-the-glen": {
   "title": "The Monarch of the Glen",
   "artist": "Edwin Landseer",
@@ -901,6 +999,20 @@
   "year": "1514",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Le_pr%C3%AAteur_et_sa_femme_-_Quentin_Metsys_-_Mus%C3%A9e_du_Louvre_Peintures_INV_1444_;_MR_821.jpg"
+ },
+ "monkey-painter": {
+  "title": "The Monkey Painter",
+  "artist": "Jean-Baptiste Deshays",
+  "year": "c. 1750",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Deshays-singepeintre.jpg"
+ },
+ "morgan-le-fay": {
+  "title": "Morgan-le-Fay",
+  "artist": "Frederick Sandys",
+  "year": "1864",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Frederick_Sandys_-_Morgan-le-Fay_-_Google_Arts_%26_Culture.jpg"
  },
  "morning-star": {
   "title": "Lucifer",
@@ -937,6 +1049,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Nemesis_(The_Great_Fortune)_-_Google_Art_Project.jpg"
  },
+ "neptune": {
+  "title": "Neptune's Horses",
+  "artist": "Walter Crane",
+  "year": "1910",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Walter_Crane_-_Neptune%27s_Horses_(1910).jpg"
+ },
  "night-and-sleep": {
   "title": "Night and Sleep",
   "artist": "Evelyn De Morgan",
@@ -959,11 +1078,11 @@
   "source": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Natten_-_Nasjonalmuseet_-_NG.M.03666.jpg"
  },
  "night-vigil": {
-  "title": "Magdalene with the Smoking Flame",
-  "artist": "Georges de La Tour",
-  "year": "c. 1640",
+  "title": "Man Reading by Lamplight",
+  "artist": "Georg Friedrich Kersting",
+  "year": "1814",
   "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_Magdalen_of_Night_Light_-_WGA12337.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Georg_Friedrich_Kersting_-_Man_Reading_at_Lamplight_-_WGA12122.jpg"
  },
  "night-watch": {
   "title": "The Night Watch",
@@ -985,6 +1104,13 @@
   "year": "1781",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Johann_Heinrich_F%C3%BCssli_-_The_Nightmare_55.5.A-d1-2019-04-15.jpg"
+ },
+ "noah": {
+  "title": "Noah's Ark",
+  "artist": "Edward Hicks",
+  "year": "1846",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edward_Hicks,_American_-_Noah%27s_Ark_-_Google_Art_Project.jpg"
  },
  "nokken": {
   "title": "The Water Spirit",
@@ -1119,12 +1245,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Phoenix-Fabelwesen.jpg"
  },
+ "picture-dealer": {
+  "title": "The Shop Sign of Gersaint",
+  "artist": "Jean-Antoine Watteau",
+  "year": "1720",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Watteau_Signboard_of_Gersaint_1720.jpg"
+ },
  "piece-of-turf": {
   "title": "Great Piece of Turf",
   "artist": "Albrecht Dürer",
   "year": "1503",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_The_Large_Piece_of_Turf,_1503_-_Google_Art_Project.jpg"
+ },
+ "pied-piper": {
+  "title": "The Pied Piper of Hamelin",
+  "artist": "Kate Greenaway",
+  "year": "1888",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pied_Piper2.jpg"
  },
  "pig": {
   "title": "Two Sleeping Pigs",
@@ -1139,6 +1279,13 @@
   "year": "1525",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Draftsman_drawing_a_lute)_-_AD_(monogram),_1525_LCCN92518203.jpg"
+ },
+ "polyphemus": {
+  "title": "The Cyclops",
+  "artist": "Odilon Redon",
+  "year": "c. 1914",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Odilon_Redon_-_The_Cyclops,_c._1914.jpg"
  },
  "pomegranate-queen": {
   "title": "Proserpine",
@@ -1189,6 +1336,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Honor%C3%A9-Victorin_Daumier_-_The_Print_Collector_-_1957.305_-_Art_Institute_of_Chicago.jpg"
  },
+ "prizefighter": {
+  "title": "Both Members of This Club",
+  "artist": "George Bellows",
+  "year": "1909",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Both_Members_of_This_Club_George_Bellows.jpeg"
+ },
  "prophecy-bough": {
   "title": "The Golden Bough",
   "artist": "J. M. W. Turner",
@@ -1238,6 +1392,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_(Museo_del_Louvre,_1818-19).jpg"
  },
+ "ragpicker": {
+  "title": "The Ragpicker",
+  "artist": "Édouard Manet",
+  "year": "c. 1865–69",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edouard_Manet_Beggar_Philisopher_Ragpicker.jpg"
+ },
+ "reaper": {
+  "title": "Wheatfield with a Reaper",
+  "artist": "Vincent van Gogh",
+  "year": "1889",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Wheatfield_with_a_reaper_-_Google_Art_Project.jpg"
+ },
  "red-dragon": {
   "title": "The Great Red Dragon and the Woman Clothed with the Sun",
   "artist": "William Blake",
@@ -1286,6 +1454,13 @@
   "year": "1865",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Sinbad_the_Sailor_(5th_Voyage).jpg"
+ },
+ "rokurokubi": {
+  "title": "Onoe Kikugoro III as a Rokurokubi",
+  "artist": "Utagawa Kunisada",
+  "year": "1825",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kunisada-I-Onoe-Kikugoro-III-as-koshimoto-Hirosaki-1825.jpg"
  },
  "room.abbey-in-the-oaks": {
   "title": "The Abbey in the Oakwood",
@@ -1651,6 +1826,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Glindoni_John_Dee_performing_an_experiment_before_Queen_Elizabeth_I.jpg"
  },
+ "rubble": {
+  "title": "Study of Rocks",
+  "artist": "John Brett",
+  "year": "19th century",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Brett_-_Study_of_Rocks_-_B1975.4.1034_-_Yale_Center_for_British_Art.jpg"
+ },
+ "ruin-gazer": {
+  "title": "The Artist Moved to Despair by the Grandeur of Antique Fragments",
+  "artist": "Henry Fuseli",
+  "year": "1778–80",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Johann_Heinrich_F%C3%BCssli_013.jpg"
+ },
  "rune-ash": {
   "title": "Yggdrasil",
   "artist": "Unknown Icelandic artist",
@@ -1692,6 +1881,13 @@
   "year": "c. 1435",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Saint_Luke_Drawing_the_Virgin_MFA_Boston.jpg"
+ },
+ "samson": {
+  "title": "The Death of Samson",
+  "artist": "Genoese School",
+  "year": "c. 1650",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Unknown_maker,_Italian,_probably_Genoese_School_-_The_Death_of_Samson_-_Google_Art_Project.jpg"
  },
  "scheherazade": {
   "title": "Scheherazade",
@@ -1770,6 +1966,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:WATERHOUSE_-_Ulises_y_las_Sirenas_(National_Gallery_of_Victoria,_Melbourne,_1891._%C3%93leo_sobre_lienzo,_100.6_x_202_cm).jpg"
  },
+ "sisyphus": {
+  "title": "Sisyphus",
+  "artist": "Franz von Stuck",
+  "year": "1920",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Sisyphus_by_von_Stuck.jpg"
+ },
  "skeleton": {
   "title": "Skeleton, from De humani corporis fabrica",
   "artist": "Studio of Titian, for Andreas Vesalius",
@@ -1790,6 +1993,13 @@
   "year": "1897",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:La_Boh%C3%A9mienne_endormie.jpg"
+ },
+ "sleeping-king": {
+  "title": "The Last Sleep of Arthur in Avalon",
+  "artist": "Edward Burne-Jones",
+  "year": "1881–98",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Burne-Jones_Last_Sleep_of_Arthur_in_Avalon_v2.jpg"
  },
  "smiling-spider": {
   "title": "The Smiling Spider",
@@ -1840,6 +2050,13 @@
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg"
  },
+ "standard-bearer": {
+  "title": "The Standard-Bearer",
+  "artist": "Rembrandt",
+  "year": "1636",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_De_vaandeldrager_(Q21467444).jpeg"
+ },
  "stolen-seascape": {
   "title": "The Storm on the Sea of Galilee",
   "artist": "Rembrandt",
@@ -1853,6 +2070,13 @@
   "year": "c. 1592",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Hendrick_Goltzius_-_Farnese_Hercules_-_Google_Art_Project.jpg"
+ },
+ "stonebreaker": {
+  "title": "The Stonebreaker",
+  "artist": "John Brett",
+  "year": "1857–58",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Brett_-_The_Stonebreaker_-_Google_Art_Project.jpg"
  },
  "storm-tiger": {
   "title": "Tiger in a Tropical Storm (Surprised!)",
@@ -1889,6 +2113,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Redon,_Apollo-s-chariot-1912.jpg"
  },
+ "sun-king": {
+  "title": "Louis XIV",
+  "artist": "Hyacinthe Rigaud",
+  "year": "1701",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hyacinthe_Rigaud_-_Louis_XIV,_roi_de_France_(1638-1715)_-_Google_Art_Project.jpg"
+ },
  "sunflowers": {
   "title": "Sunflowers",
   "artist": "Vincent van Gogh",
@@ -1916,6 +2147,13 @@
   "year": "1915",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Fairy_tales_from_the_Arabian_nights_-_Batten_illustration_at_page_346.png"
+ },
+ "tanuki": {
+  "title": "Lucky Tea Kettle of Morin Temple",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1889–92",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bunbuku_chagama_LCCN2008660401.jpg"
  },
  "tarot.chariot": {
   "title": "The Chariot, from the Visconti-Sforza tarot",
@@ -1973,6 +2211,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Bembo-Visconti-tarot-arcanum-10-wheel_of_fortune.jpg"
  },
+ "tax-gatherers": {
+  "title": "The Tax Collectors",
+  "artist": "After Marinus van Reymerswaele",
+  "year": "c. 1600–50",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Marinus_Claeszoon_van_Reymerswaele_-_Tax_collectors_-_M.Ob.592_MNW_-_National_Museum_in_Warsaw.jpg"
+ },
  "the-beguiler": {
   "title": "The Beguiling of Merlin",
   "artist": "Edward Burne-Jones",
@@ -2028,6 +2273,13 @@
   "year": "c. 1650",
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:De_bedreigde_zwaan_Rijksmuseum_SK-A-4.jpeg"
+ },
+ "three-fates": {
+  "title": "A Golden Thread",
+  "artist": "John Melhuish Strudwick",
+  "year": "1885",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Strudwick_-_A_Golden_Thread.jpg"
  },
  "three-riders": {
   "title": "Bogatyrs",
@@ -2092,6 +2344,20 @@
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:The_Unicorn_in_Captivity_(from_the_Unicorn_Tapestries)_MET_DP118991.jpg"
  },
+ "unknown-woman": {
+  "title": "Portrait of an Unknown Woman",
+  "artist": "Ivan Kramskoi",
+  "year": "1883",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kramskoy_Portrait_of_a_Woman.jpg"
+ },
+ "unsold-canvas": {
+  "title": "The Reverse of a Framed Painting",
+  "artist": "Cornelis Norbertus Gijsbrechts",
+  "year": "1670",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Trompe_l%27oeil._Bagsiden_af_et_indrammet_maleri.jpg"
+ },
  "vacuum-philosopher": {
   "title": "An Experiment on a Bird in the Air Pump",
   "artist": "Joseph Wright of Derby",
@@ -2105,6 +2371,13 @@
   "year": "1869",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_The_Valkyrie_-_NG.M.00259_-_National_Museum_of_Art,_Architecture_and_Design.jpg"
+ },
+ "vulcan": {
+  "title": "Vulcan at His Forge",
+  "artist": "Pompeo Batoni",
+  "year": "1750",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pompeo_Batoni,-_Vulcan_in_his_Forge,1750.jpg"
  },
  "wanderer": {
   "title": "Wanderer above the Sea of Fog",

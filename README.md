@@ -133,7 +133,7 @@ Decks are built around one or two of these 22 archetypes. Here are three cards f
 
 ## Ways to play
 
-- **Regular:** take your own deck or one of the 46 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
+- **Regular:** take your own deck or one of the 56 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
 - **Draft:** pick one card of three, twelve times, then play bots that drafted their decks the same way. Three losses end it, and each win pays 3 florins.
 - **Online:** not built yet. Its button sits behind a curtain on the Play screen; see "Adding Online VS".
 
@@ -166,6 +166,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/filters.ts` | Search, cost and ability filters for the deck builder and compendium. |
 | `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, prices and museum ranks. |
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
+| `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
 | `web/public/ui/` | The watch, candle, florin and curtain, cut out by `tools/ui-art.mjs`, and the picture frames, wallpaper, books and oak (`tools/spines.mjs`). |
 | `web/public/art/` | Card and room art, named after the card or room id. |
@@ -195,11 +196,13 @@ which it only does while the rules are the same as when the log was written.
 
 `tests/ongoing.test.ts` writes out what every On Display card should give, separately from `cards.ts`, and checks it for cards that are played, moved, made, returned,
 stolen or transformed. Add new On Display cards that affect others to its list, or the test fails.
+`tests/arrivals.test.ts` covers abilities that finish from the lost pile, and the cards that change rooms, decks and Costs.
 
 ## Order of an hour
 
 1. Both players get candles, the next dark room opens (hours 1 to 3), both draw a card, and Hour's start abilities happen.
 2. Cards that were moved arrive. Then played cards are revealed one by one, starting with whoever is winning.
+   Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
 3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, then finished Commissions pay out.
 
 A Commission counts progress as it happens, but a card that leaves before the hour is over loses its reward. All of this is in `endHour` in `game.ts`.
@@ -224,8 +227,13 @@ Add an entry in `cards.ts` and a picture named after its id in `web/public/art/`
 
 A card that makes other cards lists them in `MAKES`, so its info window shows them. `brings` shuffles cards into its owner's deck before the match, and
 `g.repaint(card)` turns a card into a random painting that costs 1 more, and `g.transform(card, id)` into a particular one. Both keep the Power it gained or lost.
+On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(card, id)`. A plain `transform` doesn't.
 `g.arrive(side, card, room)` puts a card on the table and lets its Unveil happen, and `g.summon` does the same without the Unveil.
-`g.dream(card)` lends a card the abilities of another. The Card Reader's tarot cards are in `ARCANA`.
+`g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
+`g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
+
+An ability that has started always finishes, even if its card has left the table since. So use `g.spot(card)` for the room it works on, not `card.room`:
+it's the room the card is in, or the one it just left.
 
 A card with none of these and no rules text is `plain`, which Still Lifes and a few rooms reward. To add a picture, put a line in `tools/art.txt` and run
 `node art-fetch.mjs <cache folder> <card id>` in `tools/`.
@@ -242,7 +250,8 @@ The options menu names each piece, its player and its source, and `TRACKS` and `
 Recorded effects are CC0, from Kenney's [Casino Audio](https://kenney.nl/assets/casino-audio) and [RPG Audio](https://kenney.nl/assets/rpg-audio),
 and from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) and [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) on OpenGameArt.
 The brushes, scrapers, dust sheets, curtain rings, pencil and clock are CC0 recordings by Joseph Sardin from [BigSoundBank](https://bigsoundbank.com).
-Nothing is synthesised except the room echo.
+Nothing is synthesised except the room echo, and nothing rings: no bells, dings or chimes.
+`noises.ts` decides what each button, shelf, drawer and door sounds like. A new control gets a sensible sound without any extra work.
 
 ## Art
 

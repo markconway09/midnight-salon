@@ -1,4 +1,5 @@
 import { icon, type IconName } from './icons';
+import { type Sheet, sound } from './sound';
 
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, unknown>;
@@ -42,12 +43,16 @@ export function rules(text: string): DocumentFragment {
   return f;
 }
 
+const SHEETS: [string, Sheet][] = [['.result', 'silent'], ['.detail.wide', 'room'], ['.detail', 'picture'], ['.showcase', 'cards'], ['.options', 'folio']];
+
 export function modal(content: HTMLElement, onclose?: () => void): HTMLDialogElement {
+  const kind = SHEETS.find(([what]) => content.matches(what))?.[1] ?? 'note';
   const d = h('dialog.sheet', null, content);
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
-  d.addEventListener('close', () => { d.remove(); onclose?.(); });
+  d.addEventListener('close', () => { d.remove(); sound.closeSheet(kind); onclose?.(); });
   document.body.append(d);
   d.showModal();
+  sound.openSheet(kind);
   return d;
 }
 

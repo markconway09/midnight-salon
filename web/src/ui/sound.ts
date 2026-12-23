@@ -36,6 +36,8 @@ export function applyVolumes(): void {
 const CLIPS = {
   slide: 4, place: 3, shove: 3, page: 3, coin: 3, purse: 2,
   shuffle: 0, shut: 0, creak: 0, gavel: 0, slice: 0, latch: 0, knock: 0,
+  // The building and the furniture: books, drawers, doors, footsteps, dice and a watch being wound.
+  book: 3, open: 0, close: 0, leaf: 4, step: 6, door: 2, doorshut: 3, wood: 5, leather: 2, fan: 2, pack: 2, rattle: 3, dice: 3, chip: 3, key: 2, lock: 0, toggle: 0, wind: 0,
 };
 /** Recorded in a studio: a wide paintbrush, a scraper, dust sheets, a pencil, a pendulum clock. */
 const STUDIO = {
@@ -72,7 +74,8 @@ async function preload(): Promise<void> {
 const ready = () => { const a = audio(); return a && a.state === 'running' && store.volume.effects > 0 ? a : null; };
 
 const lastTake = new Map<Clip, number>();
-function clip(name: Clip, gain = 1, delay = 0, rate = 1): void {
+/** `length` cuts a long recording short, with a quick fade. */
+function clip(name: Clip, gain = 1, delay = 0, rate = 1, length = 0): void {
   const a = ready(), n = TAKES[name];
   if (!a) return;
   // Never the same take twice in a row.
@@ -83,11 +86,16 @@ function clip(name: Clip, gain = 1, delay = 0, rate = 1): void {
   const s = a.createBufferSource(), g = a.createGain();
   s.buffer = take.buffer; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = take.gain * gain;
   s.connect(g).connect(fxBus);
-  s.start(a.currentTime + delay, take.start);
+  const at = a.currentTime + delay;
+  s.start(at, take.start);
+  if (length) { g.gain.setTargetAtTime(0, at + length, 0.05); s.stop(at + length + 0.4); }
 }
 
 /** Gains that follow each other quickly are painted a little faster each time, so a long chain builds up. */
 let run = 0, lastGain = 0;
+
+/** What opens in front of you, and what it's made of. */
+export type Sheet = 'picture' | 'room' | 'cards' | 'folio' | 'note' | 'silent';
 
 export const sound = {
   pick: () => clip('flick', 0.35),
@@ -139,7 +147,51 @@ export const sound = {
   steal: () => { clip('shove', 0.9); clip('shut', 0.8, 0.2); },
   transform: () => { clip('scrape', 0.5, 0, 1.1); clip('stroke', 0.9, 0.25, 0.85); clip('stroke', 0.8, 0.45); },
   creak: () => clip('creak', 0.9),
-  press: () => clip('latch', 0.35),
+  press: () => { clip('latch', 0.35); clip('wood', 0.2, 0.05); },
+  /** Winding the watch on to the next hour. */
+  wind: () => { clip('wind', 0.6, 0, 1.15, 0.6); clip('latch', 0.3, 0.55); },
+  // ---- the furniture: menus, shelves, drawers and doors
+  tap: () => clip('leather', 0.45),
+  token: () => clip('chip', 0.45),
+  toggle: () => clip('toggle', 0.5),
+  notch: () => clip('tick', 0.16, 0, 1.3),
+  drawer: () => clip('wood', 0.45),
+  plaque: () => { clip('wood', 0.3, 0, 1.25); clip('knock', 0.25, 0.05, 1.4); },
+  frame: () => { clip('wood', 0.45, 0, 0.9); clip('knock', 0.4, 0.09, 1.2); },
+  wallpaper: () => { clip('sheet', 0.5, 0, 1.1); clip('stroke', 0.45, 0.2, 0.8); },
+  leaf: () => clip('leaf', 0.35),
+  write: () => clip('pencil', 0.22, 0, 1.2, 0.16),
+  copy: () => { clip('sign', 0.7); clip('leaf', 0.3, 0.5); },
+  dice: () => { clip('rattle', 0.6, 0, 1, 0.5); clip('dice', 0.75, 0.5); },
+  takeBook: () => { clip('leather', 0.4); clip('book', 0.6, 0.09); },
+  openBook: () => { clip('open', 0.6); clip('page', 0.45, 0.12); },
+  closeBook: () => clip('close', 0.7),
+  browse: () => { clip('step', 0.35); clip('open', 0.6, 0.25); clip('page', 0.5, 0.4); clip('page', 0.4, 0.68, 1.1); },
+  addCard: () => { clip('slide', 0.5); clip('place', 0.55, 0.1); },
+  removeCard: () => { clip('flick', 0.4); clip('slide', 0.45, 0.06, 0.88); },
+  unpack: () => { clip('pack', 0.6); clip('fan', 0.5, 0.4); },
+  steps: () => { clip('step', 0.45); clip('step', 0.4, 0.3); },
+  walkIn: () => { clip('door', 0.45, 0, 1, 0.7); clip('step', 0.4, 0.45); clip('step', 0.33, 0.76); },
+  shutDoor: () => { clip('step', 0.35); clip('doorshut', 0.45, 0.24); },
+  unlock: () => { clip('key', 0.5); clip('door', 0.5, 0.34, 0.92); clip('step', 0.4, 0.85); },
+  retreat: () => { clip('step', 0.5); clip('step', 0.45, 0.24); clip('doorshut', 0.6, 0.5); clip('lock', 0.5, 0.95); },
+  overFrame: () => clip('wood', 0.1, 0, 1.2),
+  overBook: () => clip('leather', 0.11, 0, 1.15),
+  overCard: () => clip('flick', 0.09, 0, 1.2),
+  openSheet: (kind: Sheet) => {
+    if (kind === 'picture') { clip('place', 0.35, 0, 1.15); clip('swish', 0.16, 0.05); }
+    else if (kind === 'room') clip('door', 0.3, 0, 1.1, 0.5);
+    else if (kind === 'cards') clip('fan', 0.6);
+    else if (kind === 'folio') { clip('leather', 0.5); clip('leaf', 0.3, 0.12); }
+    else if (kind === 'note') clip('leaf', 0.45);
+  },
+  closeSheet: (kind: Sheet) => {
+    if (kind === 'picture') clip('place', 0.4, 0, 0.9);
+    else if (kind === 'room') clip('doorshut', 0.25, 0, 1.1);
+    else if (kind === 'cards') clip('pack', 0.45);
+    else if (kind === 'folio') clip('close', 0.5);
+    else if (kind === 'note') clip('leaf', 0.3, 0, 0.9);
+  },
   verdict: (won: boolean) => (won ? clip('gavel', 0.9) : clip('shut', 0.5)),
   win: () => { clip('clap', 1); clip('purse', 0.8, 0.9); },
   lose: () => { clip('puff', 0.5); clip('shut', 0.7, 0.8); },
