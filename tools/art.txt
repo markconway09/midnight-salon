@@ -1,0 +1,319 @@
+# id | source file(s) on Wikimedia Commons, or met:ID / aic:ID, or = to keep the lead image already found | title | artist | year | crop x,y,width (fractions)
+goose-girl|=|The Goose Girl|William-Adolphe Bouguereau|1891|.05,.02,.9
+reverend-on-ice|=|The Skating Minister|Henry Raeburn|c. 1790s|.08,.02,.84
+street-urchin|=|The Young Beggar|Bartolomé Esteban Murillo|c. 1645–50|.4,.28,.55
+bubble-blower|=|Boy Blowing Bubbles|Édouard Manet|1867|.05,.05,.85
+fifer|=|The Fifer|Édouard Manet|1866|0,.05,1
+young-hare|=|Young Hare|Albrecht Dürer|1502|.05,.03,.84
+flea-wraith|=|The Ghost of a Flea|William Blake|c. 1819–20|.03,0,.95
+palm-reader|=|The Fortune Teller|Caravaggio|c. 1594|.13,0,.57
+milkmaid|=|The Milkmaid|Johannes Vermeer|c. 1658|.25,.1,.7
+chained-goldfinch|=|The Goldfinch|Carel Fabritius|1654|.2,.12,.76
+understudy|=|Pierrot|Antoine Watteau|c. 1718–19|.18,.02,.66
+court-fool|=|Stańczyk|Jan Matejko|1862|.25,.05,.52
+bookworm|=|The Bookworm|Carl Spitzweg|c. 1850|.08,.1,.86
+philtre-maker|=|The Love Potion|Evelyn De Morgan|1903|.03,.02,.95
+pomegranate-queen|=|Proserpine|Dante Gabriel Rossetti|1874|0,.02,1
+ferryman|=|Landscape with Charon Crossing the Styx|Joachim Patinir|c. 1515–24|.35,.25,.3
+girl-on-the-swing|=|The Swing|Jean-Honoré Fragonard|c. 1767|.28,.3,.62
+astronomer|=|The Astronomer|Johannes Vermeer|c. 1668|.2,.1,.72
+lute-player|=|The Lute Player|Caravaggio|c. 1596|.27,0,.58
+smoking-skull|=|Skull of a Skeleton with Burning Cigarette|Vincent van Gogh|c. 1885–86|0,0,.97
+lacemaker|=|The Lacemaker|Johannes Vermeer|c. 1669–70|.1,0,.82
+pearl|=|Girl with a Pearl Earring|Johannes Vermeer|c. 1665|.08,.02,.84
+laughing-cavalier|=|Laughing Cavalier|Frans Hals|1624|.08,0,.88
+owl-crone|=|Malle Babbe|Frans Hals|c. 1633–35|.12,.05,.82
+conjurer|=|The Conjurer|Hieronymus Bosch and workshop|c. 1502|.56,.22,.43
+narcissus|=|Narcissus|Caravaggio|c. 1597–99|.05,0,.9
+threatened-swan|=|The Threatened Swan|Jan Asselijn|c. 1650|.12,0,.62
+idle-philosopher|=|Philosopher in Meditation|Rembrandt|1632|.15,.08,.56
+orrery-master|=|A Philosopher Lecturing on the Orrery|Joseph Wright of Derby|c. 1766|.28,0,.52
+anatomist|=|The Anatomy Lesson of Dr. Nicolaes Tulp|Rembrandt|1632|.4,.03,.52
+bonfire-king|Giuseppe Arcimboldo - Fire, 1566.jpg || Giuseppe Arcimboldo - Fire - Google Art Project.jpg || Giuseppe Arcimboldo - The Fire - Google Art Project.jpg || Giuseppe Arcimboldo - Fire - WGA00828.jpg || Arcimboldo Fire.jpg || Fire, by Giuseppe Arcimboldo.jpg || Giuseppe Arcimboldo Feuer.jpg|Fire|Giuseppe Arcimboldo|1566|0,0,1
+the-librarian|=|The Librarian|Giuseppe Arcimboldo|c. 1566|0,.03,1
+two-ambassadors|=|The Ambassadors|Hans Holbein the Younger|1533|.15,0,.73
+snake-charmer|=|The Snake Charmer|Henri Rousseau|1907|.1,.18,.55
+alchemist|=|The Alchemist Discovering Phosphorus|Joseph Wright of Derby|1771|.18,.3,.66
+nightmare|=|The Nightmare|Henry Fuseli|1781|.33,0,.58
+vacuum-philosopher|=|An Experiment on a Bird in the Air Pump|Joseph Wright of Derby|1768|.28,.03,.52
+duelling-pierrot|=|The Duel After the Masquerade|Jean-Léon Gérôme|c. 1857–59|.08,.15,.42
+rhinoceros|=|The Rhinoceros|Albrecht Dürer|1515|.4,0,.58
+birds-of-joy-and-sorrow|=|The Bird of Paradise Sirin|Unknown lubok artist|19th century|.05,.06,.9
+poor-poet|=|The Poor Poet|Carl Spitzweg|1839|.45,.12,.52
+wounded-angel|=|The Wounded Angel|Hugo Simberg|1903|.28,.03,.56
+wanderer|=|Wanderer above the Sea of Fog|Caspar David Friedrich|c. 1818|.1,.08,.8
+gale-maiden|=|Boreas|John William Waterhouse|1903|.03,.03,.94
+flying-carpet|=|The Flying Carpet|Viktor Vasnetsov|1880|.28,0,.41
+ballet-master|=|The Ballet Class|Edgar Degas|c. 1871–74|.24,.1,.72
+moneylender|=|The Moneylender and His Wife|Quentin Matsys|1514|.12,0,.77
+copyist|=|Self-Portrait|Judith Leyster|c. 1630|.08,0,.85
+connoisseur|=|The Archduke Leopold Wilhelm in His Painting Gallery|David Teniers the Younger|c. 1651|.2,.24,.46
+collector|=|Dr. Pozzi at Home|John Singer Sargent|1881|0,.02,1
+madame-in-black|=|Portrait of Madame X|John Singer Sargent|1884|0,.05,1
+carnival-crowd|=|The Fight Between Carnival and Lent|Pieter Bruegel the Elder|1559|.12,.18,.42
+golden-helmet|=|The Man with the Golden Helmet|Circle of Rembrandt|c. 1650|.02,0,.96
+pestilence|=|Plague|Arnold Böcklin|1898|0,.02,1
+the-widow|=|Judith and Her Maidservant|Artemisia Gentileschi|c. 1623–25|.1,.02,.86
+crystal-gazer|=|The Crystal Ball|John William Waterhouse|1902|.05,.02,.95
+sorceress|=|Circe Offering the Cup to Odysseus|John William Waterhouse|1891|0,.08,1
+cantina-dancer|=|El Jaleo|John Singer Sargent|1882|.42,.2,.4
+allegory-of-painting|=|Self-Portrait as the Allegory of Painting|Artemisia Gentileschi|c. 1638–39|0,0,1
+golden-procession|=|The Golden Stairs|Edward Burne-Jones|1880|0,.3,1
+insolent-letter|=|Reply of the Zaporozhian Cossacks|Ilya Repin|1880–91|.32,.1,.38
+morning-star|=|Lucifer|Franz von Stuck|1890|.25,.02,.74
+monarch-of-the-glen|=|The Monarch of the Glen|Edwin Landseer|1851|.2,0,.74
+harvest-king|=|Vertumnus|Giuseppe Arcimboldo|c. 1590–91|.04,0,.92
+night-watch|=|The Night Watch|Rembrandt|1642|.27,.18,.5
+great-wave|=|The Great Wave off Kanagawa|Katsushika Hokusai|c. 1831|.05,0,.5
+the-infanta|=|Infanta Margarita Teresa in a Blue Dress|Diego Velázquez|1659|.08,0,.86
+grey-eyed-strategist|=|Pallas Athene|Gustav Klimt|1898|.08,.07,.64
+seated-demon|=|The Demon Seated|Mikhail Vrubel|1890|.33,0,.39
+wheel-of-fortune|=|The Wheel of Fortune|Edward Burne-Jones|1875–83|0,0,.85
+the-beguiler|=|The Beguiling of Merlin|Edward Burne-Jones|1872–77|0,.02,1
+cloud-dragon|=|Nine Dragons (detail)|Chen Rong|1244|.05,0,.41
+red-dragon|=|The Great Red Dragon and the Woman Clothed with the Sun|William Blake|c. 1803–05|.12,.09,.76
+bone-spectre|=|Takiyasha the Witch and the Skeleton Spectre|Utagawa Kuniyoshi|c. 1844|.4,0,.36
+the-colossus|=|The Colossus|Attributed to Francisco Goya|c. 1808–12|.08,0,.8
+drowning-dog|Goya Dog.jpg|The Dog|Francisco Goya|c. 1819–23|0,.36,.9
+ember-blower|El Greco – Boy Blowing an Ember – Google Art Project – edited.jpg || El Greco – Boy Blowing an Ember – Google Art Project.jpg|Boy Blowing on an Ember|El Greco|c. 1570–72|.05,.02,.9
+butterfly-hunter|Carl Spitzweg Der Schmetterlingsjäger 1840.jpg|The Butterfly Hunter|Carl Spitzweg|1840|.1,.1,.8
+banner-stitcher|Leighton-Stitching the Standard.jpg|Stitching the Standard|Edmund Blair Leighton|1911|0,.15,1
+gravedigger|Death and the Gravedigger - C. Schwabe.jpg|The Death of the Gravedigger|Carlos Schwabe|1895|0,.12,1
+mad-meg|Dulle Griet, by Pieter Brueghel (I).jpg|Dulle Griet|Pieter Bruegel the Elder|1563|.25,.25,.4
+gate-angel|Franz Von Stuck - The Guardian of Paradise.jpg|The Guardian of Paradise|Franz von Stuck|1889|.1,0,.8
+candle-snuffer|Godfried Schalcken - Young Girl with a Candle - WGA20944.jpg|Young Girl with a Candle|Godfried Schalcken|c. 1670–75|.05,0,.9
+father-time|Pierre Mignard (1610-1695) - Time Clipping Cupid's Wings (1694).jpg || Romanelli Chronos and his child.jpg|Time Clipping Cupid’s Wings|Pierre Mignard|1694|0,0,1
+blind-caller|Ciego tocando la zanfonía (Georges de La Tour).jpg|The Blind Hurdy-Gurdy Player|Georges de La Tour|c. 1610–30|.05,0,.9
+castaway|Pyle pirate handsome.jpg|The Buccaneer Was a Picturesque Fellow|Howard Pyle|1905|.05,.02,.9
+lady-adrift|John William Waterhouse - The Lady of Shalott - Google Art Project edit.jpg|The Lady of Shalott|John William Waterhouse|1888|.2,.1,.52
+magic-circle|John William Waterhouse - Magic Circle.JPG|The Magic Circle|John William Waterhouse|1886|0,.1,1
+priestess-of-fumes|John Collier - Priestess of Delphi - Google Art Project.jpg || John Collier - Priestess of Delphi.jpg|Priestess of Delphi|John Collier|1891|0,.05,1
+river-bride|John Everett Millais - Ophelia - Google Art Project.jpg|Ophelia|John Everett Millais|1851–52|.18,0,.5
+sower|Vincent van Gogh - The sower - Google Art Project.jpg || Vincent van Gogh - De zaaier - Google Art Project.jpg || The Sower - painting by Van Gogh.jpg || Vincent van Gogh - Sower at Sunset - Google Art Project.jpg || Jean-François Millet - The Sower - Google Art Project.jpg || Jean-Francois Millet - The Sower - Google Art Project.jpg || Jean-François Millet - The Sower - Walters 37905.jpg || Millet The Sower.jpg|The Sower|Vincent van Gogh|1888|.05,0,.6
+desperate-man|Gustave Courbet - Le Désespéré (1843).jpg|The Desperate Man|Gustave Courbet|c. 1843–45|.2,0,.62
+cardsharp|Georges de La Tour - Cheater with the Ace of Diamonds - WGA12334.jpg|The Cheat with the Ace of Diamonds|Georges de La Tour|c. 1635|.05,.05,.48
+the-double|Dante Gabriel Rossetti - How They Met Themselves (1860-64 circa).jpg|How They Met Themselves|Dante Gabriel Rossetti|c. 1860–64|.05,.05,.9
+memento-mori|Pieter Claeszoon - Vanitas.JPG|Vanitas|Pieter Claesz|c. 1625|.3,.2,.32
+knight-errant|Victor Vasnetsov - Knight at the Crossroads - Google Art Project.jpg || TheKnightAtTheCrossroads.jpg|Knight at the Crossroads|Viktor Vasnetsov|1882|.12,.05,.42
+three-riders|Viktor Vasnetsov - Богатыри - Google Art Project.jpg|Bogatyrs|Viktor Vasnetsov|1898|.3,.02,.46
+general-at-the-pass|David - Napoleon crossing the Alps - Malmaison2.jpg|Napoleon Crossing the Alps|Jacques-Louis David|1801|.05,0,.92
+pale-horse|Gustave Dore - Death on the Pale Horse.png|Death on the Pale Horse|Gustave Doré|1865|.05,.02,.9
+hooded-friar|Francisco de Zurbarán - Saint Francis of Assisi in His Tomb, 1630-34.jpg|Saint Francis of Assisi in His Tomb|Francisco de Zurbarán|1630–34|0,.02,1
+prima-ballerina|met:436134|Dancer Onstage|Edgar Degas|c. 1877|.12,.1,.86
+winter-crow|met:54631|Crow and the Moon|Kawanabe Kyōsai|c. 1887|0,0,1
+emperor-moth|met:400112|A Moth|Nicolaas Struyk|c. 1740s|.07,.06,.88
+ape-forger|met:436114|The Experts|Alexandre-Gabriel Decamps|1837|.05,.05,.55
+smiling-spider|Redon smiling-spider.jpg || Redon.smiling-spider.jpg || Smiling Spider.jpg || Redon spider.jpg || Redon crying-spider.jpg || Odilon Redon - The Smiling Spider.jpg|The Smiling Spider|Odilon Redon|1887|0,0,1
+lamp-keeper|Georges de La Tour - The Magdalen with the Smoking Flame - Google Art Project.jpg|The Magdalen with the Smoking Flame|Georges de La Tour|c. 1640|.05,.02,.9
+goose|met:54700|Flying Goose|Watanabe Seitei|c. 1887|.05,.05,.9
+pig|met:905146|Two Sleeping Pigs|Marcus de Bye|1659|.42,0,.58
+crying-spider|Redon crying-spider.jpg || Crying Spider.jpg || Odilon Redon - The Crying Spider.jpg || Odilon Redon - Crying Spider.jpg|The Crying Spider|Odilon Redon|1881|0,0,1
+reveller|=|The Peasant Dance|Pieter Bruegel the Elder|c. 1567|.5,.18,.42
+hex|=|Witches’ Sabbath|Francisco Goya|1798|.18,.15,.66
+skeleton|Vesalius Fabrica p163.jpg|Skeleton, from De humani corporis fabrica|Studio of Titian, for Andreas Vesalius|1543|.12,.06,.76
+shade|=|Self-Portrait with Death Playing the Fiddle|Arnold Böcklin|1872|.03,0,.95
+stroller|=|Woman with a Parasol|Claude Monet|1875|.08,0,.88
+room.ruined-gallery|Hubert Robert (French - A Hermit Praying in the Ruins of a Roman Temple - Google Art Project.jpg|A Hermit Praying in the Ruins of a Roman Temple|Hubert Robert|c. 1760|0,.25,1
+room.abbey-in-the-oaks|=|The Abbey in the Oakwood|Caspar David Friedrich|1809–10|0,0,1
+room.opera-stage|=|The Orchestra at the Opera|Edgar Degas|c. 1870|0,0,1
+room.prison-of-stairs|=|Imaginary Prisons: title plate|Giovanni Battista Piranesi|c. 1749–61|.1,.25,.8
+room.rainy-street|=|Paris Street; Rainy Day|Gustave Caillebotte|1877|0,.05,1
+room.night-cafe|=|The Night Café|Vincent van Gogh|1888|0,.05,1
+room.hall-of-embers|=|Pandemonium|John Martin|1841|0,0,1
+room.chalk-cliffs|=|Chalk Cliffs on Rügen|Caspar David Friedrich|1818|0,.3,1
+room.snowy-pass|=|The Hunters in the Snow|Pieter Bruegel the Elder|1565|0,.03,1
+room.smoking-summit|=|Cotopaxi|Frederic Edwin Church|1862|0,0,1
+room.titans-goblet|=|The Titan’s Goblet|Thomas Cole|1833|0,.1,1
+room.northern-lights|=|Aurora Borealis|Frederic Edwin Church|1865|0,0,1
+room.moonlit-river|=|Moonlit Night on the Dnieper|Arkhip Kuindzhi|1880|0,0,1
+room.field-of-crows|=|Wheatfield with Crows|Vincent van Gogh|1890|.25,0,.74
+room.unfinished-tower|=|The Tower of Babel|Pieter Bruegel the Elder|c. 1563|0,0,1
+room.starry-village|=|The Starry Night|Vincent van Gogh|1889|.03,.05,.94
+room.isle-of-the-dead|=|Isle of the Dead|Arnold Böcklin|1880|.05,.05,.9
+room.erupting-mountain|Joseph Wright of Derby - Vesuvius in Eruption, with a View over the Islands in the Bay of Naples - Google Art Project.jpg || Joseph Wright of Derby - Vesuvius in Eruption - Google Art Project.jpg || Vesuvius in Eruption - Joseph Wright of Derby.jpg|Vesuvius in Eruption|Joseph Wright of Derby|c. 1776–80|0,0,1
+room.river-bend|=|The Oxbow|Thomas Cole|1836|0,0,1
+room.falling-city|Cole Thomas The Course of Empire Destruction 1836.jpg|The Course of Empire: Destruction|Thomas Cole|1836|0,0,1
+room.lily-pond|Water-Lilies-and-Japanese-Bridge-(1897-1899)-Monet.jpg|Water Lilies and Japanese Bridge|Claude Monet|1897–99|0,.15,1
+room.last-voyage|=|The Fighting Temeraire|J. M. W. Turner|1839|0,.05,1
+room.painters-studio|=|The Painter’s Studio|Gustave Courbet|1855|.15,.1,.75
+room.masked-ball|Masked Ball at the Opera (1873) Edouard Manet (National Gallery of Art, Washington D.C.).jpg|Masked Ball at the Opera|Édouard Manet|1873|0,.1,1
+room.falling-rocket|=|Nocturne in Black and Gold: The Falling Rocket|James McNeill Whistler|c. 1872–77|0,.3,1
+room.steam-railway|=|Rain, Steam and Speed|J. M. W. Turner|1844|0,.05,1
+room.sunday-island|=|A Sunday on La Grande Jatte|Georges Seurat|1884–86|0,0,1
+room.mirror-bar|=|A Bar at the Folies-Bergère|Édouard Manet|1882|0,.05,1
+room.playground|=|Children’s Games|Pieter Bruegel the Elder|1560|0,.1,1
+room.sea-of-ice|=|The Sea of Ice|Caspar David Friedrich|1823–24|0,.05,1
+accolade|Accolade by Edmund Blair Leighton.jpg|The Accolade|Edmund Blair Leighton|1901|0,.13,1
+barge-haulers|Ilia Efimovich Repin (1844-1930) - Volga Boatmen (1870-1873).jpg|Barge Haulers on the Volga|Ilya Repin|1870–73|.13,0,.347
+card-players|Les Joueurs de cartes, par Paul Cézanne.jpg|The Card Players|Paul Cézanne|c. 1892–96|.38,0,.615
+dragon-slayer|Paolo Uccello - Saint George and the Dragon (National Gallery).jpg|Saint George and the Dragon|Paolo Uccello|c. 1470|.4,0,.565
+evening-prayer|JEAN-FRANÇOIS MILLET - El Ángelus (Museo de Orsay, 1857-1859. Óleo sobre lienzo, 55.5 x 66 cm).jpg|The Angelus|Jean-François Millet|1857–59|.2,0,.62
+floor-scrapers|Gustave Caillebotte - The Floor Planers - Google Art Project.jpg|The Floor Planers|Gustave Caillebotte|1875|.4,0,.527
+gleaners|Jean-François Millet - Gleaners - Google Art Project 2.jpg|The Gleaners|Jean-François Millet|1857|.32,0,.56
+lantern-girls|John Singer Sargent - Carnation, Lily, Lily, Rose - Google Art Project.jpg|Carnation, Lily, Lily, Rose|John Singer Sargent|1885–86|.14,.05,.8
+map-maker|Johannes Vermeer - The Geographer - Google Art Project.jpg|The Geographer|Johannes Vermeer|1669|.15,.12,.62
+mother-bear|Utro v sosnovom lesu.jpg|Morning in a Pine Forest|Ivan Shishkin and Konstantin Savitsky|1889|.3,.1,.45
+music-master|Johannes Vermeer - Lady at the Virginal with a Gentleman, 'The Music Lesson' - Google Art Project.jpg|The Music Lesson|Johannes Vermeer|c. 1662–65|.38,.15,.6
+painter-at-work|Jan Vermeer - The Art of Painting - Google Art Project.jpg|The Art of Painting|Johannes Vermeer|c. 1666–68|.25,.15,.7
+patient-knight|Albrecht Dürer, Knight, Death and Devil, 1513, NGA 6637.jpg|Knight, Death and the Devil|Albrecht Dürer|1513|.04,.03,.93
+potato-supper|De aardappeleters - s0005V1962 - Van Gogh Museum.jpg|The Potato Eaters|Vincent van Gogh|1885|.3,0,.53
+raft|JEAN LOUIS THÉODORE GÉRICAULT - La Balsa de la Medusa (Museo del Louvre, 1818-19).jpg|The Raft of the Medusa|Théodore Géricault|1818–19|.36,0,.512
+rose-banquet|The Roses of Heliogabalus.jpg|The Roses of Heliogabalus|Lawrence Alma-Tadema|1888|.32,0,.46
+sailing-party|Winslow Homer - Breezing Up (A Fair Wind) - Google Art Project.jpg|Breezing Up (A Fair Wind)|Winslow Homer|1873–76|.22,0,.47
+single-sculler|Max Schmitt in a Single Scull.jpg|Max Schmitt in a Single Scull|Thomas Eakins|1871|.34,.28,.36
+siren-flock|WATERHOUSE - Ulises y las Sirenas (National Gallery of Victoria, Melbourne, 1891. Óleo sobre lienzo, 100.6 x 202 cm).jpg|Ulysses and the Sirens|John William Waterhouse|1891|.48,0,.367
+sleeper|La Bohémienne endormie.jpg|The Sleeping Gypsy|Henri Rousseau|1897|.4,0,.479
+spanish-singer|The Spanish Singer MET dp130799.jpg|The Spanish Singer|Édouard Manet|1860|.12,.05,.75
+stolen-seascape|Rembrandt Christ in the Storm on the Lake of Galilee.jpg|The Storm on the Sea of Galilee|Rembrandt|1633|.08,.05,.85
+storm-tiger|Surprised-Rousseau.jpg|Tiger in a Tropical Storm (Surprised!)|Henri Rousseau|1891|.17,.166,.5
+thumbs-down|Jean-Leon Gerome Pollice Verso.jpg|Pollice Verso|Jean-Léon Gérôme|1872|.12,.1,.45
+twin-ladies|British School 17th century - The Cholmondeley Ladies - Google Art Project.jpg|The Cholmondeley Ladies|Unknown British painter|c. 1600–10|.12,0,.38
+writing-on-the-wall|Rembrandt-Belsazar.jpg|Belshazzar’s Feast|Rembrandt|c. 1635–38|.38,0,.597
+young-listener|John Everett Millais (1829-1896) - The Boyhood of Raleigh - N01691 - National Gallery.jpg|The Boyhood of Raleigh|John Everett Millais|1870|.12,0,.638
+room.slow-ford|John Constable - The Hay Wain (1821) - National Gallery.jpg|The Hay Wain|John Constable|1821|0,.02,1
+room.great-hall|"The School of Athens" by Raffaello Sanzio da Urbino.jpg|The School of Athens|Raphael|1509–11|.08,.12,.84
+room.horse-fair|Rosa Bonheur, The Horse Fair, 1852–55.jpg|The Horse Fair|Rosa Bonheur|1852–55|.15,0,.71
+cub|Utro v sosnovom lesu.jpg|Morning in a Pine Forest|Ivan Shishkin and Konstantin Savitsky|1889|.55,.36,.24
+wild-strawberries|Jean-Baptiste Siméon Chardin 005.jpg|Basket of Wild Strawberries|Jean Siméon Chardin|1761|0.2,0,0.618
+old-shoes|Schoenen - s0011V1962 - Van Gogh Museum.jpg|Shoes|Vincent van Gogh|1886|0.2,0,0.618
+lemons-and-rose|Francisco de Zurbarán - Still Life with Lemons, Oranges and a Rose.jpg|Still Life with Lemons, Oranges and a Rose|Francisco de Zurbarán|1633|0.31,0,0.42
+hanging-quince|Sánchez Cotán (Bodegón con membrillo, repollo, melón y pepino).jpg|Quince, Cabbage, Melon and Cucumber|Juan Sánchez Cotán|c. 1602|0.07,0,0.6
+sunflowers|Vincent Willem van Gogh 127.jpg|Sunflowers|Vincent van Gogh|1888|0.03,0,0.94
+drinking-horn|Willem Kalf, Still Life with Drinking-Horn, c. 1653, oil on canvas, National Gallery.png|Still Life with Drinking-Horn|Willem Kalf|c. 1653|0.28,0,0.633
+great-bouquet|Rachel Ruysch - Still life with flowers on a marble tabletop.jpg|Still Life with Flowers on a Marble Tabletop|Rachel Ruysch|1716|0.02,0,0.95
+fruit-boy|Boy with a Basket of Fruit-Caravaggio (1593).jpg|Boy with a Basket of Fruit|Caravaggio|c. 1593|0.12,0,0.78
+liberty|La Liberté guidant le peuple - Eugène Delacroix - Musée du Louvre Peintures RF 129 - après restauration 2024.jpg|Liberty Leading the People|Eugène Delacroix|1830|0.33,0,0.5
+young-bacchus|Bacchus by Caravaggio 1.jpg|Bacchus|Caravaggio|c. 1596|0.27,0,0.6
+medusa|Caravaggio - Medusa - Google Art Project.jpg|Medusa|Caravaggio|c. 1597|0.2,0.11,0.6
+wild-hunt|La caza salvaje de Odín, por Peter Nicolai Arbo.jpg|The Wild Hunt of Odin|Peter Nicolai Arbo|1872|0.33,0.05,0.4
+hunt-hounds|Perros en traílla, por Francisco de Goya.jpg|Dogs on a Leash|Francisco Goya|1775|0.28,0.05,0.42
+wolf-rider|Moscou, galerie Tretiakov Ivan-Tsarevitch at the Grey Wolf (Vasnetsov).jpg|Ivan Tsarevich on the Grey Wolf|Viktor Vasnetsov|1889|0.15,0.17,0.8
+headless-horseman|John Quidor - The Headless Horseman Pursuing Ichabod Crane - Google Art Project.jpg|The Headless Horseman Pursuing Ichabod Crane|John Quidor|1858|0.25,0.05,0.55
+night-rider|Peter Nicolai Arbo - Natten - Nasjonalmuseet - NG.M.03666.jpg|Night on Hrímfaxi|Peter Nicolai Arbo|1887|0.2,0.1,0.75
+danse-macabre|Nuremberg chronicles - Dance of Death (CCLXIIIIv).jpg|The Dance of Death|Michael Wolgemut|1493|0.2,0,0.62
+triumph-of-death|Thetriumphofdeath.jpg|The Triumph of Death|Pieter Bruegel the Elder|c. 1562|0.28,0.1,0.45
+hunt-leader|Franz von Stuck - Die Wilde Jagd - G 1405 - Lenbachhaus.jpg|The Wild Chase|Franz von Stuck|c. 1889|0.36,0.01,0.46
+erlking|Moritz von Schwind - Der Erlkönig - 615 - Österreichische Galerie Belvedere.jpg|The Erlking|Moritz von Schwind|c. 1830|0.2,0.01,0.5
+night-vigil|Georges de La Tour - Magdalen of Night Light - WGA12337.jpg|Magdalene with the Smoking Flame|Georges de La Tour|c. 1640|0.03,0.03,0.9
+fire-thief|Jan Cossiers - Prometeo trayendo el fuego, 1637.jpg|Prometheus Carrying Fire|Jan Cossiers|c. 1637|0,0.15,1
+firebird|Firebird.jpg|Ivan Tsarevich and the Firebird|Ivan Bilibin|1899|0.14,0.12,0.74
+night-market|Petrus van Schendel Market by candlelight.jpg || Petrus van Schendel (1806-1870) - Market Scene by Candlelight - KINCM-2005.6142 - Ferens Art Gallery.jpg|Market by Candlelight|Petrus van Schendel|1865|0.05,0.1,0.9
+mammon|Watts – Mammon.jpg || George Frederic Watts (1817-1904) - Mammon - N01630 - National Gallery.jpg|Mammon|George Frederic Watts|1885|0.04,0.04,0.9
+sun-chariot|Redon, Apollo-s-chariot-1912.jpg || Odilon Redon - Quadrige, le char d’Apollon.jpg|The Chariot of Apollo|Odilon Redon|c. 1910|0.05,0.1,0.9
+olympian|Júpiter y Tetis, por Dominique Ingres.jpg|Jupiter and Thetis|Jean-Auguste-Dominique Ingres|1811|0.15,0,0.75
+schoolboy|Giovanni Francesco Caroto 001.jpg || Giovanni Francesco Caroto - Fanciullo con pupazzetto.jpg || Giovanni Francesco Caroto - Portrait of a Child with a Drawing - WGA04285.jpg || Caroto, Fanciullo con disegno.jpg|Boy with a Drawing|Giovanni Francesco Caroto|c. 1515|0,0,0.9
+rune-wanderer|Georg von Rosen - Oden som vandringsman, 1886 (Odin, the Wanderer).jpg|Odin the Wanderer|Georg von Rosen|1886|0,0.06,1
+saint-luke|Saint Luke Drawing the Virgin MFA Boston.jpg|Saint Luke Drawing the Virgin|Rogier van der Weyden|c. 1435|0.05,0.03,0.9
+draughtsman|Jean Siméon Chardin - Young Student Drawing - Google Art Project.jpg|The Young Draughtsman|Jean Siméon Chardin|c. 1737|0.05,0.01,0.9
+cup-enchantress|J. W. Waterhouse - Circe Invidiosa - Google Art Project.jpg|Circe Invidiosa|John William Waterhouse|1892|0,0.12,1
+print-collector|Honoré-Victorin Daumier - The Print Collector - 1957.305 - Art Institute of Chicago.jpg|The Print Collector|Honoré Daumier|c. 1857|0.12,0.1,0.8
+royal-conjurer|Glindoni John Dee performing an experiment before Queen Elizabeth I.jpg|John Dee Performing an Experiment|Henry Gillard Glindoni|c. 1913|0.5,0.08,0.4
+strike-a-light|Student at a Table by Candlelight MET DP820342.jpg|Student at a Table by Candlelight|Rembrandt|c. 1642|0.2,0.18,0.65
+call-the-hounds|Albrecht Dürer - Saint Eustace - Google Art Project.jpg|Saint Eustace|Albrecht Dürer|c. 1501|0.03,0.11,0.9
+sleep-of-reason|Francisco José de Goya y Lucientes - The sleep of reason produces monsters (No. 43), from Los Caprichos - Google Art Project.jpg|The Sleep of Reason Produces Monsters|Francisco Goya|1799|0.01,0.11,0.98
+way-of-flying|Prado - Los Disparates (1864) - No. 13 - Modo de volar.jpg|A Way of Flying|Francisco Goya|c. 1816–23|0.2,0.07,0.45
+piece-of-turf|Albrecht Dürer - The Large Piece of Turf, 1503 - Google Art Project.jpg|Great Piece of Turf|Albrecht Dürer|1503|0.05,0.04,0.9
+lone-shell|B159 Rembrandt.jpg|The Shell|Rembrandt|1650|0.25,0.05,0.43
+abduction|Klinger - Entführung.jpeg|Abduction, from A Glove|Max Klinger|1881|0.69,0.01,0.29
+scholars-vision|Rembrandt van Rijn, Faust, c. 1652, NGA 49134.jpg|A Scholar in His Study (Faust)|Rembrandt|c. 1652|0.05,0.03,0.9
+last-sword|King Arthur Sir Bedivere throwing Excalibur into the lake by Walter Crane.jpg|Sir Bedivere Throwing Excalibur into the Lake|Walter Crane|1911|0.04,0.02,0.92
+calavera|Page 15- Catrina (calavera), from '36 Grabados' (Mexico, 1943) MET DP872837.jpg|La Calavera Catrina|José Guadalupe Posada|c. 1910|0.305,0.215,0.33
+curtain-call|Jane Avril by Toulouse-Lautrec.jpeg|Jane Avril at the Jardin de Paris|Henri de Toulouse-Lautrec|1893|0,0,0.95
+proportions|Da Vinci Vitruve Luc Viatour.jpg|Vitruvian Man|Leonardo da Vinci|c. 1490|0.05,0.02,0.9
+watching-eye|To Edgar Poe (The Eye, Like a Strange Balloon, Mounts toward Infinity) (A Edgar Poe (L'oeil, comme un ballon bizarre se dirige vers l'infini)) LACMA AC1997.14.1.1.jpg|The Eye Like a Strange Balloon|Odilon Redon|1882|0.08,0.05,0.84
+nemesis|Albrecht Dürer - Nemesis (The Great Fortune) - Google Art Project.jpg|Nemesis (The Great Fortune)|Albrecht Dürer|c. 1501|0.1,0.02,0.75
+black-cat|Théophile-Alexandre Steinlen - Tournée du Chat Noir de Rodolphe Salis (Tour of Rodolphe Salis' Chat Noir) - Google Art Project.jpg|Tour of the Black Cat|Théophile Steinlen|1896|0.05,0.04,0.86
+praying-hands|Albrecht Dürer - Praying Hands, 1508 - Google Art Project.jpg|Praying Hands|Albrecht Dürer|1508|0.04,0.12,0.92
+giant-crossbow|Codice Atlantico - 053v detail.jpg|Giant Crossbow|Leonardo da Vinci|c. 1488|0.3,0.01,0.54
+the-scream|Munch The Scream lithography.png|The Scream|Edvard Munch|1895|0.02,0.09,0.96
+melencolia|Albrecht Dürer - Melencolia I - Google Art Project ( AGDdr3EHmNGyA).jpg|Melencolia I|Albrecht Dürer|1514|0.05,0.03,0.9
+cenotaph|Étienne-Louis Boullée, Cénotaphe de Newton - 02 - Élévation perspective.jpg|Cenotaph for Newton|Étienne-Louis Boullée|1784|0.28,0.01,0.44
+point-of-view|Draftsman drawing a lute) - AD (monogram), 1525 LCCN92518203.jpg|Man Drawing a Lute|Albrecht Dürer|1525|0.07,0.155,0.525
+stone-hercules|Hendrick Goltzius - Farnese Hercules - Google Art Project.jpg|The Farnese Hercules|Hendrick Goltzius|c. 1592|0.12,0.04,0.7
+phoenix|Phoenix-Fabelwesen.jpg|Phoenix|Friedrich Justin Bertuch|1806|0.08,0,0.65
+hydra|Gustave Moreau - Hercules and the Lernaean Hydra - 1964.231 - Art Institute of Chicago.jpg|Hercules and the Lernaean Hydra|Gustave Moreau|c. 1876|0.33,0.12,0.62
+falling-icarus|Gowy-icaro-prado.jpg|The Fall of Icarus|Jacob Peter Gowy|c. 1637|0.37,0.1,0.62
+ship-of-fools|Jheronimus Bosch 011.jpg|The Ship of Fools|Hieronymus Bosch|c. 1500|0,0.28,1
+centaur-forge|Centaur in the Village Smithy (Böcklin).jpg|Centaur at the Village Blacksmith’s|Arnold Böcklin|1888|0.22,0,0.59
+flying-dutchman|Albert Pinkham Ryder - Flying Dutchman - Smithsonian.jpg|The Flying Dutchman|Albert Pinkham Ryder|c. 1887|0.1,0,0.6
+sphinx|Oedipus and the Sphinx MET DP-14201-023.jpg|Oedipus and the Sphinx|Gustave Moreau|1864|0.1,0.07,0.8
+fairy-court|Midsummer Eve - Edward Robert Hughes (1908).jpg|Midsummer Eve|Edward Robert Hughes|c. 1908|0,0.11,1
+old-troll|Theodor Kittelsen - Forest Troll - NG.K&H.B.03222 - National Museum of Art, Architecture and Design.jpg|Forest Troll|Theodor Kittelsen|1906|0.02,0.05,0.95
+valkyrie|Peter Nicolai Arbo - The Valkyrie - NG.M.00259 - National Museum of Art, Architecture and Design.jpg|The Valkyrie|Peter Nicolai Arbo|1869|0.12,0.05,0.8
+echo-nymph|John William Waterhouse - Echo and Narcissus - Google Art Project.jpg|Echo and Narcissus|John William Waterhouse|1903|0.02,0,0.42
+wisp|Arnold Böcklin - Das Irrlicht -1882.jpeg|The Will-o’-the-Wisp|Arnold Böcklin|1882|0.1,0.15,0.7
+hesperides|Frederic Leighton - The Garden of the Hesperides, 1892.jpg|The Garden of the Hesperides|Frederic Leighton|1892|0.2,0.1,0.6
+flora|Botticelli-primavera.jpg|Primavera|Sandro Botticelli|c. 1480|0.545,0.27,0.27
+changeling|John Bauer - The Princess and the Trolls - Google Art Project.jpg|The Princess and the Trolls|John Bauer|1913|0.11,0.14,0.6
+masked-lady|L'allégorie de la Simulation (musée des beaux-arts, Angers) (14932303058).jpg|Allegory of Simulation|Lorenzo Lippi|c. 1640|0.03,0,0.9
+nokken|Kittelsen - Nøkken (Nasjonalmuseet)2.jpg|The Water Spirit|Theodor Kittelsen|1904|0.26,0,0.48
+typhoeus|Klimt - Die feindlichen Gewalten.jpeg|Beethoven Frieze|Gustav Klimt|1902|0.37,0.02,0.26
+rocs-egg|Sinbad the Sailor (5th Voyage).jpg|Sinbad the Sailor, Fifth Voyage|Gustave Doré|1865|0.07,0.03,0.5
+minotaur|George Frederic Watts - The Minotaur - Google Art Project.jpg|The Minotaur|George Frederic Watts|1885|0.1,0.05,0.85
+unicorn|The Unicorn in Captivity (from the Unicorn Tapestries) MET DP118991.jpg|The Unicorn Rests in a Garden|Unknown weavers|c. 1500|0.12,0.2,0.75
+night-witch|Bilibin. Baba Yaga.jpg|Baba Yaga|Ivan Bilibin|1900|0.1,0.06,0.8
+orpheus|Gustave Moreau - Orpheus - Google Art Project.jpg|Orpheus|Gustave Moreau|1865|0.1,0.1,0.75
+golden-stairs|Edward Burne-Jones The Golden Stairs.jpg|The Golden Stairs|Edward Burne-Jones|1880|0,0.42,1
+genie|Elihu Vedder - Fisherman and the Genie - 06.2431 - Museum of Fine Arts.jpg|The Fisherman and the Genie|Elihu Vedder|c. 1863|0.47,0,0.41
+ace-up-sleeve|Caravaggio - The Cardsharps (1596-97) Kimbell Art Museum.jpg|The Cardsharps|Caravaggio|c. 1595|0.43,0,0.53
+cerberus|Cerberus-Blake.jpeg|Cerberus|William Blake|c. 1824–27|0.36,0.03,0.5
+pandora|Pandora - John William Waterhouse.jpg|Pandora|John William Waterhouse|1896|0.03,0.1,0.95
+galatea|Pygmalion and Galatea MET DT1969.jpg|Pygmalion and Galatea|Jean-Léon Gérôme|c. 1890|0.25,0.185,0.27
+hercules|Antonio del Pollaiolo, Ercole e l'Idra, 1470-75 ca. (Uffizi) 02-edit.jpg|Hercules and the Hydra|Antonio del Pollaiuolo|c. 1475|0.07,0.08,0.85
+penelope|Penelope and the Suitors - John William Waterhouse - ABDAG003035.jpg|Penelope and the Suitors|John William Waterhouse|1912|0.22,0.01,0.5
+thunder-god|Mårten Eskil Winge - Tor's Fight with the Giants - Google Art Project.jpg|Thor’s Fight with the Giants|Mårten Eskil Winge|1872|0.05,0.02,0.9
+rune-ash|AM 738 4to Yggdrasill.png|Yggdrasil|Unknown Icelandic artist|c. 1680|0,0,1
+rune-wolf|Treated NKS fenrir.jpg|Fenrir Bound|Unknown Icelandic artist|17th century|0.03,0.35,0.62
+rune-steed|Odin riding Sleipnir.jpg|Odin on Sleipnir|Jakob Sigurðsson|c. 1760|0.02,0.01,0.95
+hydra-head|Gustave Moreau - Hercules and the Lernaean Hydra - 1964.231 - Art Institute of Chicago.jpg|Hercules and the Lernaean Hydra|Gustave Moreau|c. 1876|0.47,0.26,0.32
+fairy|Midsummer Eve - Edward Robert Hughes (1908).jpg|Midsummer Eve|Edward Robert Hughes|c. 1908|0.66,0.67,0.33
+room.last-day|John Martin - The Great Day of His Wrath - Google Art Project.jpg|The Great Day of His Wrath|John Martin|1851–53|0.02,0.01,0.95
+room.silent-sphinx|Bonaparte ante la Esfinge, por Jean-Léon Gérôme.jpg|Bonaparte Before the Sphinx|Jean-Léon Gérôme|1886|0.07,0.01,0.88
+room.golden-castle|Theodor Kittelsen, Soria Moria.jpg|Far, Far Away Soria Moria Palace Shimmered|Theodor Kittelsen|1900|0,0.03,1
+room.quiet-bedroom|Vincent van Gogh - De slaapkamer - Google Art Project.jpg|The Bedroom|Vincent van Gogh|1888|0,0.08,1
+room.hunting-wood|Hunt in the forest by paolo uccello.jpg|The Hunt in the Forest|Paolo Uccello|c. 1470|0.2,0,0.57
+room.storm-city|El Greco View of Toledo.jpg|View of Toledo|El Greco|c. 1599|0,0.12,1
+room.lonely-shore|Caspar David Friedrich - Der Mönch am Meer - Google Art Project.jpg|The Monk by the Sea|Caspar David Friedrich|c. 1809|0.03,0,0.94
+room.quiet-town|Vermeer-view-of-delft.jpg|View of Delft|Johannes Vermeer|c. 1661|0,0.15,1
+room.carpet-bazaar|Jean-Léon Gérôme - The Carpet Merchant - Google Art Project.jpg|The Carpet Merchant|Jean-Léon Gérôme|c. 1887|0,0.33,1
+room.first-garden|Jan Brueghel de Oude en Peter Paul Rubens - Het aards paradijs met de zondeval van Adam en Eva.jpg|The Garden of Eden|Jan Brueghel the Elder and Peter Paul Rubens|c. 1615|0.42,0.35,0.58
+room.hall-of-the-slain|Walhalla (1896) by Max Brückner.jpg|Valhalla|Max Brückner|1896|0,0.02,1
+room.cabinet-of-wonders|Frans Francken (II), Kunst- und Raritätenkammer (1636).jpg|Chamber of Art and Curiosities|Frans Francken the Younger|1636|0,0.2,1
+room.waters-of-forgetting|John Martin - Sadak in Search of the Waters of Oblivion - 1566-1983 - Saint Louis Art Museum.jpg|Sadak in Search of the Waters of Oblivion|John Martin|1812|0,0.5,1
+room.ninth-wave|Hovhannes Aivazovsky - The Ninth Wave - Google Art Project.jpg|The Ninth Wave|Ivan Aivazovsky|1850|0.01,0.01,0.98
+room.almond-orchard|Vincent van Gogh - Orchard in Blossom (Apricot Trees) - NG 2217 - National Galleries of Scotland.jpg|Orchard in Blossom|Vincent van Gogh|1888|0,0.05,1
+room.white-church|Pieter Jansz. Saenredam, Dutch (active Haarlem and Utrecht) - Interior of Saint Bavo, Haarlem - Google Art Project.jpg|Interior of Saint Bavo, Haarlem|Pieter Saenredam|1631|0,0.08,1
+room.architects-dream|Thomas Cole - Architect’s Dream - Google Art Project.jpg|The Architect’s Dream|Thomas Cole|1840|0.05,0,0.9
+roc|Sinbad the sailor & other stories from the Arabian nights - Dulac color plate facing page 024.jpg|Colour plate from Sindbad the Sailor|Edmund Dulac|1914|0,0,1
+scheherazade|Sophie Gengembre Anderson - Scheherazade.jpg|Scheherazade|Sophie Anderson|1850–1900|0.02,0,0.96
+mephistopheles|Mephistopheles2.jpg|Mephistopheles Flying, from Faust|Eugène Delacroix|1828|0.12,0.1,0.76
+sibyl|Domenichino - The Cumaean Sibyl - WGA06405.jpg|The Cumaean Sibyl|Domenichino|c. 1617|0.08,0.16,0.88
+medea|Medea - Frederick Sandys - Google Cultural Institute.jpg|Medea|Frederick Sandys|1868|0.06,0.02,0.9
+ovid|Eugène Delacroix - Ovide chez les Scythes (1862).jpg|Ovid among the Scythians|Eugène Delacroix|1862|0.1,0.3,0.42
+white-bull|Rembrandt - The Abduction of Europa (detail) - WGA19242.jpg|The Abduction of Europa|Rembrandt|1632|0,0.14,0.95
+caterpillar|Metamorphosis of a Butterfly Merrian 1705.jpg|Plate from Metamorphosis insectorum Surinamensium|Maria Sibylla Merian|1705|0,0.3,0.86
+fox-wife|Kuzu no ha LCCN2008660366.jpg|Kuzu no ha|Tsukioka Yoshitoshi|1880|0.09,0.26,0.84
+proteus|De zeegod Protheus, leunend tegen een waterkruik waar vissen uit stromen. In de achtergrond een havenstad. NL-HlmNHA 1477 53008242.JPG|Protheus|Philips Galle|1586|0.06,0.03,0.88
+daphne|Pollaiolo, Piero del - Apollo and Daphne.jpg|Apollo and Daphne|Piero del Pollaiuolo|1470–1480|0.05,0.12,0.9
+puck|Puck, a sprite Rackham.jpg|Puck|Arthur Rackham|1908|0.2,0.3,0.8
+second-thoughts|Leonardo da Vinci - 1856,0621.1, The Virgin and Christ Child with a cat (cropped).jpg|The Virgin and Christ Child with a cat|Leonardo da Vinci|1478–1481|0.04,0.06,0.92
+pact|UrbainPact2.jpg|Second part of the pact of Urbain Grandier|Unknown hand|1634|0.02,0.06,0.9
+tale-net|Fairy tales from the Arabian nights - Batten illustration at page 346.png|Illustration from Fairy Tales from the Arabian Nights|John D. Batten|1915|0.42,0,0.4
+tale-fish|Fairy tales from the Arabian nights - Batten illustration at page 350.png|Illustration from Fairy Tales from the Arabian Nights|John D. Batten|1915|0.27,0,0.5
+tale-dawn|Ferdinand Keller - Scheherazade und Sultan Schariar (1880).jpg|Scheherazade and Sultan Schariar|Ferdinand Keller|1880|0.1,0,0.8
+prophecy-fire|Daniel van Heil (Attr.) - Troy burning.jpg|Troy burning|Attributed to Daniel van Heil|1624–1662|0.12,0,0.75
+prophecy-flood|Francis Danby - The Deluge - Google Art Project.jpg|The Deluge|Francis Danby|c. 1840|0.1,0,0.55
+prophecy-bough|Golden bough.jpg|The Golden Bough|J. M. W. Turner|1834|0.5,0,0.5
+
+# The Hush, Night and Sleep, and the card reader with her tarot
+silence|Lucien Lévy-Dhurmer - Le Silence - Google Art Project.jpg|Le Silence|Lucien Lévy-Dhurmer|1895|0,0.08,1
+night-and-sleep|Night and Sleep - Evelyn de Morgan (1878).jpg|Night and Sleep|Evelyn De Morgan|1878|0.02,0,0.5
+card-reader|Feliks Michał Dziewański - Cyganka wróżąca z kart 1886.jpg|Cyganka wróżąca z kart|Feliks Michał Dziewański|1886|0,0.04,1
+tarot.magician|Bembo-Visconti-tarot-arcanum-01-magician.jpg|The Magician, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.chariot|Bembo-Visconti-tarot-arcanum-07-chariot.jpg|The Chariot, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.justice|Bembo-Visconti-tarot-arcanum-08-justice.jpg|Justice, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.wheel|Bembo-Visconti-tarot-arcanum-10-wheel of fortune.jpg|The Wheel of Fortune, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.strength|Bembo-Visconti-tarot-arcanum-11-strength.jpg|Strength, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.hanged|Bembo-Visconti-tarot-arcanum-12-hanged man.jpg|The Hanged Man, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.death|Bembo-Visconti-tarot-arcanum-13.jpg|Death, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1
+tarot.moon|Bembo-Visconti-tarot-arcanum-18-moon.jpg|The Moon, from the Visconti-Sforza tarot|Bonifacio Bembo|mid 15th century|0,0,1

@@ -1,0 +1,192 @@
+import credits from '../art-credits.json';
+import { ARCANA, CARDS, type CardDef, MAKES, saying } from '../engine/cards';
+import { type RoomDef } from '../engine/rooms';
+import type { Card, Clash } from '../engine/types';
+import { h, minus, modal, rules, signed } from './dom';
+import { icon, type IconName } from './icons';
+import { store } from './store';
+
+interface Credit { title: string; artist: string; year: string; licence: string; source: string }
+export const credit = (id: string): Credit | undefined => (credits as Record<string, Credit>)[id];
+export const artUrl = (id: string) => `./art/${encodeURIComponent(id)}.webp`;
+
+export interface Numbers {
+  power: number; printed: number; cost: number; printedCost: number; live?: Card;
+  /** What the Power is made of, one line for each thing that changed it. */
+  why?: () => [string, number][];
+  /** What doesn't work, or is about to happen to it, in the room it's in. */
+  off?: Clash[];
+}
+/** What a card's info window needs, or a window of its own to open instead. */
+type Info = { def: CardDef; n?: Numbers; open?: () => void } | null;
+const known = new WeakMap<Element, () => Info>();
+/** Say which card an element stands for, so right-clicking it opens that card. */
+export const infoFor = (el: Element, get: () => Info): void => { known.set(el, get); };
+function infoAt(at: Element): Info {
+  const card = at.closest('.card'), own = card && known.get(card);
+  if (own) return own();
+  for (let el: Element | null = at; el; el = el.parentElement) { const get = known.get(el); if (get) return get(); }
+  const f = card?.querySelector('.face');
+  return (f && known.get(f)?.()) ?? null;
+}
+/** Right-click, or a long press on a touch screen, opens a card's info instead of the browser's menu. */
+export function watchRightClicks(): void {
+  document.addEventListener('contextmenu', (e) => {
+    const at = e.target as Element;
+    // Text boxes keep the usual menu, for pasting.
+    if (at.closest('textarea, input:not([type=range], [type=checkbox])')) return;
+    e.preventDefault();
+    if (at.closest('.detail') || document.querySelector('.dragging')) return;
+    const x = infoAt(at);
+    if (!x) return;
+    hideTip();
+    if (x.open) x.open(); else showCard(x.def, x.n);
+  });
+}
+const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' : (now > was) === moreIsGood ? '.up' : '.down');
+
+export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
+/** The symbol for each thing a room can do to a card. */
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', doom: 'doom' };
+/** Which of those cross out an ability, rather than being something that happens to the card. */
+export const strikes = (x: Clash) => ['unveil', 'display', 'hour', 'touch', 'sketch'].includes(x.what);
+
+/** Symbols for a card's abilities. On the table they also show whether a Touch is left, how far a Commission has got, and what the room is stopping. */
+function badges(d: CardDef, c?: Card, off: Clash[] = []): HTMLElement | null {
+  const kinds: IconName[] = c?.stone ? ['stone'] : [...(d.dreams ? ['dream' as const] : []), ...(d.hushes && c?.mark ? ['stone' as const] : kindsOf(d))], extra = off.filter((x) => !strikes(x));
+  if (!kinds.length && !extra.length) return null;
+  const hung = !!c && c.room >= 0;
+  return h('span.badges', { 'aria-hidden': 'true' }, ...extra.map((x) => { const b = h('span.badge', null, icon(CLASH_ICON[x.what])); b.classList.add('fate'); return b; }), ...kinds.map((k) => {
+    const b = h('span.badge', null, icon(k === 'commission' && c?.done ? 'check' : k));
+    b.classList.add(`k-${k}`);
+    if (off.some((x) => x.what === k)) b.classList.add('off');
+    if (k === 'commission' && hung && !c.done) b.append(h('em', null, `${c.progress}/${d.commission!.goal}`));
+    if (hung && ((k === 'touch' && c.touched) || (k === 'commission' && c.done))) b.classList.add('spent');
+    return b;
+  }));
+}
+
+/** The painted face of a card. Size comes from the container's --cw. Your own cards wear the frame you bought them. */
+export function face(def: CardDef, n?: Numbers, lazy = false, mine = true): HTMLElement {
+  const v = n ?? { power: def.power, printed: def.power, cost: def.cost, printedCost: def.cost };
+  const own = mine ? store.museum.owned[def.id] : undefined;
+  // A Sketch is a loose sheet of paper, not a framed painting, and has no Power to show.
+  const gone = !!v.live?.stone, omen = gone ? undefined : def.omen;
+  const el = h(`span.face${def.dreams && !gone ? '.dreaming' : ''}${own ? `.f-${own.frame}` : ''}${own?.varnish ? '.varnished' : ''}${def.sketch ? '.paper' : ''}${gone ? '.stone' : ''}` as 'span', null,
+    h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy' }),
+    omen && h(`img.omen${v.live!.mark ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
+    h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
+    def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−')),
+    badges(def, v.live, v.off),
+    h('span.name', null, def.name));
+  infoFor(el, () => ({ def, n }));
+  return el;
+}
+
+export const back = (mine = true) => h(`span.back.b-${mine ? store.museum.back : 0}` as 'span', { 'aria-hidden': 'true' });
+
+function progress(c: Card, d: CardDef): HTMLElement | null {
+  if (d.dreams && !c.stone) return h('p.state', null, icon('dream'), `Dreaming it’s ${CARDS[d.dreams].name}, so it has that card’s abilities instead of its own.`);
+  if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? 'A new tarot card turns up every hour, until you play it.' : c.mark ? 'This has already come true.' : 'Waiting for the next card.');
+  if (c.room < 0) return null;
+  if (c.stone) return h('p.state', null, icon('stone'), 'It has lost its abilities for as long as it’s on the table.');
+  if (c.snuffed && d.display) return h('p.state', null, 'Put out. Its On Display ability doesn’t work any more.');
+  if (d.hushes && c.revealed) return h('p.state', null, c.mark ? 'Waiting: the next card you play loses its abilities.' : 'Its silence has been spent.');
+  if (d.touch && c.mark && c.def === 'young-listener') return h('p.state', null, `Waiting: the next card you play gains +${c.mark} Power.`);
+  if (d.touch) return h('p.state', null, c.touched ? 'Already touched.' : 'Not touched yet.');
+  if (d.commission) return h('p.state', null, c.done ? 'Commission finished.' : `Progress: ${c.progress} of ${d.commission.goal}.`);
+  return null;
+}
+
+function provenance(id: string): HTMLElement | null {
+  const c = credit(id);
+  return c ? h('p.credit', null, 'Art: ', h('cite', null, c.title), `, ${c.artist}, ${c.year}. ${c.licence.startsWith('CC BY') ? `Photo: ${c.licence}. ` : ''}`,
+    h('a', { href: c.source, target: '_blank', rel: 'noreferrer' }, 'View source')) : null;
+}
+
+export function describe(def: CardDef, n?: Numbers): string {
+  const stats = def.sketch ? `Sketch. Cost ${n?.cost ?? def.cost}.` : `Cost ${n?.cost ?? def.cost}, Power ${n?.power ?? def.power}.`;
+  return [`${def.name}. ${stats}`, n?.live?.stone ? 'It has lost its abilities.' : def.text.replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
+}
+
+/** Rules text, with a way to say there isn't any. */
+export const textOf = (def: CardDef) => (def.text ? rules(def.text) : h('i', null, 'No abilities.'));
+const warnings = (n?: Numbers) => (n?.off ?? []).map((x) => { const p = h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`); return p; });
+
+/** The sum behind a card's Power, when it isn't simply what's printed. */
+function sum(n: Numbers): HTMLElement | null {
+  const lines = n.why?.() ?? (n.power === n.printed ? [] : [['Printed on the card', n.printed], ['Lasting changes', n.power - n.printed]] as [string, number][]);
+  if (lines.length < 2) return null;
+  return h('table.sum', { 'aria-label': 'Where this card’s Power comes from' }, ...lines.map(([what, x], i) => {
+    const v = h('td', null, i ? signed(x) : minus(x));
+    if (i) v.classList.add(x > 0 ? 'up' : 'down');
+    return h('tr', null, h('th', { scope: 'row' }, what), v);
+  }), h('tr.total', null, h('th', { scope: 'row' }, 'Power now'), h('td', null, minus(n.power))));
+}
+
+/** Every tarot card a reader can turn up, with what each one does. */
+function spread(def: CardDef): HTMLElement | null {
+  if (!def.tarot) return null;
+  return h('div.spread', null, ...Object.entries(ARCANA).map(([id, a]) => {
+    const row = h('div.arcanum', null, h('img', { src: artUrl('tarot.' + id), alt: '' }), h('p', null, h('b', null, a.name), rules(a.text.replace(/^./, (x) => x.toUpperCase()).replace(/^\*\*r/, '**R'))));
+    row.classList.toggle('now', id === def.omen);
+    return row;
+  }), h('p.credit', null, 'Tarot: Visconti-Sforza deck, Bonifacio Bembo, mid 15th century. ', h('a', { href: credit('tarot.moon')!.source, target: '_blank', rel: 'noreferrer' }, 'View source')));
+}
+
+/** The cards this one makes or brings along. Each opens its own info. */
+function brings(def: CardDef): HTMLElement | null {
+  const ids = MAKES[def.dreams ?? def.id];
+  return ids ? h('div.brings', null, ...ids.map((id) => h('button.card', { 'aria-label': describe(CARDS[id]), onclick: () => showCard(CARDS[id]) }, face(CARDS[id])))) : null;
+}
+
+export function showCard(def: CardDef, n?: Numbers, extra?: HTMLElement): void {
+  const close = h('button.quiet', { onclick: () => d.close() }, 'Close');
+  const d = modal(h(`article.detail${def.tarot ? '.reading' : ''}` as 'article', null,
+    h('div.card.big', null, face(def, n)),
+    h('div.placard', null,
+      h('h2', null, def.name),
+      h('p.stats', null, def.sketch ? 'Sketch. ' : null, `Cost ${n?.cost ?? def.cost}${n && n.cost !== n.printedCost ? ` instead of ${n.printedCost}` : ''}`, def.sketch ? null : `, Power ${minus(n?.power ?? def.power)}`),
+      h(`p.rules${n?.live?.stone ? '.struck' : ''}` as 'p', null, textOf(def)),
+      def.sketch ? h('p.state', null, icon('banish'), 'Used once, then banished. It takes no space in a room.') : null,
+      ...warnings(n),
+      n?.live && progress(n.live, def),
+      n && !def.sketch && sum(n),
+      brings(def), spread(def),
+      def.tags.length ? h('p.tags', null, def.tags.join(', ')) : null,
+      provenance(def.id), h('div.row', null, extra, close))));
+}
+
+export function showRoom(def: RoomDef): void {
+  const close = h('button.quiet', { onclick: () => d.close() }, 'Close');
+  const d = modal(h('article.detail.wide', null,
+    h('img.scene', { src: artUrl('room.' + def.id), alt: '' }),
+    h('div.placard', null, h('h2', null, def.name), h('p.rules', null, rules(def.text)), provenance('room.' + def.id), h('div.row', null, close))));
+}
+
+/** Floating enlargement while the pointer rests on a small card. */
+let tip: HTMLElement | null = null;
+export function hideTip(): void { tip?.remove(); tip = null; }
+export function tipFor(el: HTMLElement, get: () => { def: CardDef; n?: Numbers } | null): void {
+  let timer = 0;
+  infoFor(el, get);
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    timer = window.setTimeout(() => {
+      const x = get();
+      if (!x || !el.isConnected) return;
+      hideTip();
+      tip = h('div.tip', { 'aria-hidden': 'true' }, h('div.card.mid', null, face(x.def, x.n)),
+        h('div.placard', null, h('h3', null, x.def.name), h(`p.rules${x.n?.live?.stone ? '.struck' : ''}` as 'p', null, textOf(x.def)), ...warnings(x.n)));
+      document.body.append(tip);
+      const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const left = r.right + 12 + t.width < innerWidth ? r.right + 12 : r.left - t.width - 12;
+      tip.style.left = `${Math.max(8, left)}px`;
+      tip.style.top = `${Math.max(8, Math.min(innerHeight - t.height - 8, r.top + r.height / 2 - t.height / 2))}px`;
+    }, 320);
+  });
+  for (const ev of ['pointerleave', 'pointerdown']) el.addEventListener(ev, () => { clearTimeout(timer); hideTip(); });
+}
+
+/** What a card says right now: its own rules, or the ones it has borrowed. */
+export const defOf = (c: Card): CardDef => saying(c);

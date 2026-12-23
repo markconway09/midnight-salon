@@ -1,0 +1,143 @@
+import type { Archetype } from './types';
+
+export interface DeckList {
+  id: string; name: string; note: string; cards: string[];
+  /** One or two archetypes, which say where it stands on the shelves. A deck of your own may have none yet. */
+  tags: Archetype[];
+}
+export const MAX_TAGS = 2;
+
+const deck = (id: string, tags: string, name: string, note: string, cards: string): DeckList => ({ id, name, note, cards: cards.split(' '), tags: tags.split(', ') as Archetype[] });
+
+/** At least two ready-made decks for every archetype. Bots pick from these too. */
+export const STARTER_DECKS: DeckList[] = [
+  deck('embers', 'Embers', 'Burn the Collection', 'Destroy your own cards. The Phoenix and the Hydra don’t mind, and the Pale Horse cashes in.',
+    'flea-wraith ember-blower calavera pomegranate-queen smoking-skull phoenix anatomist mephistopheles hydra mad-meg pale-horse bone-spectre'),
+  deck('vanitas', 'Vanitas', 'All Is Vanity', 'Throw cards away. Several come back stronger, and Memento Mori counts every one.',
+    'emperor-moth winter-crow last-sword blind-caller desperate-man pomegranate-queen poor-poet birds-of-joy-and-sorrow memento-mori gravedigger ship-of-fools seated-demon'),
+  deck('wayfarers', 'Wayfarers', 'Restless Frames', 'Keep moving past the Centaur’s forge, make the General proud, and drop Cloud Dragon for next to nothing.',
+    'reverend-on-ice young-hare way-of-flying knight-errant single-sculler wanderer lady-adrift flying-carpet centaur-forge flying-dutchman general-at-the-pass cloud-dragon'),
+  deck('fixtures', 'Fixtures', 'Permanent Collection', 'Stack On Display abilities until the whole wall works for you.',
+    'fifer lacemaker bookworm point-of-view the-librarian two-ambassadors masked-lady sphinx golden-helmet harvest-king grey-eyed-strategist night-watch'),
+  deck('crowd', 'Crowd', 'Opening Night Crowd', 'Flood the rooms with cheap cards and lift them all at once.',
+    'goose-girl street-urchin fifer piece-of-turf valkyrie lacemaker old-troll banner-stitcher fairy-court carnival-crowd golden-helmet the-infanta'),
+  deck('encore', 'Encore', 'Encore!', 'Call cheap cards back to your hand and play them again.',
+    'understudy wisp goose-girl street-urchin milkmaid curtain-call lute-player valkyrie echo-nymph ballet-master prima-ballerina cantina-dancer'),
+  deck('patrons', 'Patrons', 'Private Commission', 'Fatten the cards in your hand, then show off one enormous lane.',
+    'milkmaid melencolia pearl hesperides narcissus moneylender flora rhinoceros golden-procession allegory-of-painting monarch-of-the-glen three-riders'),
+  deck('forgers', 'Forgers', 'The Forgery Ring', 'Play with other people’s cards and let the Connoisseur bless them.',
+    'ape-forger butterfly-hunter conjurer proportions twin-ladies copyist connoisseur changeling stolen-seascape the-double wheel-of-fortune the-beguiler'),
+  deck('blight', 'Blight', 'Woodworm', 'Clog their side, shrink what’s left, and make their hand miserable.',
+    'smiling-spider philtre-maker owl-crone sleep-of-reason duelling-pierrot nokken night-witch wounded-angel pestilence sorceress thunder-god the-colossus'),
+  deck('grand', 'Grand Works', 'Grand Works', 'Find your biggest painting early, make it cheaper, and hatch the Roc when the first giant goes up.',
+    'lamp-keeper cenotaph astronomer rocs-egg collector morning-star hercules minotaur gate-angel night-watch typhoeus red-dragon'),
+  deck('solitude', 'Solitude', 'One Per Wall', 'A few cards, plenty of space, and nobody else in the room.',
+    'hooded-friar reverend-on-ice narcissus drowning-dog lone-shell madame-in-black castaway unicorn minotaur monarch-of-the-glen morning-star three-riders'),
+  deck('nocturne', 'Nocturne', 'Nocturne', 'Cards that grow while everyone is looking elsewhere, then Father Time rings twice.',
+    'court-fool evening-prayer black-cat chained-goldfinch banner-stitcher mother-bear night-witch unicorn flora potato-supper father-time writing-on-the-wall'),
+  deck('echo', 'Echo', 'Echo Chamber', 'Double your Unveil abilities with the Priestess and repeat them with the Gazer.',
+    'milkmaid street-urchin palm-reader the-scream priestess-of-fumes duelling-pierrot old-troll orpheus crystal-gazer cantina-dancer three-riders golden-stairs'),
+  deck('gamblers', 'Gamblers', 'House Money', 'Raise early. These cards only play fair when nobody is betting.',
+    'chained-goldfinch nemesis cardsharp laughing-cavalier card-players ace-up-sleeve rhinoceros insolent-letter genie pandora wheel-of-fortune red-dragon'),
+  deck('meddlers', 'Meddlers', 'Please Do Not Touch', 'Hang your cards, then touch them all at the right moment. The Music Master lets you do it twice.',
+    'young-listener praying-hands lantern-girls card-players spanish-singer galatea storm-tiger sleeper music-master pandora accolade raft'),
+  deck('commissions', 'Commissions', 'The Big Commission', 'Take on jobs early and get paid when it matters.',
+    'street-urchin milkmaid giant-crossbow floor-scrapers sailing-party penelope barge-haulers patient-knight painter-at-work dragon-slayer hercules siren-flock'),
+  deck('wardens', 'Wardens', 'Closed to the Public', 'Shut rooms, silence abilities and send their best card home.',
+    'chained-goldfinch hooded-friar watching-eye abduction threatened-swan rhinoceros nokken cerberus medusa the-widow gate-angel thunder-god'),
+  deck('still-lifes', 'Still Lifes', 'Nature Morte', 'Plain, honest paintings with no abilities at all. Liberty makes every one of them bigger.',
+    'wild-strawberries old-shoes goose-girl lemons-and-rose fruit-boy stone-hercules hanging-quince liberty sunflowers young-bacchus drinking-horn great-bouquet'),
+  deck('wild-hunt', 'Wild Hunt', 'The Wild Hunt', 'Gather a terrible rider, let the Erlking bring a second, and every later Gather feeds them both.',
+    'hunt-hounds call-the-hounds goose-girl danse-macabre wolf-rider chained-goldfinch headless-horseman night-rider bonfire-king triumph-of-death erlking hunt-leader'),
+  deck('candlelight', 'Candlelight, Grand Works', 'Burning Bright', 'Light more candles than the hour allows and hang what nobody else can afford.',
+    'lamp-keeper strike-a-light fire-thief firebird night-vigil orrery-master sower night-market mammon gate-angel sun-chariot olympian'),
+  deck('sketchbook', 'Sketchbook', 'The Sketchbook', 'Sketches take no space and are gone once used. Scheherazade, the Sibyl and the Wanderer each bring their own.',
+    'schoolboy piece-of-turf rune-wanderer saint-luke valkyrie sibyl scholars-vision draughtsman cup-enchantress scheherazade print-collector royal-conjurer'),
+  deck('pentimento', 'Pentimento', 'Painted Over', 'Repaint cheap cards into costly ones. Ovid blesses each of them, and the White Bull counts every coat of paint.',
+    'caterpillar second-thoughts bubble-blower goose-girl daphne fox-wife ovid proteus puck carnival-crowd medea white-bull'),
+  // ---- a second look at every archetype
+  deck('bonfire', 'Embers', 'Bonfire Night', 'Burn what’s cheap, let the River Bride bless what’s left, then set the Red Dragon on the rest.',
+    'flea-wraith ember-blower gleaners calavera smoking-skull river-bride thumbs-down bonfire-king hydra carnival-crowd mad-meg red-dragon'),
+  deck('dust', 'Embers, Vanitas', 'Dust to Dust', 'It doesn’t matter whether a card is burnt or thrown away. The Bone Spectre counts them all.',
+    'emperor-moth flea-wraith calavera pomegranate-queen blind-caller smoking-skull phoenix poor-poet hydra memento-mori ship-of-fools bone-spectre'),
+  deck('icarus', 'Vanitas', 'Too Near the Sun', 'Big cards with a bad habit of emptying your hand. Silence can break the habit, just once.',
+    'winter-crow emperor-moth silence last-sword blind-caller pomegranate-queen falling-icarus poor-poet birds-of-joy-and-sorrow memento-mori hydra seated-demon'),
+  deck('tide', 'Wayfarers', 'Swept Out to Sea', 'You don’t walk your cards about, you throw them. The Great Wave does the last of it.',
+    'young-hare reverend-on-ice way-of-flying ferryman knight-errant centaur-forge gale-maiden flying-carpet map-maker storm-tiger great-wave cloud-dragon'),
+  deck('sleepwalkers', 'Nocturne, Wayfarers', 'Sleepwalkers', 'Cards that wander off by themselves at the end of the hour. The General is proud of every step.',
+    'bubble-blower court-fool girl-on-the-swing idle-philosopher night-witch lady-adrift centaur-forge flying-dutchman rose-banquet general-at-the-pass father-time cloud-dragon'),
+  deck('standing-room', 'Crowd', 'Standing Room Only', 'One-Cost cards wherever there’s space. Orpheus plays them all again and the Infanta dresses them up.',
+    'butterfly-hunter goose-girl fifer street-urchin piece-of-turf lacemaker alchemist twin-ladies mother-bear orpheus the-infanta harvest-king'),
+  deck('second-sitting', 'Encore, Echo', 'Second Sitting', 'Everyone leaves the table and comes straight back, a little stronger and a little cheaper.',
+    'understudy wisp card-reader bubble-blower laughing-cavalier curtain-call lute-player valkyrie echo-nymph prima-ballerina ballet-master cantina-dancer'),
+  deck('four-walls', 'Fixtures', 'Four Good Walls', 'A few On Display cards, each hung exactly where it works best.',
+    'hooded-friar bookworm narcissus point-of-view the-librarian castaway masked-lady sphinx monarch-of-the-glen grey-eyed-strategist night-watch the-colossus'),
+  deck('say-it-again', 'Echo', 'Say It Again', 'Small Unveils, repeated until they aren’t small. Watch which tarot card turns up.',
+    'card-reader street-urchin philtre-maker the-scream priestess-of-fumes twin-ladies allegory-of-painting cantina-dancer crystal-gazer the-beguiler three-riders thunder-god'),
+  deck('heirlooms', 'Patrons', 'Family Heirlooms', 'Feed the egg while it’s in your hand. The Roc keeps every bit of it when it hatches.',
+    'milkmaid young-listener melencolia pearl hesperides moneylender flora patient-knight rocs-egg golden-procession sleeper three-riders'),
+  deck('odd-jobs', 'Commissions, Wayfarers', 'Running Errands', 'Take the work with you. Every room you pass through brings somebody’s commission closer to paid.',
+    'reverend-on-ice way-of-flying single-sculler knight-errant wanderer lady-adrift barge-haulers rocs-egg hercules flying-dutchman siren-flock cloud-dragon'),
+  deck('workshop', 'Forgers, Crowd', 'School of the Master', 'Nothing here is by the master. The Connoisseur can’t tell, and pays for every copy.',
+    'butterfly-hunter goose-girl proportions lacemaker twin-ladies copyist connoisseur mother-bear young-bacchus fairy-court golden-helmet wheel-of-fortune'),
+  deck('under-varnish', 'Pentimento', 'Under the Varnish', 'Cheap cards that dream, get painted over and end up as somebody else entirely.',
+    'card-reader caterpillar second-thoughts street-urchin fox-wife daphne night-and-sleep ovid old-troll puck fairy-court white-bull'),
+  deck('hard-frost', 'Blight', 'A Hard Frost', 'It gets a little colder for them every hour, in every room.',
+    'smiling-spider philtre-maker owl-crone sleep-of-reason nightmare night-witch nokken rose-banquet pestilence thunder-god writing-on-the-wall the-colossus'),
+  deck('night-security', 'Wardens', 'Night Security', 'Know which room they need, and make sure they can’t have it.',
+    'chained-goldfinch threatened-swan abduction watching-eye snake-charmer vacuum-philosopher nightmare magic-circle candle-snuffer the-widow night-watch gate-angel'),
+  deck('big-canvas', 'Grand Works, Candlelight', 'The Big Canvas', 'Save candles for three hours, then hang things the wall can hardly hold.',
+    'lamp-keeper cenotaph astronomer sower orrery-master rocs-egg collector morning-star night-watch gate-angel typhoeus great-bouquet'),
+  deck('midnight-oil', 'Candlelight', 'Midnight Oil', 'Keep what you don’t burn. The Night Market and Mammon turn spare candles into Power.',
+    'lamp-keeper ember-blower strike-a-light night-vigil fire-thief lantern-girls firebird sailing-party night-market mammon sun-chariot olympian'),
+  deck('own-room', 'Solitude', 'A Room of One’s Own', 'One card to a room, and Silence for the one with bad manners.',
+    'silence hooded-friar lone-shell drowning-dog narcissus evening-prayer madame-in-black wanderer castaway sphinx minotaur three-riders'),
+  deck('not-a-word', 'Still Lifes, Solitude', 'Not a Word', 'Huge cards with terrible habits. Silence and the Stone Hero make them sit still, and Liberty approves.',
+    'silence wild-strawberries stone-hercules lemons-and-rose drowning-dog fruit-boy liberty falling-icarus hanging-quince minotaur sunflowers drinking-horn'),
+  deck('vivid-dreams', 'Still Lifes, Pentimento', 'Vivid Dreams', 'Big, quiet paintings. Then Night and Sleep comes by, and every one of them starts dreaming.',
+    'old-shoes card-reader fox-wife lemons-and-rose fruit-boy night-and-sleep ovid hanging-quince young-bacchus sunflowers drinking-horn great-bouquet'),
+  deck('double-or-nothing', 'Gamblers', 'Double or Nothing', 'Fill a room, raise, and give the Wheel a spin.',
+    'goose-girl nemesis card-reader cardsharp court-fool card-players ace-up-sleeve twin-ladies genie carnival-crowd insolent-letter wheel-of-fortune'),
+  deck('fingerprints', 'Meddlers', 'Fingerprints', 'Touch everything, in the right order. Galatea touches it all again.',
+    'young-listener praying-hands spanish-singer card-players galatea storm-tiger thumbs-down map-maker stolen-seascape sleeper accolade golden-stairs'),
+  deck('midnight-ride', 'Wild Hunt, Vanitas', 'The Midnight Ride', 'Every card you throw away sends the Wild Hunt off a little faster.',
+    'hunt-hounds call-the-hounds emperor-moth danse-macabre blind-caller pomegranate-queen night-rider headless-horseman poor-poet triumph-of-death erlking hunt-leader'),
+  deck('loose-leaves', 'Sketchbook', 'Loose Leaves', 'Mephistopheles draws up the contracts. The Print Collector keeps a copy of everything.',
+    'schoolboy scholars-vision piece-of-turf sleep-of-reason saint-luke rune-wanderer draughtsman mephistopheles cup-enchantress print-collector abduction royal-conjurer'),
+];
+
+/** The bookcase: two archetypes to a shelf, next to the one they mix best with. */
+export const SHELVES: [Archetype, Archetype][] = [
+  ['Embers', 'Vanitas'], ['Wayfarers', 'Nocturne'], ['Crowd', 'Encore'], ['Fixtures', 'Echo'], ['Patrons', 'Commissions'], ['Forgers', 'Pentimento'],
+  ['Blight', 'Wardens'], ['Grand Works', 'Candlelight'], ['Solitude', 'Still Lifes'], ['Gamblers', 'Meddlers'], ['Wild Hunt', 'Sketchbook'],
+];
+/** The decks standing under one archetype. A deck with two tags on the same shelf stands under the first of them. */
+export function standing(decks: DeckList[], tag: Archetype): DeckList[] {
+  const beside = SHELVES.find((s) => s.includes(tag))!;
+  return decks.filter((d) => d.tags.find((t) => beside.includes(t)) === tag);
+}
+
+export const ARCHETYPES: Record<Archetype, string> = {
+  Embers: 'Destroy your own cards for value.',
+  Vanitas: 'Discard cards that pay you back.',
+  Wayfarers: 'Move cards between rooms.',
+  Fixtures: 'Stack On Display abilities.',
+  Crowd: 'Go wide with cheap cards.',
+  Encore: 'Return cards and replay them.',
+  Patrons: 'Grow cards while they’re in your hand.',
+  Forgers: 'Copy, swap and steal.',
+  Blight: 'Weaken and clog the other side.',
+  'Grand Works': 'Hang expensive cards, sometimes for less.',
+  Solitude: 'Win rooms with one or two cards.',
+  Nocturne: 'Grow at the end of every hour.',
+  Echo: 'Repeat Unveil abilities.',
+  Gamblers: 'Profit from raised stakes.',
+  Wardens: 'Disrupt and protect.',
+  Meddlers: 'Use Touch abilities at the right moment.',
+  Commissions: 'Finish goals for big rewards.',
+  'Still Lifes': 'Plain cards with no abilities, made bigger.',
+  'Wild Hunt': 'Gather a rider that grows all game, and make copies of it.',
+  Candlelight: 'Get extra candles and play above the hour.',
+  Sketchbook: 'Play one-use Sketches that take no space.',
+  Pentimento: 'Repaint cards into ones that cost more.',
+};
