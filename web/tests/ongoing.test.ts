@@ -9,12 +9,12 @@ import { playOut } from './play';
 
 // What every On Display card does to another card, written out from the card text and kept apart from cards.ts on purpose.
 type Rule = (s: Card, t: Card, g: Game) => number;
-const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.room === t.room), printed = (t: Card) => CARDS[t.def].cost;
+const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.room === t.room), printed = (t: Card) => (t.distorts % 2 ? Math.max(0, t.cost + t.costMod) : t.cost);
 /** The card whose abilities it has. A dreaming card borrows someone else's. */
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'hydra-head', 'fairy', 'roc', 'rubble', 'unsold-canvas'];
+  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
@@ -29,6 +29,9 @@ const AURAS: Record<string, Rule> = {
   accolade: (s, t, g) => 3 * mine(s, t, g) * +t.touched,
   liberty: (s, t, g) => 2 * mine(s, t, g) * +(t.stone || NO_ABILITIES.includes(acts(t))),
   'echo-nymph': (s, t, g) => 2 * mine(s, t, g) * +(t.returns > 0),
+  'king-of-kings': (s, t, g) => (mine(s, t, g) ? 3 : -1) * +(t.def === 'rubble'),
+  picasso: (s, t, g) => 2 * mine(s, t, g) * +(t.distorts > 0),
+  'las-meninas': (s, t, g) => mine(s, t, g),
 };
 const working = (g: Game, s: Card) => s.revealed && !s.snuffed && !s.stone && !(g.s.rooms[s.room].open && g.s.rooms[s.room].def === 'ruined-gallery');
 /** The abilities a card is using: its own, or for the Monkey Painter those of every enemy card but another Monkey Painter. */
@@ -75,8 +78,8 @@ describe('ongoing effects', () => {
     // Put each On Display card among varied neighbours and see which ones reach beyond themselves.
     const reach = COLLECTION.filter((d) => d.display?.power).filter((d) => {
       const g = lab(), s = g.summon(0, d.id, 0)!;
-      const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!];
-      others[0].moves = 1; others[0].touched = true; others[0].returns = 1;
+      const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
+      others[0].moves = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1;
       return others.some((t) => given(g, s, t));
     });
     expect(reach.map((d) => d.id).sort()).toEqual(Object.keys(AURAS).sort());
@@ -94,7 +97,7 @@ describe('ongoing effects', () => {
   });
 
   // Each source against each kind of target, arriving in every way a card can arrive.
-  const targets = ['milkmaid', 'bookworm', 'night-watch', 'the-colossus', 'young-hare', 'wounded-angel', 'sunflowers'];
+  const targets = ['milkmaid', 'rubble', 'bookworm', 'night-watch', 'the-colossus', 'young-hare', 'wounded-angel', 'sunflowers'];
   for (const id of Object.keys(AURAS)) {
     it(`${id} reaches cards however and whenever they arrive`, () => {
       for (const t of targets) for (const side of [0, 1] as Side[]) for (const room of [0, 1]) {
@@ -143,7 +146,7 @@ describe('ongoing effects', () => {
     g.s.rooms[0].open = true;
     const mineOnce = g.summon(0, 'milkmaid', 0)!, con = g.summon(1, 'connoisseur', 1)!;
     mineOnce.home = 0; mineOnce.created = false;
-    while (g.s.hour < 5) g.resolve([[], []]);
+    expect(g.cross(mineOnce)).toBe(true);
     expect(mineOnce.owner).toBe(1);
     expect(given(g, con, mineOnce)).toBe(2);
     g.steal(mineOnce, g.summon(0, 'goose', 0)!);

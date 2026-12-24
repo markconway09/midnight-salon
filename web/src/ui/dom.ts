@@ -30,7 +30,7 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export const KEYWORDS: Record<string, IconName> = {
   Unveil: 'unveil', 'On Display': 'display', 'Hour’s start': 'start', 'Hour’s end': 'hour', Touch: 'touch', Commission: 'commission', Reward: 'coin',
-  Gather: 'gather', Sketches: 'sketch', Banished: 'banish', 'No abilities': 'plain', Stone: 'stone', Repaint: 'repaint',
+  Gather: 'gather', Sketches: 'sketch', Banished: 'banish', 'No abilities': 'plain', Stone: 'stone', Repaint: 'repaint', Distort: 'distort', Distorted: 'distort',
 };
 
 /** Rules text uses **bold** for ability names. Keywords get their symbol. */

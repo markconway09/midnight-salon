@@ -20,6 +20,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Caravaggio_-_The_Cardsharps_(1596-97)_Kimbell_Art_Museum.jpg"
  },
+ "alcestis": {
+  "title": "Hercules Wrestling with Death for the Body of Alcestis",
+  "artist": "Frederic Leighton",
+  "year": "c. 1869–71",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hercules_Wrestling_with_Death_for_the_Body_of_Alcestis,_by_Frederic_Lord_Leighton,_England,_c._1869-1871,_oil_on_canvas_-_Wadsworth_Atheneum_-_Hartford,_CT_-_DSC05068.jpg"
+ },
  "alchemist": {
   "title": "The Alchemist Discovering Phosphorus",
   "artist": "Joseph Wright of Derby",
@@ -97,6 +104,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilia_Efimovich_Repin_(1844-1930)_-_Volga_Boatmen_(1870-1873).jpg"
  },
+ "bewitched-man": {
+  "title": "The Bewitched Man",
+  "artist": "Francisco Goya",
+  "year": "1798",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:El_hechizado_por_fuerza,_por_Goya.jpg"
+ },
  "birds-of-joy-and-sorrow": {
   "title": "The Bird of Paradise Sirin",
   "artist": "Unknown lubok artist",
@@ -117,6 +131,13 @@
   "year": "c. 1610–30",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ciego_tocando_la_zanfon%C3%ADa_(Georges_de_La_Tour).jpg"
+ },
+ "blind-guitarist": {
+  "title": "The Blind Guitarist",
+  "artist": "Francisco Goya",
+  "year": "1778",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:El_ciego_de_la_guitarra.jpg"
  },
  "bone-spectre": {
   "title": "Takiyasha the Witch and the Skeleton Spectre",
@@ -139,6 +160,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_-_%22The_Bookworm%22.jpg"
  },
+ "boy-in-red": {
+  "title": "Manuel Osorio Manrique de Zúñiga",
+  "artist": "Francisco Goya",
+  "year": "1787–88",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Manuel_Osorio_Manrique_de_Zu%C3%B1iga_(1784%E2%80%931792)_MET_DP287624.jpg"
+ },
  "broken-pitcher": {
   "title": "The Broken Pitcher",
   "artist": "William-Adolphe Bouguereau",
@@ -152,6 +180,13 @@
   "year": "1867",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Boy_Blowing_Bubbles_Edouard_Manet.jpg"
+ },
+ "burial-of-the-sardine": {
+  "title": "The Burial of the Sardine",
+  "artist": "Francisco Goya",
+  "year": "about 1814",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:El_entierro_de_la_sardina,_Francisco_de_Goya.jpg"
  },
  "butterfly-hunter": {
   "title": "The Butterfly Hunter",
@@ -356,6 +391,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Pollaiolo,_Piero_del_-_Apollo_and_Daphne.jpg"
  },
+ "david": {
+  "title": "David with the Head of Goliath",
+  "artist": "Caravaggio",
+  "year": "about 1610",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:David_with_the_Head_of_Goliath-Caravaggio_(1610).jpg"
+ },
  "desperate-man": {
   "title": "The Desperate Man",
   "artist": "Gustave Courbet",
@@ -404,6 +446,13 @@
   "year": "1903",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Echo_and_Narcissus_-_Google_Art_Project.jpg"
+ },
+ "elijah": {
+  "title": "Elijah Taken Up in a Chariot of Fire",
+  "artist": "Giuseppe Angeli",
+  "year": "c. 1740–55",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Giuseppe_Angeli,_Elijah_Taken_Up_in_a_Chariot_of_Fire,_c._1740-1755,_NGA_41685.jpg"
  },
  "ember-blower": {
   "title": "Boy Blowing on an Ember",
@@ -482,6 +531,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Manet,_Edouard_-_Young_Flautist,_or_The_Fifer,_1866_(2).jpg"
  },
+ "fifth-seal": {
+  "title": "The Opening of the Fifth Seal",
+  "artist": "El Greco",
+  "year": "1608–14",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:El_Greco,_The_Vision_of_Saint_John_(1608-1614).jpg"
+ },
+ "figs-and-bread": {
+  "title": "Still Life with Figs and Bread",
+  "artist": "Luis Meléndez",
+  "year": "about 1770",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Luis_Mel%C3%A9ndez,_Still_Life_with_Figs_and_Bread,_c._1770,_NGA_111627.jpg"
+ },
  "fire-thief": {
   "title": "Prometheus Carrying Fire",
   "artist": "Jan Cossiers",
@@ -530,6 +593,13 @@
   "year": "c. 1887",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Albert_Pinkham_Ryder_-_Flying_Dutchman_-_Smithsonian.jpg"
+ },
+ "four-seasons": {
+  "title": "Four Seasons in One Head",
+  "artist": "Giuseppe Arcimboldo",
+  "year": "c. 1590",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Giuseppe_Arcimboldo_-_Four_Seasons_in_One_Head_-_Google_Art_Project.jpg"
  },
  "fox-wife": {
   "title": "Kuzu no ha",
@@ -755,13 +825,6 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Gustave_Moreau_-_Hercules_and_the_Lernaean_Hydra_-_1964.231_-_Art_Institute_of_Chicago.jpg"
  },
- "hydra-head": {
-  "title": "Hercules and the Lernaean Hydra",
-  "artist": "Gustave Moreau",
-  "year": "c. 1876",
-  "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Gustave_Moreau_-_Hercules_and_the_Lernaean_Hydra_-_1964.231_-_Art_Institute_of_Chicago.jpg"
- },
  "idle-philosopher": {
   "title": "Philosopher in Meditation",
   "artist": "Rembrandt",
@@ -782,6 +845,13 @@
   "year": "1903",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Charles_Ernest_Butler_-_King_Arthur.jpg"
+ },
+ "king-of-kings": {
+  "title": "Fragments of the Great Colossi at the Memnonium, Thebes",
+  "artist": "David Roberts",
+  "year": "1846",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Louis_Haghe_-_Egypt_and_Nubia,_Volume_II-_Fragments_of_the_Great_Colossi_at_the_Memnonium_-_2012.149_-_Cleveland_Museum_of_Art.tif"
  },
  "king-solomon": {
   "title": "The Judgment of Solomon",
@@ -818,6 +888,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg"
  },
+ "lamp-demon": {
+  "title": "Saint Wolfgang and the Devil",
+  "artist": "Michael Pacher",
+  "year": "about 1471–75",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Michael_Pacher_004.jpg"
+ },
  "lamp-keeper": {
   "title": "The Magdalen with the Smoking Flame",
   "artist": "Georges de La Tour",
@@ -831,6 +908,13 @@
   "year": "1885–86",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Singer_Sargent_-_Carnation,_Lily,_Lily,_Rose_-_Google_Art_Project.jpg"
+ },
+ "las-meninas": {
+  "title": "Las Meninas",
+  "artist": "Diego Velázquez",
+  "year": "1656",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg"
  },
  "last-sword": {
   "title": "Sir Bedivere Throwing Excalibur into the Lake",
@@ -901,6 +985,13 @@
   "year": "1886",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Magic_Circle.JPG"
+ },
+ "magpie": {
+  "title": "The Magpie",
+  "artist": "Claude Monet",
+  "year": "1868–69",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg"
  },
  "mammon": {
   "title": "Mammon",
@@ -985,6 +1076,13 @@
   "year": "c. 1485–90",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_-_Death_and_the_Miser_-_Google_Art_Project.jpg"
+ },
+ "mona-lisa": {
+  "title": "Mona Lisa",
+  "artist": "Leonardo da Vinci",
+  "year": "c. 1503–06",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg"
  },
  "monarch-of-the-glen": {
   "title": "The Monarch of the Glen",
@@ -1119,6 +1217,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Kittelsen_-_N%C3%B8kken_(Nasjonalmuseet)2.jpg"
  },
+ "ogre": {
+  "title": "The Ogre at Table, from Hop-o’-My-Thumb",
+  "artist": "Gustave Doré",
+  "year": "1862",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Poucet8.JPG"
+ },
  "old-shoes": {
   "title": "Shoes",
   "artist": "Vincent van Gogh",
@@ -1244,6 +1349,13 @@
   "year": "1806",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Phoenix-Fabelwesen.jpg"
+ },
+ "picasso": {
+  "title": "Portrait of Pablo Picasso",
+  "artist": "Juan Gris",
+  "year": "1912",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg"
  },
  "picture-dealer": {
   "title": "The Shop Sign of Gersaint",
@@ -1889,6 +2001,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Unknown_maker,_Italian,_probably_Genoese_School_-_The_Death_of_Samson_-_Google_Art_Project.jpg"
  },
+ "sardanapalus": {
+  "title": "The Death of Sardanapalus",
+  "artist": "Eugène Delacroix",
+  "year": "1827",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:La_Mort_de_Sardanapale_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_2346.jpg"
+ },
+ "saturn": {
+  "title": "Saturn Devouring His Son",
+  "artist": "Francisco Goya",
+  "year": "c. 1819–23",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Francisco_de_Goya,_Saturno_devorando_a_su_hijo_(1819-1823).jpg"
+ },
  "scheherazade": {
   "title": "Scheherazade",
   "artist": "Sophie Anderson",
@@ -1951,6 +2077,13 @@
   "year": "1895",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Lucien_L%C3%A9vy-Dhurmer_-_Le_Silence_-_Google_Art_Project.jpg"
+ },
+ "simoom": {
+  "title": "Approach of the Simoom, Desert of Gizeh",
+  "artist": "David Roberts",
+  "year": "1849",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Louis_Haghe_-_Egypt_and_Nubia,_Volume_III-_Approach_of_the_Simoon-Desert_at_Gizeh_-_2012.263_-_Cleveland_Museum_of_Art.tif"
  },
  "single-sculler": {
   "title": "Max Schmitt in a Single Scull",
@@ -2084,6 +2217,13 @@
   "year": "1891",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Surprised-Rousseau.jpg"
+ },
+ "straw-manikin": {
+  "title": "The Straw Manikin",
+  "artist": "Francisco Goya",
+  "year": "1791–92",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Goya.pelele.prado.jpg"
  },
  "street-urchin": {
   "title": "The Young Beggar",
@@ -2281,6 +2421,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Strudwick_-_A_Golden_Thread.jpg"
  },
+ "three-musicians": {
+  "title": "The Three Musicians",
+  "artist": "Diego Velázquez",
+  "year": "about 1617",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Diego_Vel%C3%A1zquez_-_The_Three_Musicians_-_Google_Art_Project.jpg"
+ },
  "three-riders": {
   "title": "Bogatyrs",
   "artist": "Viktor Vasnetsov",
@@ -2358,6 +2505,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Trompe_l%27oeil._Bagsiden_af_et_indrammet_maleri.jpg"
  },
+ "upside-down": {
+  "title": "Tú que no puedes (Los Caprichos, no. 42)",
+  "artist": "Francisco Goya",
+  "year": "1799",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Plate_42_from_%27Los_Caprichos%27-_Thou_who_canst_not_(Tu_que_no_puedes.)_MET_DP816982.jpg"
+ },
  "vacuum-philosopher": {
   "title": "An Experiment on a Bird in the Air Pump",
   "artist": "Joseph Wright of Derby",
@@ -2407,12 +2561,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Edward_Burne-Jones_-_La_ruota_della_fortuna,_1875-83.jpg"
  },
+ "whistlers-mother": {
+  "title": "Arrangement in Grey and Black No. 1",
+  "artist": "James McNeill Whistler",
+  "year": "1871",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Whistlers_Mother_high_res.jpg"
+ },
  "white-bull": {
   "title": "The Abduction of Europa",
   "artist": "Rembrandt",
   "year": "1632",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_The_Abduction_of_Europa_(detail)_-_WGA19242.jpg"
+ },
+ "white-duchess": {
+  "title": "The White Duchess",
+  "artist": "Francisco Goya",
+  "year": "1795",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Goya_Alba1.jpg"
  },
  "wild-hunt": {
   "title": "The Wild Hunt of Odin",
@@ -2448,6 +2616,13 @@
   "year": "1889",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Moscou,_galerie_Tretiakov_Ivan-Tsarevitch_at_the_Grey_Wolf_(Vasnetsov).jpg"
+ },
+ "women-at-the-window": {
+  "title": "Two Women at a Window",
+  "artist": "Bartolomé Esteban Murillo",
+  "year": "about 1655–60",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bartolom%C3%A9_Esteban_Murillo,_Two_Women_at_a_Window,_c._1655-1660,_NGA_1185.jpg"
  },
  "wounded-angel": {
   "title": "The Wounded Angel",

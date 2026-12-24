@@ -10,7 +10,7 @@ This is a fan-made project and isn't affiliated with Marvel or Second Dinner.
 
 ## The archetypes
 
-Decks are built around one or two of these 22 archetypes. Here are three cards from each.
+Decks are built around one or two of these 23 archetypes. Here are three cards from each.
 
 <table>
 <tr>
@@ -123,23 +123,29 @@ Decks are built around one or two of these 22 archetypes. Here are three cards f
 <b>Sketchbook</b><br>Play one-use Sketches that take no space.
 </td>
 </tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/caprichos.webp" width="400" alt="Caprichos: The Straw Manikin, Saturn, Las Meninas"><br>
+<b>Caprichos</b><br>Spanish masters who swap a card’s Cost and Power.
+</td>
+</tr>
 </table>
 
 ## Running it
 
-- **Play:** run `Midnight Salon.exe`, which the build below makes. F11 toggles full screen. `"Midnight Salon.exe" --browser` plays in your web browser instead.
+- **Play:** download the game for Windows from [Releases](https://github.com/markconway09/midnight-salon/releases/latest) and run it, or make `Midnight Salon.exe` yourself with the build below. F11 toggles full screen. `"Midnight Salon.exe" --browser` plays in your web browser instead.
 - **Build:** run `build.ps1`. It needs Node and Rust.
 - **Develop:** `npm run dev` in `web/`, then open http://localhost:5173.
 
 ## Ways to play
 
-- **Regular:** take your own deck or one of the 56 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
+- **Regular:** take your own deck or one of the 61 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
 - **Draft:** pick one card of three, twelve times, then play bots that drafted their decks the same way. Three losses end it, and each win pays 3 florins.
 - **Online:** not built yet. Its button sits behind a curtain on the Play screen; see "Adding Online VS".
 
 ## Decks
 
-The bookcase holds two archetypes per shelf and at least two decks for each. Play and Build decks both open it. In Build decks you can start a new deck, edit your own,
+The bookcase holds one or two archetypes per shelf and at least two decks for each. Play and Build decks both open it. In Build decks you can start a new deck, edit your own,
 or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`), which decide where it stands; `SHELVES` says which archetypes share a shelf.
 The tests check that every archetype has two decks, that every card is in at least one of them, and that a deck has at least three cards of each archetype it claims.
 
@@ -168,14 +174,17 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
-| `web/public/ui/` | The watch, candle, florin and curtain, cut out by `tools/ui-art.mjs`, and the picture frames, wallpaper, books and oak (`tools/spines.mjs`). |
+| `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, wallpaper, books and oak (`tools/spines.mjs`). |
+| `web/src/ui/glyphs.json` | The symbols, fetched by `tools/icons.mjs`. |
+| `web/public/icon.png` | The app icon, cut out by `tools/ui-art.mjs`. `tools/icon.mjs` turns it into `launcher/icon.ico`. |
 | `web/public/art/` | Card and room art, named after the card or room id. |
 | `tools/art.txt` | Source, credit and crop for each artwork. |
 | `launcher/` | The Rust launcher. `logs.rs` keeps the log files. |
 
 ## Checking changes
 
-In `web/`: `npm test` runs the rules tests. `npm run sim -- 3` plays every ready-made deck against every other and prints win rates, in about a minute. Add `all` to list every card.
+In `web/`: `npm test` runs the rules tests. `npm run sim -- 3` plays every ready-made deck against every other and prints win rates, which takes a few minutes.
+Add deck ids to play only those decks against the rest, which is much quicker: `npm run sim -- 3 caprichos nest`. Add `all` to list every card.
 `npx vite-node tests/random.ts critic` shows how often random play beats a bot.
 
 ## When something looks wrong
@@ -197,6 +206,7 @@ which it only does while the rules are the same as when the log was written.
 `tests/ongoing.test.ts` writes out what every On Display card should give, separately from `cards.ts`, and checks it for cards that are played, moved, made, returned,
 stolen or transformed. Add new On Display cards that affect others to its list, or the test fails.
 `tests/arrivals.test.ts` covers abilities that finish from the lost pile, and the cards that change rooms, decks and Costs.
+`tests/caprichos.test.ts` covers Distort and the cards that came with it.
 
 ## Order of an hour
 
@@ -223,13 +233,16 @@ Add an entry in `cards.ts` and a picture named after its id in `web/public/art/`
 - `touch`: once per match, when the player taps it on the table
 - `commission`: a goal, what counts towards it, and a reward paid at the end of the hour
 - `start`: at the start of every hour
+- `onAllyDrawn` and `onAllyGiven`: when you draw a card, and when one joins your hand from anywhere else
 - `sketch`: makes the card a Sketch. It has no Power, takes no space, does this once when it's revealed and is then banished
 
 A card that makes other cards lists them in `MAKES`, so its info window shows them. `brings` shuffles cards into its owner's deck before the match, and
 `g.repaint(card)` turns a card into a random painting that costs 1 more, and `g.transform(card, id)` into a particular one. Both keep the Power it gained or lost.
+`g.distort(card, by)` swaps a card's Cost and Power, along with their lasting changes, so doing it twice puts the card back.
 On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(card, id)`. A plain `transform` doesn't.
 `g.arrive(side, card, room)` puts a card on the table and lets its Unveil happen, and `g.summon` does the same without the Unveil.
 `g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
+`g.vow(card, what)` promises something to the next card its owner plays. The player holds the promise, so it's kept even if the card that made it is gone.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 
 An ability that has started always finishes, even if its card has left the table since. So use `g.spot(card)` for the room it works on, not `card.room`:
@@ -255,14 +268,26 @@ Nothing is synthesised except the room echo, and nothing rings: no bells, dings 
 
 ## Art
 
-All card and room art is by human artists, and every artwork is in the public domain. The pictures come from Wikimedia Commons and The Met. Nearly all are
-public domain or CC0; the photos of two of the works are CC BY, which their cards say. Each card's page in the compendium names the work
+All card and room art is by human artists, and every artwork is in the public domain. The pictures come from Wikimedia Commons and The Met.
+Nearly all are public domain or CC0; the photos of two of the works are CC BY, which their cards say. Each card's page in the compendium names the work
 and links to its source; the full list is in `web/src/art-credits.json`. Fonts: Federo and Alegreya Sans (OFL).
 
 The table is made from open-access museum photographs too: the clock is a watch from about 1790 (The Met, object 193401), the candle is a pricket
 candlestick from the early 1500s (Cleveland Museum of Art, 1974.185) with the flame from Georges de La Tour's *The Penitent Magdalen* (The Met, object 436839),
 the coin is a florin d'or of John the Good (The Met, object 469076), and the curtain is from Adriaen van der Spelt's *Trompe-l'Oeil Still Life with a
-Flower Garland and a Curtain* (Art Institute of Chicago, 66042). The clock's hands and the candle's wax and wick are drawn.
+Flower Garland and a Curtain* (Art Institute of Chicago, 66042).
+The candle's wax is from Matthias Stom's *An Old Woman and a Boy by Candlelight* (Birmingham Museums), and the app icon is the same watch.
+
+The gate on a locked room is an elevator grille Charles B. Atwood designed for the Fisher Building in 1895/96, and its padlock is a silver vinaigrette from 1818/19
+(both Art Institute of Chicago, 47723 and 234144). The brass on buttons, nameplates and Cost coins is the shaft of the candlestick. The stake tray is lined with velvet
+from about 1600 (Art Institute of Chicago, 1992), and the bare canvas under a new card is a linen cloth from the 1800s (Cleveland, 114056).
+
+The card backs are William Morris's *Kennet* (Cleveland, 117131), *Snakeshead* (Art Institute of Chicago, 39170) and *Strawberry Thief* (Cleveland, 117129),
+two silks from the 1500s (Art Institute of Chicago, 1908 and 1890) and a lacquered bookbinding from the 1700s (Art Institute of Chicago, 13145).
+
+The symbols are by Lorc, Delapouite, Quoting and other artists at [game-icons.net](https://game-icons.net), CC BY 3.0. `tools/icons.mjs` lists which is which.
+
+Nothing in the interface is made by generative AI, and new pieces should come from photographs, paintings or symbols that people made, not from shapes drawn in code.
 
 The gilded frame around every window is a Venetian carved frame from the 1600s ([source](https://commons.wikimedia.org/wiki/File:Cornice_veneziana_secolo_XVII.jpg), CC BY-SA 3.0)
 and the plainer one around rooms is from the Wellcome Collection ([source](https://commons.wikimedia.org/wiki/File:Picture_frame_Wellcome_L0051764.jpg), CC BY 4.0).

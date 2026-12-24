@@ -61,6 +61,22 @@ export function paintIn(leaf: HTMLElement, ms: number): void {
   });
 }
 
+/** A card pulled out of shape like warm wax, while its Cost and Power slide past each other into the other's place. */
+export function bend(leaf: HTMLElement, ms: number): void {
+  if (calm.matches) return;
+  leaf.animate([
+    { transform: 'none' }, { transform: 'scale(1.12,.86) skewX(-9deg)', offset: 0.22 }, { transform: 'scale(.84,1.2) skewX(11deg) rotate(2deg)', offset: 0.5 },
+    { transform: 'scale(1.06,.95) skewX(-4deg)', offset: 0.76 }, { transform: 'none' },
+  ], { duration: ms, easing: 'ease-in-out' });
+  const [a, b] = ['.cost', '.power'].map((k) => leaf.querySelector<HTMLElement>(`.face ${k}`));
+  if (!a || !b) return;
+  const dx = b.offsetLeft + b.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2, dy = b.offsetTop + b.offsetHeight / 2 - a.offsetTop - a.offsetHeight / 2;
+  for (const [el, s] of [[a, 1], [b, -1]] as const) el.animate([
+    { translate: `${dx * s}px ${dy * s}px`, scale: '1' }, { translate: `${dx * s}px ${dy * s}px`, scale: '1.35', offset: 0.2 },
+    { translate: `${(dx * s) / 2}px ${(dy * s) / 2 + 14 * s}px`, scale: '1.45', offset: 0.5 }, { translate: '0px 0px', scale: '1.35', offset: 0.8 }, { translate: '0px 0px', scale: '1' },
+  ], { duration: ms, easing: 'ease-in-out' });
+}
+
 /** A copy of a card that can fly on after the real one has left the game. */
 export function ghost(root: HTMLElement, rect: DOMRect, size: number, front: HTMLElement): { el: HTMLElement; leaf: HTMLElement; start: string } {
   const leaf = h('span.leaf', null, front), el = h('div.card.ghost', { style: `--cw:${size}px` }, leaf);

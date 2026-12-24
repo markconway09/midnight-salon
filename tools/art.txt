@@ -1,4 +1,4 @@
-# id | source file(s) on Wikimedia Commons, or met:ID / aic:ID, or = to keep the lead image already found | title | artist | year | crop x,y,width (fractions)
+# id | source file(s) on Wikimedia Commons, or met:ID / aic:ID, or = to keep the lead image already found | title | artist | year | crop x,y,width (fractions)[,pixels to fetch, when 1280 is too few]
 goose-girl|=|The Goose Girl|William-Adolphe Bouguereau|1891|.05,.02,.9
 reverend-on-ice|=|The Skating Minister|Henry Raeburn|c. 1790s|.08,.02,.84
 street-urchin|=|The Young Beggar|Bartolomé Esteban Murillo|c. 1645–50|.4,.28,.55
@@ -106,7 +106,7 @@ ape-forger|met:436114|The Experts|Alexandre-Gabriel Decamps|1837|.05,.05,.55
 smiling-spider|Redon smiling-spider.jpg || Redon.smiling-spider.jpg || Smiling Spider.jpg || Redon spider.jpg || Redon crying-spider.jpg || Odilon Redon - The Smiling Spider.jpg|The Smiling Spider|Odilon Redon|1887|0,0,1
 lamp-keeper|Georges de La Tour - The Magdalen with the Smoking Flame - Google Art Project.jpg|The Magdalen with the Smoking Flame|Georges de La Tour|c. 1640|.05,.02,.9
 goose|met:54700|Flying Goose|Watanabe Seitei|c. 1887|.05,.05,.9
-pig|met:905146|Two Sleeping Pigs|Marcus de Bye|1659|.42,0,.58
+pig|met:905146|Two Sleeping Pigs|Marcus de Bye|1659|.217,.393,.333
 crying-spider|Redon crying-spider.jpg || Crying Spider.jpg || Odilon Redon - The Crying Spider.jpg || Odilon Redon - Crying Spider.jpg|The Crying Spider|Odilon Redon|1881|0,0,1
 reveller|=|The Peasant Dance|Pieter Bruegel the Elder|c. 1567|.5,.18,.42
 hex|=|Witches’ Sabbath|Francisco Goya|1798|.18,.15,.66
@@ -231,7 +231,7 @@ cenotaph|Étienne-Louis Boullée, Cénotaphe de Newton - 02 - Élévation perspe
 point-of-view|Draftsman drawing a lute) - AD (monogram), 1525 LCCN92518203.jpg|Man Drawing a Lute|Albrecht Dürer|1525|0.07,0.155,0.525
 stone-hercules|Hendrick Goltzius - Farnese Hercules - Google Art Project.jpg|The Farnese Hercules|Hendrick Goltzius|c. 1592|0.12,0.04,0.7
 phoenix|Phoenix-Fabelwesen.jpg|Phoenix|Friedrich Justin Bertuch|1806|0.08,0,0.65
-hydra|Gustave Moreau - Hercules and the Lernaean Hydra - 1964.231 - Art Institute of Chicago.jpg|Hercules and the Lernaean Hydra|Gustave Moreau|c. 1876|0.33,0.12,0.62
+hydra|Gustave Moreau - Hercules and the Lernaean Hydra - 1964.231 - Art Institute of Chicago.jpg|Hercules and the Lernaean Hydra|Gustave Moreau|c. 1876|0.47,0.26,0.32
 falling-icarus|Gowy-icaro-prado.jpg|The Fall of Icarus|Jacob Peter Gowy|c. 1637|0.37,0.1,0.62
 ship-of-fools|Jheronimus Bosch 011.jpg|The Ship of Fools|Hieronymus Bosch|c. 1500|0,0.28,1
 centaur-forge|Centaur in the Village Smithy (Böcklin).jpg|Centaur at the Village Blacksmith’s|Arnold Böcklin|1888|0.22,0,0.59
@@ -265,7 +265,6 @@ thunder-god|Mårten Eskil Winge - Tor's Fight with the Giants - Google Art Proje
 rune-ash|AM 738 4to Yggdrasill.png|Yggdrasil|Unknown Icelandic artist|c. 1680|0,0,1
 rune-wolf|Treated NKS fenrir.jpg|Fenrir Bound|Unknown Icelandic artist|17th century|0.03,0.35,0.62
 rune-steed|Odin riding Sleipnir.jpg|Odin on Sleipnir|Jakob Sigurðsson|c. 1760|0.02,0.01,0.95
-hydra-head|Gustave Moreau - Hercules and the Lernaean Hydra - 1964.231 - Art Institute of Chicago.jpg|Hercules and the Lernaean Hydra|Gustave Moreau|c. 1876|0.47,0.26,0.32
 fairy|Midsummer Eve - Edward Robert Hughes (1908).jpg|Midsummer Eve|Edward Robert Hughes|c. 1908|0.66,0.67,0.33
 room.last-day|John Martin - The Great Day of His Wrath - Google Art Project.jpg|The Great Day of His Wrath|John Martin|1851–53|0.02,0.01,0.95
 room.silent-sphinx|Bonaparte ante la Esfinge, por Jean-Léon Gérôme.jpg|Bonaparte Before the Sphinx|Jean-Léon Gérôme|1886|0.07,0.01,0.88
@@ -356,3 +355,29 @@ king-solomon|William Blake - The Judgment of Solomon.jpg|The Judgment of Solomon
 angel-of-death|Evelyn De Morgan - Angel of Death.jpg|The Angel of Death|Evelyn De Morgan|1880|0.12,0.05,0.84
 rubble|John Brett - Study of Rocks - B1975.4.1034 - Yale Center for British Art.jpg|Study of Rocks|John Brett|19th century|0.2,0.22,0.42
 unsold-canvas|Trompe l'oeil. Bagsiden af et indrammet maleri.jpg|The Reverse of a Framed Painting|Cornelis Norbertus Gijsbrechts|1670|0,0,0.578
+four-seasons|Giuseppe Arcimboldo - Four Seasons in One Head - Google Art Project.jpg|Four Seasons in One Head|Giuseppe Arcimboldo|c. 1590|0.05,0.03,0.9
+magpie|Claude Monet - The Magpie - Google Art Project.jpg|The Magpie|Claude Monet|1868–69|0.105,0.27,0.2,3840
+elijah|Giuseppe Angeli, Elijah Taken Up in a Chariot of Fire, c. 1740-1755, NGA 41685.jpg|Elijah Taken Up in a Chariot of Fire|Giuseppe Angeli|c. 1740–55|0.48,0.02,0.48
+alcestis|Hercules Wrestling with Death for the Body of Alcestis, by Frederic Lord Leighton, England, c. 1869-1871, oil on canvas - Wadsworth Atheneum - Hartford, CT - DSC05068.jpg|Hercules Wrestling with Death for the Body of Alcestis|Frederic Leighton|c. 1869–71|0.645,0.04,0.34,1920
+whistlers-mother|Whistlers Mother high res.jpg|Arrangement in Grey and Black No. 1|James McNeill Whistler|1871|0.3,0.1,0.65
+mona-lisa|Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg|Mona Lisa|Leonardo da Vinci|c. 1503–06|0.05,0.05,0.9
+simoom|Louis Haghe - Egypt and Nubia, Volume III- Approach of the Simoon-Desert at Gizeh - 2012.263 - Cleveland Museum of Art.tif|Approach of the Simoom, Desert of Gizeh|David Roberts|1849|0.45,0.05,0.45,1920
+king-of-kings|Louis Haghe - Egypt and Nubia, Volume II- Fragments of the Great Colossi at the Memnonium - 2012.149 - Cleveland Museum of Art.tif|Fragments of the Great Colossi at the Memnonium, Thebes|David Roberts|1846|0.37,0.2,0.35,1920
+upside-down|Plate 42 from 'Los Caprichos'- Thou who canst not (Tu que no puedes.) MET DP816982.jpg|Tú que no puedes (Los Caprichos, no. 42)|Francisco Goya|1799|0.25,0.19,0.525
+boy-in-red|Manuel Osorio Manrique de Zuñiga (1784–1792) MET DP287624.jpg|Manuel Osorio Manrique de Zúñiga|Francisco Goya|1787–88|0.14,0.14,0.72
+blind-guitarist|El ciego de la guitarra.jpg|The Blind Guitarist|Francisco Goya|1778|0.215,0.465,0.25,1920
+straw-manikin|Goya.pelele.prado.jpg|The Straw Manikin|Francisco Goya|1791–92|0.05,0.02,0.9
+white-duchess|Goya Alba1.jpg|The White Duchess|Francisco Goya|1795|0.1,0.04,0.78
+picasso|Juan Gris - Portrait of Pablo Picasso - Google Art Project.jpg|Portrait of Pablo Picasso|Juan Gris|1912|0.05,0.02,0.9
+fifth-seal|El Greco, The Vision of Saint John (1608-1614).jpg|The Opening of the Fifth Seal|El Greco|1608–14|0,0.02,0.75
+burial-of-the-sardine|El entierro de la sardina, Francisco de Goya.jpg|The Burial of the Sardine|Francisco Goya|about 1814|0.1,0.16,0.8
+saturn|Francisco de Goya, Saturno devorando a su hijo (1819-1823).jpg|Saturn Devouring His Son|Francisco Goya|c. 1819–23|0.05,0.02,0.9
+women-at-the-window|Bartolomé Esteban Murillo, Two Women at a Window, c. 1655-1660, NGA 1185.jpg|Two Women at a Window|Bartolomé Esteban Murillo|about 1655–60|0.22,0.2,0.7
+three-musicians|Diego Velázquez - The Three Musicians - Google Art Project.jpg|The Three Musicians|Diego Velázquez|about 1617|0.4,0,0.59,1920
+las-meninas|Las Meninas, by Diego Velázquez, from Prado in Google Earth.jpg|Las Meninas|Diego Velázquez|1656|0.2,0.45,0.5,1920
+figs-and-bread|Luis Meléndez, Still Life with Figs and Bread, c. 1770, NGA 111627.jpg|Still Life with Figs and Bread|Luis Meléndez|about 1770|0,0.38,0.66
+david|David with the Head of Goliath-Caravaggio (1610).jpg|David with the Head of Goliath|Caravaggio|about 1610|0.08,0.02,0.86
+ogre|Poucet8.JPG|The Ogre at Table, from Hop-o’-My-Thumb|Gustave Doré|1862|0.34,0.12,0.64,800
+sardanapalus|La Mort de Sardanapale - Eugène Delacroix - Musée du Louvre Peintures RF 2346.jpg|The Death of Sardanapalus|Eugène Delacroix|1827|0.14,0.04,0.42,1920
+bewitched-man|El hechizado por fuerza, por Goya.jpg|The Bewitched Man|Francisco Goya|1798|0,0.3,0.72
+lamp-demon|Michael Pacher 004.jpg|Saint Wolfgang and the Devil|Michael Pacher|about 1471–75|0.5,0.03,0.5

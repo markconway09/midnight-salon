@@ -32,10 +32,12 @@ export interface RoomDef {
   calm?: boolean;
   /** Cards each side may play here in one hour. */
   limit?: number;
-  /** Cards played here lose their abilities, or turn into another card, or are destroyed. */
+  /** Cards played here lose their abilities, or turn into another card. */
   forget?: boolean;
   swaps?: boolean;
+  /** The next card this side plays here is destroyed, or goes to the other side. */
   dooms?(g: Game, room: number, side: Side): boolean;
+  crosses?(g: Game, room: number, side: Side): boolean;
   cost?: number;
   spaces?: number;
 }
@@ -53,8 +55,8 @@ room('night-cafe', 'The Night Café', 'Cards cost 1 less to play here (minimum 1
 room('hall-of-embers', 'Hall of Embers', 'Cards cost 1 more to play here and have +3 Power.', { cost: 1, power: () => 3 });
 room('chalk-cliffs', 'The Chalk Cliffs', 'Each side only has space for three cards.', { spaces: 3 });
 room('snowy-pass', 'The Snowy Pass', 'Cards here have −1 Power.', { power: () => -1 });
-room('smoking-summit', 'The Smoking Summit', 'Cards here that cost 1 have +2 Power.', { power: (_, __, c) => (c.cost === 1 ? 2 : 0) });
-room('titans-goblet', 'The Titan’s Goblet', 'Cards here that cost 5 or more have +3 Power.', { power: (_, __, c) => (c.cost >= 5 ? 3 : 0) });
+room('smoking-summit', 'The Smoking Summit', 'Cards here that cost 1 have +2 Power.', { power: (g, _, c) => (g.price(c) === 1 ? 2 : 0) });
+room('titans-goblet', 'The Titan’s Goblet', 'Cards here that cost 5 or more have +3 Power.', { power: (g, _, c) => (g.price(c) >= 5 ? 3 : 0) });
 room('northern-lights', 'Northern Lights', 'The strongest card here has +4 Power, not counting other bonuses.', {
   power: (g, r, c) => ([...g.at(r, 0), ...g.at(r, 1)].every((x) => g.raw(x) <= g.raw(c)) ? 4 : 0),
 });
@@ -77,21 +79,16 @@ room('starry-village', 'The Starry Village', 'Whoever is winning here has +1 can
 room('isle-of-the-dead', 'Isle of the Dead', 'When your card is discarded or destroyed, a 2-Power Shade arrives on your side here.', {
   onLost: (g, r, c) => { g.arrive(c.owner, 'shade', r); },
 });
-room('erupting-mountain', 'The Erupting Mountain', 'At the end of hour 4, every card here is destroyed.', {
+room('erupting-mountain', 'The Erupting Mountain', 'At the end of hour 3, every card here is destroyed.', {
   onHour: (g, r) => {
-    if (g.s.hour !== 4) return;
+    if (g.s.hour !== 3) return;
     g.emit('room', { room: r });
     for (const s of sides) for (const c of g.at(r, s)) g.destroy(c);
   },
 });
-room('river-bend', 'The River Bend', 'At the end of hour 4, the two sides of this room swap.', {
-  onHour: (g, r) => {
-    if (g.s.hour !== 4) return;
-    const cards = g.s.rooms[r].cards;
-    [cards[0], cards[1]] = [cards[1], cards[0]];
-    for (const s of sides) for (const c of cards[s]) g.own(c, s);
-    g.emit('room', { room: r });
-  },
+room('river-bend', 'The River Bend', 'The next card each player plays here goes to the other side.', {
+  crosses: (g, r, s) => !g.s.rooms[r].mark[s],
+  onPlayed: (g, r, c) => { const m = g.s.rooms[r].mark; if (!m[c.owner] && !g.isSketch(c)) { m[c.owner] = 1; g.cross(c); } },
 });
 room('falling-city', 'The Falling City', 'The first card each player plays here is destroyed.', {
   dooms: (g, r, s) => !g.s.rooms[r].mark[s],
@@ -100,8 +97,8 @@ room('falling-city', 'The Falling City', 'The first card each player plays here 
 room('lily-pond', 'The Lily Pond', 'The first card each player plays here each hour gains +2 Power.', {
   onPlayed: (g, r, c) => { const m = g.s.rooms[r].mark; if (m[c.owner] !== g.s.hour && !g.isSketch(c)) { m[c.owner] = g.s.hour; g.buff(c, 2); } },
 });
-room('last-voyage', 'The Last Voyage', 'The first time you play a card here each hour, discard a random card.', {
-  onPlayed: (g, r, c) => { const m = g.s.rooms[r].mark; if (m[c.owner] !== g.s.hour) { m[c.owner] = g.s.hour; g.discard(g.pick(g.player(c.owner).hand)); } },
+room('last-voyage', 'The Last Voyage', 'The next card each player plays here makes them discard a random card.', {
+  onPlayed: (g, r, c) => { const m = g.s.rooms[r].mark; if (!m[c.owner]) { m[c.owner] = 1; g.discard(g.pick(g.player(c.owner).hand)); } },
 });
 room('painters-studio', 'The Painter’s Studio', 'When you play a card here, a random card in your hand gains +2 Power.', {
   onPlayed: (g, _, c) => g.buff(g.pick(g.player(c.owner).hand.filter((x) => !g.isSketch(x))), 2),
@@ -174,7 +171,7 @@ room('almond-orchard', 'Orchard in Blossom', 'At the end of each hour, the weake
 });
 room('white-church', 'The White Church', 'Cards here can’t lose Power.', { calm: true });
 room('architects-dream', 'The Architect’s Dream', 'You have +5 Power here if your cards here have at least three different Costs.', {
-  side: (g, r, s) => (new Set(g.at(r, s).map((c) => c.cost)).size >= 3 ? 5 : 0),
+  side: (g, r, s) => (new Set(g.at(r, s).map((c) => g.price(c))).size >= 3 ? 5 : 0),
 });
 
 export const ROOM_LIST: RoomDef[] = list;

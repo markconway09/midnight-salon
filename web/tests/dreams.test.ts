@@ -80,7 +80,7 @@ describe('Silence', () => {
     expect(warned(a)).toBe(false);
     g.stage(0, { type: 'play', uid: s.uid, room: 0 }); expect([warned(a), warned(b)]).toEqual([true, true]);
     g.stage(0, { type: 'play', uid: a.uid, room: 1 }); expect([warned(a), warned(b)]).toEqual([true, false]);
-    const h = lab(), t = put(h, 0, 'silence'); t.mark = 1;
+    const h = lab(), t = put(h, 0, 'silence'); h.trigger(t);
     expect(h.clashes(h.give(0, 'fifer')!, 0).map((x) => x.what)).toEqual(['stone']);
     expect(h.clashes(h.give(0, 'wild-strawberries')!, 0)).toEqual([]);
   });
@@ -126,8 +126,8 @@ describe('Night and Sleep', () => {
 });
 
 describe('The Card Reader', () => {
-  /** A reader showing this card, already on the table. */
-  const reader = (g: Game, omen: string) => { const r = put(g, 0, 'card-reader', 2); r.omens = omen; return r; };
+  /** A reader on the table whose Unveil has just read this card. */
+  const reader = (g: Game, omen: string, room = 2) => { const r = put(g, 0, 'card-reader', room); r.omens = omen; g.trigger(r); return r; };
   it('shows a new tarot card every hour in hand, never the same twice in a match', () => {
     const g = lab(), c = g.give(0, 'card-reader')!, seen = [c.omens.split(' ')[0]];
     for (let k = 0; k < 3; k++) { g.resolve([[], []]); seen.push(c.omens.split(' ')[0]); }
@@ -137,22 +137,53 @@ describe('The Card Reader', () => {
   });
   it('comes true once, for the next card that isn’t a Sketch', () => {
     const g = lab(), r = reader(g, 'strength');
-    play(g, 0, ['piece-of-turf']); expect(r.mark).toBe(0);
+    play(g, 0, ['piece-of-turf']); expect(r.mark).toBe(1);
     const [a, b] = play(g, 0, ['lemons-and-rose'], ['old-shoes']);
-    expect([g.raw(a) - CARDS[a.def].power, g.raw(b) - CARDS[b.def].power, r.mark]).toEqual([4, 0, 1]);
+    expect([g.raw(a) - CARDS[a.def].power, g.raw(b) - CARDS[b.def].power, r.mark]).toEqual([4, 0, 2]);
   });
   it('keeps the card it showed when it was played', () => {
     const g = lab(), r = g.give(0, 'card-reader')!; const omen = r.omens;
     play(g, 0, [r]); g.resolve([[], []]); expect(r.omens).toBe(omen);
   });
   const after = (omen: string, id: string, prepare?: (g: Game) => void) => { const g = lab(); prepare?.(g); reader(g, omen); return { g, c: play(g, 0, [id])[0] }; };
-  it('The Magician', () => { const { g, c } = after('magician', 'laughing-cavalier'); expect(g.player(0).stats.unveils).toBe(2); expect(c.room).toBe(0); });
+  it('The Magician', () => { const { g, c } = after('magician', 'laughing-cavalier'); expect(g.player(0).stats.unveils).toBe(3); expect(c.room).toBe(0); });
   it('The Chariot', () => { const { g, c } = after('chariot', 'old-shoes'); expect(c.room).not.toBe(0); expect(g.raw(c)).toBe(CARDS['old-shoes'].power + 3); });
   it('Justice', () => { let e!: Card; const { g } = after('justice', 'old-shoes', (x) => { e = put(x, 1, 'hanging-quince'); }); expect(g.raw(e)).toBe(CARDS['hanging-quince'].power - 4); });
   it('The Wheel of Fortune', () => { const { g, c } = after('wheel', 'old-shoes'); expect([c.cost, c.repaints, g.player(0).stats.repaints]).toEqual([2, 1, 1]); });
   it('The Hanged Man', () => { const { g, c } = after('hanged', 'drinking-horn'); expect(g.player(0).hand).toContain(c); expect(g.costOf(c)).toBe(3); });
   it('Death', () => { const { g, c } = after('death', 'old-shoes'); expect(g.player(0).destroyed).toContain(c); expect(g.player(0).purse).toBe(g.s.hour + 3); });
   it('The Moon', () => { const { g, c } = after('moon', 'old-shoes'); expect(g.player(0).hand.map((x) => x.def)).toContain(c.def); });
+  it('reads as an Unveil: it can be stopped, doubled and repeated, and it counts as one', () => {
+    const stopped = lab('abbey-in-the-oaks', 'quiet-town'); const [r, a] = play(stopped, 0, ['card-reader'], ['old-shoes', 1]);
+    expect([r.mark, stopped.player(0).vows, stopped.raw(a)]).toEqual([0, [], CARDS['old-shoes'].power]);
+    const g = lab('quiet-town', 'field-of-crows'); put(g, 0, 'priestess-of-fumes'); const c = g.give(0, 'card-reader')!; c.omens = 'strength';
+    const [, b] = play(g, 0, [c], ['old-shoes', 1]); expect(g.raw(b)).toBe(CARDS['old-shoes'].power + 8); expect(g.player(0).stats.unveils).toBe(2);
+    const h = lab(); reader(h, 'strength'); play(h, 0, ['old-shoes']);
+    const [gazer, d] = play(h, 0, ['crystal-gazer'], ['lemons-and-rose']); expect(h.raw(gazer)).toBe(CARDS['crystal-gazer'].power); expect(h.raw(d)).toBe(CARDS['lemons-and-rose'].power + 4);
+    expect(CARDS['card-reader'].text).toContain('**Unveil:**'); expect(saying(reader(h, 'moon')).text).toMatch(/^\*\*Unveil:\*\* The Moon\./);
+  });
+  it('comes true from the lost pile when the next card destroys her', () => {
+    const g = lab(), r = reader(g, 'strength', 0), [lion] = play(g, 0, ['hungry-lion']);
+    expect(g.player(0).destroyed).toContain(r); expect(g.raw(lion)).toBe(CARDS['hungry-lion'].power + CARDS['card-reader'].power + 4);
+    expect(g.player(0).vows).toEqual([]);
+  });
+  it('and when she was destroyed, taken back or painted over long before', () => {
+    for (const lose of [(g: Game, r: Card) => g.destroy(r), (g: Game, r: Card) => g.returnToHand(r), (g: Game, r: Card) => g.repaint(r)]) {
+      const g = lab(), r = reader(g, 'strength', 0); expect(lose(g, r)).toBe(true); g.resolve([[], []]);
+      const [c] = play(g, 0, ['old-shoes']); expect(g.raw(c)).toBe(CARDS['old-shoes'].power + 4);
+    }
+  });
+  it('The Magician still works on a card that is gone by the time its Unveil has finished', () => {
+    const g = lab(), c = g.give(0, 'mad-meg')!; reader(g, 'magician'); g.player(1).stats.destroyed = 1;
+    const seen = g.trigger.bind(g); let first = true;
+    g.trigger = (x, late) => { seen(x, late); if (x === c && first) { first = false; g.destroy(c); } };
+    play(g, 0, [c]); expect(g.player(0).destroyed).toContain(c); expect(g.raw(c)).toBe(CARDS['mad-meg'].power + 2 + 4);
+  });
+  it('and so do the other promises to your next card', () => {
+    const g = lab(), boy = put(g, 0, 'young-listener'); g.resolve([[{ type: 'touch', uid: boy.uid }], []]);
+    const [lion] = play(g, 0, ['hungry-lion']); expect(boy.room).toBe(-1); expect(g.raw(lion)).toBe(CARDS['hungry-lion'].power + CARDS['young-listener'].power + 3);
+    const h = lab(), [s] = play(h, 0, ['silence']); h.destroy(s); const [m] = play(h, 0, ['medusa']); expect(m.stone).toBe(true);
+  });
   it('every tarot card has been tried', () => { expect(Object.keys(ARCANA).sort()).toEqual(['chariot', 'death', 'hanged', 'justice', 'magician', 'moon', 'strength', 'wheel']); });
 });
 
@@ -165,7 +196,7 @@ it('whole matches full of dreams, tarot and silence stay sound', () => {
     expect(problems(g.s)).toEqual([]);
     expect(g.s.result).not.toBeNull();
   }
-});
+}, 60_000);
 
 describe('a card brought by another card', () => {
   /** The Gravedigger is played in room 0 and room 2 is full, so the Urchin comes back in room 1. */

@@ -47,6 +47,8 @@ export interface Card {
   returns: number;
   /** Times it has been painted over. */
   repaints: number;
+  /** Times its Cost and Power have traded places. */
+  distorts: number;
 }
 
 export interface Player {
@@ -68,7 +70,7 @@ export interface Player {
   /** Added to every card's Cost during the hour stored in taxHour. */
   taxHour: number;
   raised: boolean;
-  stats: { destroyed: number; discarded: number; moved: number; returned: number; unveils: number; touches: number; commissions: number; sketches: number; repaints: number };
+  stats: { destroyed: number; discarded: number; moved: number; returned: number; unveils: number; touches: number; commissions: number; sketches: number; repaints: number; distorts: number };
   /** Def ids of Unveil abilities triggered, oldest first. */
   history: string[];
   /** Def id of the last On Display card this side played. */
@@ -80,6 +82,13 @@ export interface Player {
   flatHour: number;
   /** The last card this side played that wasn’t a Sketch. */
   last: number;
+  /**
+   * What has been promised to the next card this side plays, oldest first, and which card promised it: 'stone', a tarot card,
+   * or Power to gain. It's kept here because the promise holds even if that card is gone by then.
+   */
+  vows: { uid: number; what: string }[];
+  /** The last tarot card this side read, for an ability that repeats it. */
+  read: string;
 }
 
 export interface Room {
@@ -90,6 +99,8 @@ export interface Room {
   sketches: [Card[], Card[]];
   /** Cards each side has played here this hour. */
   played: [number, number];
+  /** Uids of the cards each side has played here all match, in the order they were turned over. */
+  line: [number[], number[]];
   /** Hour during which each side cannot play here. */
   lock: [number, number];
   /** Free slots for per-side bookkeeping. */
@@ -127,11 +138,11 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow';
+  | 'stow' | 'distort';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
-  what: 'unveil' | 'display' | 'hour' | 'touch' | 'sketch' | 'pinned' | 'stone' | 'change' | 'doom';
+  what: 'unveil' | 'display' | 'hour' | 'touch' | 'sketch' | 'pinned' | 'stone' | 'change' | 'cross' | 'doom';
   text: string;
   /** The enemy card behind it, if it isn't the room itself. */
   by?: number;
@@ -168,4 +179,4 @@ export interface GameEvent {
 export type Archetype =
   | 'Embers' | 'Vanitas' | 'Wayfarers' | 'Fixtures' | 'Crowd' | 'Encore' | 'Patrons' | 'Forgers'
   | 'Blight' | 'Grand Works' | 'Solitude' | 'Nocturne' | 'Echo' | 'Gamblers' | 'Wardens' | 'Meddlers' | 'Commissions'
-  | 'Still Lifes' | 'Wild Hunt' | 'Candlelight' | 'Sketchbook' | 'Pentimento';
+  | 'Still Lifes' | 'Wild Hunt' | 'Candlelight' | 'Sketchbook' | 'Pentimento' | 'Caprichos';

@@ -42,5 +42,6 @@ export function options(extra?: HTMLElement | null): void {
     h('h3', null, 'Something looks wrong?'),
     h('p.hint', null, 'Every match is written to a log file, with the reason for every Power change.'),
     h('button.quiet', { onclick: async () => { const at = await openLogs(); if (at) toast(`Logs are in ${at}`); } }, 'Open the log folder'),
+    h('p.credit', null, 'Symbols by Lorc, Delapouite and other artists at ', h('a', { href: 'https://game-icons.net', target: '_blank', rel: 'noreferrer' }, 'game-icons.net'), ' (CC BY 3.0).'),
     h('div.row', null, h('button.primary', { onclick: () => d.close() }, 'Done'), extra)), off);
 }

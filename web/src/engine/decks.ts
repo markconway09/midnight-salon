@@ -12,7 +12,7 @@ const deck = (id: string, tags: string, name: string, note: string, cards: strin
 /** At least two ready-made decks for every archetype. Bots pick from these too. */
 export const STARTER_DECKS: DeckList[] = [
   deck('embers', 'Embers', 'Burn the Collection', 'Destroy your own cards. The Phoenix and the Hydra don’t mind, and the Pale Horse cashes in.',
-    'flea-wraith ember-blower vulcan pomegranate-queen smoking-skull phoenix anatomist mephistopheles hungry-lion hydra pale-horse bone-spectre'),
+    'flea-wraith ember-blower vulcan pomegranate-queen smoking-skull phoenix anatomist david hungry-lion hydra pale-horse bone-spectre'),
   deck('vanitas', 'Vanitas', 'All Is Vanity', 'Throw cards away. Several come back stronger, and Memento Mori counts every one.',
     'emperor-moth winter-crow broken-pitcher blind-caller desperate-man pomegranate-queen poor-poet birds-of-joy-and-sorrow memento-mori gravedigger ship-of-fools seated-demon'),
   deck('wayfarers', 'Wayfarers', 'Restless Frames', 'Keep moving past the Centaur’s forge, make the General proud, and drop Cloud Dragon for next to nothing.',
@@ -22,7 +22,7 @@ export const STARTER_DECKS: DeckList[] = [
   deck('crowd', 'Crowd', 'Opening Night Crowd', 'Flood the rooms with cheap cards and lift them all at once.',
     'goose-girl street-urchin fifer piece-of-turf valkyrie lacemaker old-troll banner-stitcher fairy-court carnival-crowd golden-helmet the-infanta'),
   deck('encore', 'Encore', 'Encore!', 'Call cheap cards back to your hand and play them again.',
-    'understudy wisp goose-girl street-urchin milkmaid curtain-call lute-player valkyrie echo-nymph ballet-master prima-ballerina cantina-dancer'),
+    'understudy wisp goose-girl card-reader milkmaid curtain-call lute-player valkyrie echo-nymph ballet-master prima-ballerina cantina-dancer'),
   deck('patrons', 'Patrons', 'Private Commission', 'Fatten the cards in your hand, then show off one enormous lane.',
     'milkmaid melencolia pearl hesperides narcissus moneylender flora rhinoceros golden-procession allegory-of-painting monarch-of-the-glen three-riders'),
   deck('forgers', 'Forgers', 'The Forgery Ring', 'Play with other people’s cards and let the Connoisseur bless them.',
@@ -36,13 +36,13 @@ export const STARTER_DECKS: DeckList[] = [
   deck('nocturne', 'Nocturne', 'Nocturne', 'Cards that grow while everyone is looking elsewhere, then Father Time rings twice.',
     'court-fool evening-prayer black-cat chained-goldfinch banner-stitcher mother-bear night-witch unicorn flora potato-supper father-time writing-on-the-wall'),
   deck('echo', 'Echo', 'Echo Chamber', 'Double your Unveil abilities with the Priestess and repeat them with the Gazer.',
-    'milkmaid street-urchin palm-reader the-scream priestess-of-fumes duelling-pierrot old-troll orpheus crystal-gazer cantina-dancer three-riders golden-stairs'),
+    'milkmaid card-reader palm-reader the-scream priestess-of-fumes duelling-pierrot old-troll orpheus crystal-gazer cantina-dancer three-riders golden-stairs'),
   deck('gamblers', 'Gamblers', 'House Money', 'Raise early. These cards only play fair when nobody is betting.',
     'chained-goldfinch nemesis cardsharp laughing-cavalier card-players ace-up-sleeve rhinoceros insolent-letter genie pandora wheel-of-fortune red-dragon'),
   deck('meddlers', 'Meddlers', 'Please Do Not Touch', 'Hang your cards, then touch them all at the right moment. The Music Master lets you do it twice.',
     'young-listener praying-hands lantern-girls card-players spanish-singer galatea storm-tiger sleeper music-master pandora accolade raft'),
   deck('commissions', 'Commissions', 'The Big Commission', 'Take on jobs early and get paid when it matters.',
-    'street-urchin milkmaid giant-crossbow floor-scrapers sailing-party penelope barge-haulers patient-knight painter-at-work dragon-slayer hercules siren-flock'),
+    'card-reader milkmaid giant-crossbow floor-scrapers sailing-party penelope barge-haulers patient-knight painter-at-work dragon-slayer hercules siren-flock'),
   deck('wardens', 'Wardens', 'Closed to the Public', 'Shut rooms, silence abilities and send their best card home.',
     'chained-goldfinch hooded-friar watching-eye abduction threatened-swan rhinoceros nokken cerberus medusa the-widow gate-angel thunder-god'),
   deck('still-lifes', 'Still Lifes', 'Nature Morte', 'Plain, honest paintings with no abilities at all. Liberty makes every one of them bigger.',
@@ -56,8 +56,8 @@ export const STARTER_DECKS: DeckList[] = [
   deck('pentimento', 'Pentimento', 'Painted Over', 'Repaint cheap cards into costly ones. Ovid blesses each of them, and the White Bull counts every coat of paint.',
     'caterpillar second-thoughts bubble-blower goose-girl daphne fox-wife ovid proteus puck carnival-crowd medea white-bull'),
   // ---- a second look at every archetype
-  deck('bonfire', 'Embers', 'Bonfire Night', 'Burn what’s cheap, let the River Bride bless what’s left, then set the Red Dragon on the rest.',
-    'flea-wraith ember-blower gleaners calavera smoking-skull reaper river-bride bonfire-king hydra carnival-crowd mad-meg red-dragon'),
+  deck('bonfire', 'Embers', 'Bonfire Night', 'Burn what’s cheap, let the Ogre finish off the Revellers, then set the Red Dragon on the rest.',
+    'flea-wraith ember-blower gleaners bewitched-man calavera reaper ogre bonfire-king hydra carnival-crowd mad-meg red-dragon'),
   deck('dust', 'Embers, Vanitas', 'Dust to Dust', 'It doesn’t matter whether a card is burnt or thrown away. The Bone Spectre counts them all.',
     'emperor-moth flea-wraith calavera pomegranate-queen blind-caller ragpicker phoenix poor-poet hydra memento-mori ship-of-fools bone-spectre'),
   deck('icarus', 'Vanitas', 'Too Near the Sun', 'Big cards with a bad habit of emptying your hand. Silence can break the habit, just once.',
@@ -73,7 +73,7 @@ export const STARTER_DECKS: DeckList[] = [
   deck('four-walls', 'Fixtures', 'Four Good Walls', 'A few On Display cards, each hung exactly where it works best.',
     'hooded-friar bookworm narcissus point-of-view the-librarian castaway masked-lady sphinx monarch-of-the-glen grey-eyed-strategist night-watch the-colossus'),
   deck('say-it-again', 'Echo', 'Say It Again', 'Small Unveils, repeated until they aren’t small. Watch which tarot card turns up.',
-    'card-reader street-urchin philtre-maker the-scream priestess-of-fumes twin-ladies allegory-of-painting cantina-dancer crystal-gazer the-beguiler three-riders thunder-god'),
+    'card-reader palm-reader philtre-maker the-scream priestess-of-fumes twin-ladies allegory-of-painting cantina-dancer crystal-gazer the-beguiler three-riders thunder-god'),
   deck('heirlooms', 'Patrons', 'Family Heirlooms', 'Feed the egg while it’s in your hand. The Roc keeps every bit of it when it hatches.',
     'milkmaid young-listener melencolia pearl hesperides moneylender flora patient-knight rocs-egg golden-procession sleeper three-riders'),
   deck('odd-jobs', 'Commissions, Wayfarers', 'Running Errands', 'Take the work with you. Every room you pass through brings somebody’s commission closer to paid.',
@@ -81,7 +81,7 @@ export const STARTER_DECKS: DeckList[] = [
   deck('workshop', 'Forgers, Crowd', 'School of the Master', 'Nothing here is by the master. The Connoisseur can’t tell, and pays for every copy.',
     'butterfly-hunter goose-girl proportions lacemaker twin-ladies copyist connoisseur mother-bear young-bacchus fairy-court golden-helmet wheel-of-fortune'),
   deck('under-varnish', 'Pentimento', 'Under the Varnish', 'Cheap cards that dream, get painted over and end up as somebody else entirely.',
-    'card-reader caterpillar second-thoughts street-urchin fox-wife daphne night-and-sleep ovid old-troll puck fairy-court white-bull'),
+    'card-reader caterpillar second-thoughts butterfly-hunter fox-wife daphne night-and-sleep ovid old-troll puck fairy-court white-bull'),
   deck('hard-frost', 'Blight', 'A Hard Frost', 'It gets a little colder for them every hour, in every room.',
     'smiling-spider philtre-maker owl-crone sleep-of-reason nightmare night-witch nokken rose-banquet pestilence thunder-god writing-on-the-wall the-colossus'),
   deck('night-security', 'Wardens', 'Night Security', 'Know which room they need, and make sure they can’t have it.',
@@ -107,12 +107,12 @@ export const STARTER_DECKS: DeckList[] = [
   // ---- the late arrivals
   deck('rubble', 'Blight', 'Nothing but Rubble', 'Shuffle rubble into their deck and let the Ruin Gazer admire how much of it there is.',
     'stonebreaker smiling-spider picture-dealer owl-crone philtre-maker samson nokken night-witch sisyphus ruin-gazer pestilence thunder-god'),
-  deck('ozymandias', 'Blight, Wardens', 'Look on My Works', 'Fill their rooms and their hand with things nobody wants, and shut the door behind you.',
-    'stonebreaker picture-dealer threatened-swan nightmare samson rhinoceros sisyphus ruin-gazer magic-circle gate-angel night-watch the-colossus'),
+  deck('ozymandias', 'Blight, Crowd', 'Look on My Works', 'Rubble on both sides of the wall. The King of Kings makes yours worth having and theirs a little worse.',
+    'stonebreaker goose-girl lacemaker simoom merchant samson connoisseur sisyphus ruin-gazer mona-lisa king-of-kings the-colossus'),
   deck('deathless', 'Embers', 'The Deathless', 'Koschei doubles every time he dies. Feed him to everybody, and Death gets cheaper by the hour.',
-    'koschei flea-wraith ember-blower polyphemus smoking-skull vulcan phoenix anatomist river-bride hydra king-solomon angel-of-death'),
+    'koschei flea-wraith ember-blower polyphemus smoking-skull david phoenix river-bride hydra sardanapalus king-solomon angel-of-death'),
   deck('all-in-threes', 'Echo, Crowd', 'All in Threes', 'Nearly everything here costs 3. The Fates like that, and Hope makes it cost 2.',
-    'milkmaid street-urchin three-fates priestess-of-fumes twin-ladies rokurokubi alchemist old-troll birds-of-joy-and-sorrow orpheus hope three-riders'),
+    'milkmaid palm-reader three-fates priestess-of-fumes twin-ladies rokurokubi alchemist old-troll birds-of-joy-and-sorrow orpheus hope three-riders'),
   deck('grand-tour', 'Fixtures', 'The Grand Gallery', 'Hang the best On Display abilities side by side, then count them all twice.',
     'fifer lacemaker bookworm two-ambassadors the-librarian rokurokubi monkey-painter ruin-gazer sphinx sun-king harvest-king grand-gallery'),
   deck('lightning', 'Candlelight, Grand Works', 'Caught in a Bottle', 'One card an hour, as long as it’s an enormous one.',
@@ -124,13 +124,24 @@ export const STARTER_DECKS: DeckList[] = [
   deck('scene-change', 'Wardens', 'Change of Scene', 'If you don’t like the room, have it changed. If you don’t like their cards, have them weighed.',
     'chained-goldfinch hooded-friar morgan-le-fay threatened-swan anubis prizefighter vacuum-philosopher rhinoceros candle-snuffer the-widow gate-angel great-wave'),
   deck('once-and-future', 'Commissions, Crowd', 'The Once and Future King', 'Put two cards in every room and Arthur wakes up.',
-    'goose-girl street-urchin floor-scrapers sailing-party standard-bearer twin-ladies barge-haulers mother-bear fairy-court sleeping-king golden-helmet siren-flock'),
+    'goose-girl butterfly-hunter floor-scrapers sailing-party standard-bearer twin-ladies barge-haulers mother-bear fairy-court sleeping-king golden-helmet siren-flock'),
+  // ---- the Spanish room, and some new company
+  deck('caprichos', 'Caprichos', 'Caprichos', 'Everything here costs too much and does too little. Turn it upside down and it’s the other way round.',
+    'upside-down boy-in-red blind-guitarist straw-manikin white-duchess picasso burial-of-the-sardine women-at-the-window three-musicians saturn las-meninas figs-and-bread'),
+  deck('at-court', 'Caprichos, Fixtures', 'At Court', 'Hang the grand, frail ones for what they do. Then the Three Musicians make them strong as well.',
+    'fifer blind-guitarist straw-manikin white-duchess picasso rokurokubi fifth-seal women-at-the-window the-infanta harvest-king three-musicians las-meninas'),
+  deck('black-paintings', 'Caprichos, Embers', 'The Black Paintings', 'Goya’s own. The Manikin comes down expensive and feeble at the end of the hour, which is just how Saturn likes his children.',
+    'flea-wraith koschei bewitched-man boy-in-red blind-guitarist straw-manikin phoenix saturn hungry-lion burial-of-the-sardine king-solomon the-infanta'),
+  deck('chariots', 'Embers', 'Chariots of Fire', 'Send Elijah up and somebody grander steps out of the smoke. Alcestis brings him back to do it again.',
+    'flea-wraith koschei david vulcan four-seasons elijah hydra phoenix hungry-lion sardanapalus alcestis gravedigger'),
+  deck('nest', 'Forgers', 'The Magpie’s Nest', 'Anything that didn’t come out of your own deck is treasure. Whistler’s Mother makes you a second one of the best.',
+    'ape-forger butterfly-hunter magpie merchant rune-wanderer conjurer connoisseur scheherazade whistlers-mother stolen-seascape young-bacchus noah'),
 ];
 
-/** The bookcase: two archetypes to a shelf, next to the one they mix best with. */
-export const SHELVES: [Archetype, Archetype][] = [
+/** The bookcase: two archetypes to a shelf, next to the one they mix best with. The Spanish masters have one to themselves. */
+export const SHELVES: Archetype[][] = [
   ['Embers', 'Vanitas'], ['Wayfarers', 'Nocturne'], ['Crowd', 'Encore'], ['Fixtures', 'Echo'], ['Patrons', 'Commissions'], ['Forgers', 'Pentimento'],
-  ['Blight', 'Wardens'], ['Grand Works', 'Candlelight'], ['Solitude', 'Still Lifes'], ['Gamblers', 'Meddlers'], ['Wild Hunt', 'Sketchbook'],
+  ['Blight', 'Wardens'], ['Grand Works', 'Candlelight'], ['Solitude', 'Still Lifes'], ['Gamblers', 'Meddlers'], ['Wild Hunt', 'Sketchbook'], ['Caprichos'],
 ];
 /** The decks standing under one archetype. A deck with two tags on the same shelf stands under the first of them. */
 export function standing(decks: DeckList[], tag: Archetype): DeckList[] {
@@ -161,4 +172,5 @@ export const ARCHETYPES: Record<Archetype, string> = {
   Candlelight: 'Get extra candles and play above the hour.',
   Sketchbook: 'Play one-use Sketches that take no space.',
   Pentimento: 'Repaint cards into ones that cost more.',
+  Caprichos: 'Spanish masters who swap a card’s Cost and Power.',
 };

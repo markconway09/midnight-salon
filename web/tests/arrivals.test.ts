@@ -182,7 +182,7 @@ describe('Late arrivals', () => {
     const d = s.give(0, 'angel-of-death')!; s.destroy(put(s, 1, 'milkmaid')); expect(s.costOf(d)).toBe(CARDS['angel-of-death'].cost - 2);
   });
   it('play whole matches without breaking anything', () => {
-    const fresh = STARTER_DECKS.slice(46); expect(fresh.length).toBe(10);
+    const fresh = STARTER_DECKS.slice(46); expect(fresh.length).toBe(15);
     fresh.forEach((a, i) => fresh.forEach((b, k) => playOut(500 + i * 10 + k, [a.cards, b.cards], 'visitor', { check: (g) => expect(problems(g.s), `${a.id} ${b.id}`).toEqual([]) })));
   }, 60_000);
 });

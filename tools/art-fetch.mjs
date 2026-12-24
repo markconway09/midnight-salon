@@ -23,13 +23,16 @@ async function get(url) {
   return null;
 }
 // 1. Where does each picture live, and under what licence?
-const files = [...new Set(rows.filter((r) => !sources[r.id]).flatMap((r) => r.names).filter((n) => n && !/^(met|aic):/.test(n)))], info = {};
-for (let i = 0; i < files.length; i += 50) {
-  const j = await (await get('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, titles: files.slice(i, i + 50).map((f) => 'File:' + f).join('|'), prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: 1280, iiextmetadatafilter: 'LicenseShortName' })))?.json();
-  for (const p of j?.query?.pages ?? []) if (p.imageinfo) { const x = p.imageinfo[0]; info[p.title.slice(5)] = { url: x.width > 1280 ? x.thumburl : x.url, width: x.width, page: x.descriptionurl, licence: x.extmetadata?.LicenseShortName?.value }; }
+const todo = rows.filter((r) => !sources[r.id]), info = {}, wide = (r) => r.crop[3] ?? 1280;
+for (const width of new Set(todo.map(wide))) {
+  const files = [...new Set(todo.filter((r) => wide(r) === width).flatMap((r) => r.names).filter((n) => n && !/^(met|aic):/.test(n)))];
+  for (let i = 0; i < files.length; i += 50) {
+    const j = await (await get('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, titles: files.slice(i, i + 50).map((f) => 'File:' + f).join('|'), prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: width, iiextmetadatafilter: 'LicenseShortName' })))?.json();
+    for (const p of j?.query?.pages ?? []) if (p.imageinfo) { const x = p.imageinfo[0]; info[p.title.slice(5)] = { url: x.width > width ? x.thumburl : x.url, width: x.width, page: x.descriptionurl, licence: x.extmetadata?.LicenseShortName?.value, exact: width !== 1280 }; }
+  }
 }
 // Scans narrower than 1280 px have no thumbnail at that size: ask for the next size down, which is throttled far less.
-const small = Object.entries(info).filter(([, x]) => x.width <= 1280 && x.width > 500);
+const small = Object.entries(info).filter(([, x]) => !x.exact && x.width <= 1280 && x.width > 500);
 for (const size of [500, 960]) {
   const names = small.filter(([, x]) => x.width > size).map(([n]) => 'File:' + n).slice(0, 50);
   if (!names.length) continue;

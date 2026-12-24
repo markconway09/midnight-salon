@@ -1,3 +1,4 @@
+import { CARDS } from './cards';
 import { Game } from './game';
 import { type Card, type Intent, type Side, type State, HOURS, other } from './types';
 
@@ -34,14 +35,17 @@ function score(g: Game, side: Side): number {
   // Things that will turn into Power later on.
   v += 0.03 * Math.min(me.candles - g.s.hour, 3) + 0.028 * me.bonus * left + 0.02 * me.finale;
   v += 0.006 * me.hand.length;
-  for (const c of me.hand) v += 0.007 * c.mod - 0.02 * c.costMod;
+  for (const c of me.hand) v += 0.007 * (g.raw(c) - CARDS[c.def].power) - 0.02 * (c.cost + c.costMod - CARDS[c.def].cost);
+  // A strong, cheap card that another card made is worth having.
+  for (const c of me.hand) if (CARDS[c.def].token) v += 0.007 * Math.max(0, g.raw(c) - g.costOf(c));
   for (const c of g.table(side)) if (g.def(c).hour && c.def !== 'bubble-blower') v += 0.012 * left;
   if (me.hand.some((c) => c.def === 'prima-ballerina')) v += 0.015 * me.stats.returned;
   for (const c of g.table(side)) if (g.def(c).start) v += 0.012 * left;
   if (foe.taxHour === g.s.hour) v += 0.03;
+  if (left > 0) v += 0.01 * me.vows.filter((w) => w.what !== 'stone').length;
   for (const c of g.table(side)) {
     const d = g.def(c);
-    if (c.def === 'puck' || c.def === 'proteus') v += 0.01 * left;
+    if (c.def === 'puck' || c.def === 'proteus' || c.def === 'fifth-seal') v += 0.01 * left;
     if (d.touch && !c.touched) v += 0.001 * left;
     if (d.commission && !c.done) v += 0.004 * left + (0.04 * c.progress) / d.commission.goal;
   }

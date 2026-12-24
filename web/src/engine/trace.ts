@@ -31,6 +31,7 @@ export function board(g: Game): string[] {
   for (const side of [0, 1] as Side[]) {
     const p = g.s.players[side], list = (cs: Card[]) => cs.map((c) => `${tag(c)}(${g.costOf(c)}/${g.raw(c)})`).join(' ') || 'none';
     out.push(`p${side} candles ${p.candles}, deck ${p.deck.length}, hand ${list(p.hand)}`);
+    if (p.vows.length) out.push(`p${side} next card gets ${p.vows.map((v) => `${v.what} from #${v.uid}`).join(', ')}`);
     if (p.banished.length) out.push(`p${side} banished ${p.banished.map(tag).join(' ')}`);
     if (p.discard.length || p.destroyed.length) out.push(`p${side} discarded ${p.discard.map(tag).join(' ') || 'none'}, destroyed ${p.destroyed.map(tag).join(' ') || 'none'}`);
   }

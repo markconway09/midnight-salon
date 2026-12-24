@@ -146,6 +146,8 @@ export const sound = {
   stone: () => { clip('scrape', 0.8, 0, 0.62); clip('knock', 0.8, 0.16, 1.5); clip('knock', 0.6, 0.34, 1.3); },
   steal: () => { clip('shove', 0.9); clip('shut', 0.8, 0.2); },
   transform: () => { clip('scrape', 0.5, 0, 1.1); clip('stroke', 0.9, 0.25, 0.85); clip('stroke', 0.8, 0.45); },
+  /** Canvas being pulled out of shape. */
+  distort: () => { clip('leather', 0.9, 0, 0.62); clip('sheet', 0.7, 0.12, 0.55); clip('stroke', 0.6, 0.42, 0.7); },
   creak: () => clip('creak', 0.9),
   press: () => { clip('latch', 0.35); clip('wood', 0.2, 0.05); },
   /** Winding the watch on to the next hour. */

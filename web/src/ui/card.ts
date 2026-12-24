@@ -47,7 +47,7 @@ const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' 
 
 export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
 /** The symbol for each thing a room can do to a card. */
-export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', doom: 'doom' };
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', cross: 'cross', doom: 'doom' };
 /** Which of those cross out an ability, rather than being something that happens to the card. */
 export const strikes = (x: Clash) => ['unveil', 'display', 'hour', 'touch', 'sketch'].includes(x.what);
 
@@ -74,7 +74,7 @@ export function face(def: CardDef, n?: Numbers, lazy = false, mine = true): HTML
   const gone = !!v.live?.stone, omen = gone ? undefined : def.omen;
   const el = h(`span.face${def.dreams && !gone ? '.dreaming' : ''}${own ? `.f-${own.frame}` : ''}${own?.varnish ? '.varnished' : ''}${def.sketch ? '.paper' : ''}${gone ? '.stone' : ''}` as 'span', null,
     h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy' }),
-    omen && h(`img.omen${v.live!.mark ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
+    omen && h(`img.omen${v.live?.mark === 2 ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
     h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
     def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−')),
     badges(def, v.live, v.off),
@@ -87,7 +87,7 @@ export const back = (mine = true) => h(`span.back.b-${mine ? store.museum.back :
 
 function progress(c: Card, d: CardDef): HTMLElement | null {
   if (d.dreams && !c.stone) return h('p.state', null, icon('dream'), `Dreaming it’s ${CARDS[d.dreams].name}, so it has that card’s abilities instead of its own.`);
-  if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? 'A new tarot card turns up every hour, until you play it.' : c.mark ? 'This has already come true.' : 'Waiting for the next card.');
+  if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? 'A new tarot card turns up every hour, until you play it.' : ['Its Unveil hasn’t happened.', 'Waiting for the next card.', 'This has already come true.'][c.mark]);
   if (c.room < 0) return null;
   if (c.stone) return h('p.state', null, icon('stone'), 'It has lost its abilities for as long as it’s on the table.');
   if (c.snuffed && d.display) return h('p.state', null, 'Put out. Its On Display ability doesn’t work any more.');
@@ -151,6 +151,7 @@ export function showCard(def: CardDef, n?: Numbers, extra?: HTMLElement): void {
       def.sketch ? h('p.state', null, icon('banish'), 'Used once, then banished. It takes no space in a room.') : null,
       ...warnings(n),
       n?.live && progress(n.live, def),
+      n?.live && n.live.distorts % 2 ? h('p.state', null, icon('distort'), 'Distorted: its Cost and Power have traded places.') : null,
       n && !def.sketch && sum(n),
       brings(def), spread(def),
       def.tags.length ? h('p.tags', null, def.tags.join(', ')) : null,

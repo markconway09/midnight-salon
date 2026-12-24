@@ -6,7 +6,7 @@ import { log } from '../net/backend';
 import type { Table } from '../net/table';
 import { candleNote, chronicle } from './chronicle';
 import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, type Numbers, showCard, showRoom, textOf, tipFor } from './card';
-import { carry, flake, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
+import { bend, carry, flake, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
 import { type Fate, lastLost, openPiles, pile } from './piles';
 import { calm, h, iconButton, minus, modal, rules, signed, sleep } from './dom';
 import { icon, type IconName } from './icons';
@@ -51,19 +51,19 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   /** Set the time. `part` is how far through the hour's reveals we are, from 0 to 1. */
   const setClock = (hour: number, part = 0) => { hourHand.style.rotate = `${(hour + part) * 30}deg`; minuteHand.style.rotate = `${(hour + part) * 360}deg`; };
   const endLabel = h('b', null, 'End hour');
-  const endBtn = h('button.clock', { onclick: () => submit() }, h('span.dial', null, hourHand, minuteHand, h('i.hub')), endLabel);
+  const endBtn = h('button.clock', { onclick: () => submit() }, h('span.dial', null, hourHand, h('i.hub'), minuteHand), endLabel);
   const hourCount = h('span.tally');
   const candles = h('div.candles', { role: 'img' }), candleCount = h('span.tally', { 'aria-hidden': 'true' });
   const undoBtn = iconButton('undo', 'Undo', () => { plan.pop(); selected = null; sound.back(); draw(); });
 
-  // Stake: a pile of coins you press to raise, with a wax seal for each player who has.
+  // Stake: a pile of coins you press to raise, with a florin beside it for each player who has.
   const coins = h('span.coins');
   const stakeNow = h('b');
   const stakeNext = h('small');
   const seals = [h('i.seal'), h('i.seal')];
   seals[foe].classList.add('theirs'); seals[me].classList.add('mine');
   seals[foe].title = `${table.opponent} raised`; seals[me].title = 'You raised';
-  const raiseBtn = h('button.stake', { onclick: () => raise() }, coins, stakeNow, h('span.raise-chip', null, icon('up'), '×2'));
+  const raiseBtn = h('button.stake', { onclick: () => raise() }, coins, stakeNow, h('span.raise-chip', null, icon('arrow'), '×2'));
   const leaveBtn = iconButton('door', 'Retreat', () => askRetreat());
   const optionsBtn = iconButton('gear', 'Options', () => options());
   const chron = chronicle(me, table.opponent);
@@ -192,7 +192,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost : undefined;
     const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === String(c.uid) ? 'Its own ability' : CARDS[g.find(Number(from))?.def ?? '']?.name ?? 'A card that has left');
     return {
-      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? c.cost + c.costMod : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c),
+      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c),
       why: () => [['Printed on the card', d.power], ...(own === d.power ? [] : [['Lasting changes', own - d.power] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
     };
   };
@@ -400,7 +400,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
       const say = no ? (same && at !== r ? '' : no) : bad.map((x) => x.text).join();
       if (b.said === say) return;
       b.said = say; b.el.classList.remove('refused');
-      b.notes.replaceChildren(...(!say ? [] : no ? [h('p.no', null, no.startsWith('Costs') ? null : icon('rope'), no)] : bad.map((x) => h('p', null, struck(x), x.text))));
+      b.notes.replaceChildren(...(!say ? [] : no ? [h('p.no', null, no.startsWith('Costs') ? null : icon('shut'), no)] : bad.map((x) => h('p', null, struck(x), x.text))));
     });
   }
   const struck = (x: Clash) => h('span.struck-icon', null, icon(CLASH_ICON[x.what]));
@@ -411,7 +411,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     const b = bays[r], dear = why.startsWith('Costs');
     sound.blocked();
     b.said = why;
-    b.notes.replaceChildren(h('p.no', null, dear ? null : icon('rope'), why));
+    b.notes.replaceChildren(h('p.no', null, dear ? null : icon('shut'), why));
     for (const [el, cls] of [[b.el, 'refused'], [dear ? candles : b.el, 'refused']] as const) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
     clearTimeout(refusing);
     refusing = window.setTimeout(() => { candles.classList.remove('refused'); if (b.said === why && selected === null) { b.said = ''; b.notes.replaceChildren(); b.el.classList.remove('refused'); } }, 2600);
@@ -833,7 +833,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
           await wait(visible ? 760 : 160); break;
         }
         case 'fate': await fortune(e); await show(); flash(e.uid, 'glow'); say(`${ARCANA[e.def!].name} comes true for ${who.replace(/^Y/, 'y').replace(/^T/, 't')}.`); await wait(320); break;
-        case 'promise': await show(); flash(e.uid, 'glow'); flash(e.uid, e.what ? 'note' : 'gain', e.what ? 'Next card is silenced' : `Next card ${signed(e.n!)}`); sound.unveil(); await wait(760); break;
+        case 'promise': await show(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? `Next card: ${ARCANA[e.def].name}` : e.what ? 'Next card is silenced' : `Next card ${signed(e.n!)}`); sound.unveil(); await wait(760); break;
         case 'ready': await show(); stroke(from, rectOf(e.uid), 'plain'); sound.unveil(); flash(e.uid, 'note', 'Ready again'); await wait(420); break;
         case 'sketch': {
           await show();
@@ -860,6 +860,13 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
         case 'cost': {
           await show(); sound.tick();
           const less = e.n! < 0;
+          // Cards that are still in the deck: the deck itself says so.
+          if (!card) {
+            const deck = deckRect(e.side!);
+            stroke(from, deck, less ? 'gain' : 'loss'); await wait(160); floatAt(deck, less ? 'gain' : 'loss', `Cost ${signed(e.n!)}`);
+            say(`The 4-Cost cards in ${e.side === me ? 'your' : 'their'} deck cost ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
+            await wait(760); break;
+          }
           if (visible) { stroke(from, rectOf(e.uid), less ? 'gain' : 'loss'); flash(e.uid, less ? 'gain' : 'loss', `Cost ${signed(e.n!)}`); }
           say(`${who} costs ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
           await wait(visible ? 620 : 260); break;
@@ -944,6 +951,19 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
           const due = redraw();
           if (visible) { flash(e.uid, 'glow'); ribbon(e.uid!, 'repaint', 'Repainted'); }
           await wait(860); await show(due); await wait(160); break;
+        }
+        case 'distort': {
+          stroke(from, rectOf(e.uid), 'plain'); if (from && e.src !== e.uid) await wait(180);
+          sound.distort();
+          const due = redraw(), x = held.get(e.uid!);
+          if (visible && card) {
+            if (x) bend(x.leaf, pace(900));
+            ribbon(e.uid!, 'distort', 'Distorted');
+            say(`${who} is Distorted. Its Cost is now ${new Game(e.snap).costOf(card)} and its Power ${minus(card.base + card.mod)}.`);
+          } else flash(e.uid, 'glow');
+          // One ability bending a whole hand goes a little faster.
+          const after = events[i + 1];
+          await wait(!visible ? 200 : after?.t === 'distort' && after.src === e.src ? 620 : 980); await show(due); break;
         }
         case 'steal': stroke(from, rectOf(e.uid), 'plain'); await wait(200); sound.steal(); say(`${who} changed sides.`); await show(); await wait(900); break;
         case 'snuff': stroke(from, rectOf(e.uid), 'loss'); sound.snuff(); await show(); flash(e.uid, 'loss', 'Put out'); await wait(700); break;

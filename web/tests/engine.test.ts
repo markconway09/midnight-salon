@@ -199,13 +199,33 @@ describe('cards', () => {
     expect(g.costOf(u)).toBe(0);
     expect(g.raw(u)).toBe(CARDS.understudy.power + 3);
   });
-  it('River Bend swaps sides at the end of hour 4', () => {
+  it('River Bend sends the next card each player plays there to the other side, once, after its Unveil', () => {
     const g = lab(['river-bend', 'lily-pond', 'field-of-crows']);
     g.s.rooms[0].open = true;
-    const a = put(g, 0, 'red-dragon');
-    for (let i = 0; i < 4; i++) g.resolve([[], []]);
-    expect(a.owner).toBe(1);
-    expect(g.s.rooms[0].cards[1]).toContain(a);
+    const old = put(g, 0, 'red-dragon'), a = play(g, 0, 'street-urchin'), b = play(g, 0, 'milkmaid'), e = play(g, 1, 'medusa');
+    expect([old.owner, a.owner, b.owner, e.owner]).toEqual([0, 1, 0, 0]);
+    expect(g.s.rooms[0].cards[1]).toEqual([a]); expect(a.mod).toBe(1); // it counted the Dragon before it left
+  });
+  it('River Bend can’t move a card that’s fixed to the wall, or put one where there’s no space', () => {
+    const g = lab(['river-bend', 'lily-pond', 'field-of-crows']); g.s.rooms[0].open = true;
+    const finch = play(g, 0, 'chained-goldfinch'), next = play(g, 0, 'old-shoes'); expect([finch.owner, next.owner]).toEqual([0, 0]);
+    const h = lab(['river-bend', 'lily-pond', 'field-of-crows']); h.s.rooms[0].open = true; for (let i = 0; i < 4; i++) put(h, 1, 'old-shoes');
+    const stays = play(h, 0, 'milkmaid'); expect([stays.owner, stays.room]).toEqual([0, 0]);
+  });
+  it('the Erupting Mountain goes off at the end of hour 3, and only then', () => {
+    const g = lab(['erupting-mountain', 'lily-pond', 'field-of-crows']); g.s.rooms[0].open = true;
+    const a = put(g, 0, 'red-dragon'), e = put(g, 1, 'medusa');
+    while (g.s.hour < 3) { g.resolve([[], []]); expect([a.room, e.room]).toEqual([0, 0]); }
+    g.resolve([[], []]); expect([a.room, e.room]).toEqual([-1, -1]);
+    const late = put(g, 0, 'red-dragon'); g.resolve([[], []]); g.resolve([[], []]); expect(late.room).toBe(0);
+  });
+  it('the Last Voyage takes one card from each hand in the whole match', () => {
+    const g = lab(['last-voyage', 'lily-pond', 'field-of-crows']); g.s.rooms[0].open = true;
+    const lost = () => g.s.players.map((p) => p.stats.discarded);
+    for (const s of [0, 1] as Side[]) for (let i = 0; i < 3; i++) g.give(s, 'old-shoes');
+    play(g, 0, 'milkmaid'); expect(lost()).toEqual([1, 0]);
+    play(g, 0, 'milkmaid'); expect(lost()).toEqual([1, 0]);
+    play(g, 1, 'milkmaid'); expect(lost()).toEqual([1, 1]);
   });
 });
 

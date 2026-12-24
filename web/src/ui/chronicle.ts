@@ -21,7 +21,7 @@ const STOPPED: Record<string, string> = { unveil: 'its Unveil doesn’t happen',
 /** The match log: a panel beside the rooms that lists what happened, hour by hour. */
 export function chronicle(me: Side, opponent: string) {
   const list = h('div.chron-list', { tabindex: '0', role: 'region', 'aria-label': 'Match log' });
-  const el = h('aside.chronicle', null, h('header', null, h('h2', null, 'Match log'), iconButton('fold', 'Hide match log', () => toggle())), list);
+  const el = h('aside.chronicle', null, h('header', null, h('h2', null, 'Match log'), iconButton('arrow', 'Hide match log', () => toggle())), list);
   const button = iconButton('log', 'Match log', () => toggle());
   // On a phone the log covers your hand, so it starts closed there and only a wide window remembers it.
   const wide = matchMedia('(min-width: 821px)');
@@ -82,7 +82,7 @@ export function chronicle(me: Side, opponent: string) {
         case 'sketch': if (e.def) add(true, 'sketch', card(c), ' repeats ', h('b', null, CARDS[e.def].name)); else if (e.src !== undefined && e.src !== e.uid) add(true, 'sketch', card(c), ' is used again by ', card(g.find(e.src))); else add(true, 'sketch', card(c), ': Sketch'); break;
         case 'banish': add(sub, 'banish', card(c), ' is banished'); break;
         case 'stone': add(sub, 'stone', card(c), ' loses its abilities'); break;
-        case 'cost': add(sub, null, card(c), ` costs ${Math.abs(e.n!)} ${e.n! < 0 ? 'less' : 'more'}`); break;
+        case 'cost': if (!c) add(sub, null, `The 4-Cost cards in ${mine ? 'your' : 'their'} deck cost ${Math.abs(e.n!)} ${e.n! < 0 ? 'less' : 'more'}`); else add(sub, null, card(c), ` costs ${Math.abs(e.n!)} ${e.n! < 0 ? 'less' : 'more'}`); break;
         case 'touch': add(sub, 'touch', card(c), ' is touched'); break;
         case 'commission': add(sub, 'commission', card(c), ' finishes its Commission'); break;
         case 'progress': add(true, 'commission', card(c), ` ${e.n} of ${c ? defOf(c).commission?.goal : ''}`); break;
@@ -97,13 +97,14 @@ export function chronicle(me: Side, opponent: string) {
         case 'summon': add(sub, null, card(c), ` arrives in ${place(s, e.room!)}`); break;
         case 'transform': add(sub, null, card(e.uid === undefined ? undefined : then?.find(e.uid)), ' becomes ', card(c)); break;
         case 'repaint': add(sub, 'repaint', card(e.uid === undefined ? undefined : then?.find(e.uid)), ' is repainted as ', card(c)); break;
+        case 'distort': add(sub, 'distort', card(c), c && c.def !== 'hidden' ? ` is Distorted: Cost ${g.costOf(c)}, Power ${minus(g.raw(c))}` : ' is Distorted'); break;
         case 'steal': add(sub, null, card(c), ' changes sides'); break;
         case 'snuff': add(sub, null, card(c), ' is put out'); break;
         case 'assist': add(true, 'coin', card(g.find(e.src!)), ' counts as raising the stakes for ', card(c)); break;
         case 'dream': add(sub, 'dream', card(c), e.src === e.uid ? ' learns from ' : ' dreams it’s ', c && c.dream ? h('b', null, CARDS[c.dream].name) : 'another card'); break;
         case 'omen': if (c && c.def !== 'hidden') add(sub, 'tarot', card(c), ' turns up ', h('b', null, ARCANA[c.omens.split(' ')[0]].name)); break;
         case 'fate': add(true, 'tarot', h('b', null, ARCANA[e.def!].name), ' comes true for ', card(c)); break;
-        case 'promise': if (e.what) add(sub, 'stone', card(c), ' waits to take your next card’s abilities'); else add(sub, 'touch', card(c), ` waits to give your next card ${tone(e.n!).textContent}`); break;
+        case 'promise': if (e.def) add(sub, 'tarot', card(c), ' keeps ', h('b', null, ARCANA[e.def].name), ' for your next card'); else if (e.what) add(sub, 'stone', card(c), ' waits to take your next card’s abilities'); else add(sub, 'touch', card(c), ` waits to give your next card ${tone(e.n!).textContent}`); break;
         case 'ready': add(sub, 'touch', card(c), ' can be touched again'); break;
         case 'candles': add(sub, null, candleNote(e, mine ? 'You' : 'They')); break;
         case 'room': if (e.room !== undefined) add(sub, null, h('b', null, place(s, e.room)), ' takes effect'); break;

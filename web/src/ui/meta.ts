@@ -23,12 +23,12 @@ export const newMuseum = (): Museum => ({ name: 'My museum', owned: {}, lots: []
 
 /** Rank depends only on how many paintings hang on your walls. Each one unlocks a wall colour and a card back. */
 export const RANKS: { at: number; name: string; wall: string; back: string }[] = [
-  { at: 0, name: 'Spare Room', wall: 'Burgundy', back: 'Blue stripes' },
-  { at: 4, name: 'Cabinet of Curiosities', wall: 'Bottle green', back: 'Green diamonds' },
-  { at: 10, name: 'Small Gallery', wall: 'Prussian blue', back: 'Gold rays' },
-  { at: 20, name: 'Town Museum', wall: 'Ochre', back: 'Red waves' },
-  { at: 40, name: 'Grand Museum', wall: 'Violet', back: 'Night sky' },
-  { at: 80, name: 'National Treasure', wall: 'Charcoal', back: 'Silver scales' },
+  { at: 0, name: 'Spare Room', wall: 'Burgundy', back: 'Kennet cotton' },
+  { at: 4, name: 'Cabinet of Curiosities', wall: 'Bottle green', back: 'Green silk' },
+  { at: 10, name: 'Small Gallery', wall: 'Prussian blue', back: 'Crimson silk' },
+  { at: 20, name: 'Town Museum', wall: 'Ochre', back: 'Snakeshead cotton' },
+  { at: 40, name: 'Grand Museum', wall: 'Violet', back: 'Strawberry Thief' },
+  { at: 80, name: 'National Treasure', wall: 'Charcoal', back: 'Lacquered binding' },
 ];
 export const hung = (m: Museum) => Object.keys(m.owned).length;
 export const rankOf = (m: Museum) => RANKS.reduce((best, r, i) => (hung(m) >= r.at ? i : best), 0);
@@ -53,6 +53,7 @@ export const KINDS: Record<string, Kind> = {
   discard: { goal: 7, pay: 5, text: (n) => `Discard ${n} cards`, count: (o) => o.stats.discarded },
   sketch: { goal: 4, pay: 4, text: (n) => `Use ${n} Sketches`, count: (o) => o.stats.sketches },
   repaint: { goal: 5, pay: 5, text: (n) => `Repaint your cards ${n} times`, count: (o) => o.stats.repaints },
+  distort: { goal: 6, pay: 5, text: (n) => `Distort your cards ${n} times`, count: (o) => o.stats.distorts },
   move: { goal: 10, pay: 5, text: (n) => `Move your cards ${n} times`, count: (o) => o.stats.moved },
   style: { goal: 1, pay: 6, text: (_, tag) => `Win with a deck that has 5 ${tag} cards`, count: (o, tag) => Number(o.won && o.deck.filter((id) => CARDS[id]?.tags.includes(tag!)).length >= 5) },
 };
