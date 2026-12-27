@@ -1,5 +1,5 @@
 import { Game } from './game';
-import { type Card, type GameEvent, type Side, type State, HAND_LIMIT, ROOM_SPACES } from './types';
+import { type Card, type EventType, type GameEvent, type Side, type State, ROOM_SPACES } from './types';
 
 // Plain-text views of a match for the technical log and the tests. Nothing here changes a match.
 
@@ -10,7 +10,7 @@ const signed = (n: number) => (n < 0 ? String(n) : `+${n}`);
 export function explain(g: Game, c: Card): string {
   const own = [`printed ${g.def(c).power}`], lasting = g.raw(c) - g.def(c).power;
   if (lasting) own.push(`changes ${signed(lasting)}`);
-  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
+  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from === 'house' ? `house rule ${g.s.house}` : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
 }
 
 /** The whole table, one line per card. */
@@ -38,8 +38,8 @@ export function board(g: Game): string[] {
   return out;
 }
 
-/** Things that must never be true of a match. An empty list means the state is sound. */
-export function problems(s: State): string[] {
+/** Things that must never be true of a match. An empty list means the state is sound. `t` is what has just happened, if that's known. */
+export function problems(s: State, t?: EventType): string[] {
   const out: string[] = [], seen = new Set<number>(), g = new Game(s);
   const meet = (c: Card) => { if (seen.has(c.uid)) out.push(`${tag(c)} is in two places`); seen.add(c.uid); };
   s.rooms.forEach((r, i) => r.cards.forEach((cs, side) => {
@@ -62,7 +62,8 @@ export function problems(s: State): string[] {
     }
   }));
   s.players.forEach((p, side) => {
-    if (p.hand.length > HAND_LIMIT) out.push(`side ${side} holds ${p.hand.length} cards`);
+    // A full hand stays full when the card that made it bigger leaves, but nothing can join it then.
+    if (t && ['draw', 'give', 'return'].includes(t) && p.hand.length > g.holds(side as Side)) out.push(`side ${side} holds ${p.hand.length} cards`);
     for (const zone of [p.hand, p.deck, p.discard, p.destroyed, p.banished]) for (const c of zone) {
       meet(c);
       if (c.room !== -1) out.push(`${tag(c)} is off the table but thinks it's in room ${c.room + 1}`);
@@ -94,7 +95,7 @@ export class Tracer {
       if (shown !== g.power(x)) out.push(`  WARN ${tag(x)} is ${g.power(x)} but the player is told ${shown}`);
     }
     this.last = now;
-    for (const p of problems(e.snap)) out.push(`  WARN ${p}`);
+    for (const p of problems(e.snap, e.t)) out.push(`  WARN ${p}`);
     return out;
   }
 }

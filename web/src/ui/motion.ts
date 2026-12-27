@@ -131,54 +131,6 @@ export function roll(g: ReturnType<typeof ghost>, pile: DOMRect, ms: number): Pr
 
 const finished = (a: Animation, el: HTMLElement) => new Promise<void>((done) => { a.onfinish = a.oncancel = () => { el.remove(); done(); }; });
 
-/** A destroyed card: slashed from corner to corner, then its paint flakes off and blows away to the pile. */
-export function flake(root: HTMLElement, rect: DOMRect, art: HTMLImageElement | null, pile: DOMRect, ms: number): Promise<void> {
-  if (calm.matches) return Promise.resolve();
-  const dpr = Math.min(2, devicePixelRatio), cv = h('canvas.flakes'), c = cv.getContext('2d')!, W = rect.width, H = rect.height;
-  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-  root.append(cv);
-  // The painting as it hung, frame and all.
-  const pic = document.createElement('canvas'), p = pic.getContext('2d')!, edge = W * 0.032;
-  pic.width = Math.ceil(W * dpr); pic.height = Math.ceil(H * dpr);
-  p.scale(dpr, dpr);
-  p.fillStyle = '#dcb263'; p.fillRect(0, 0, W, H);
-  if (art?.naturalWidth) {
-    const w = W - 2 * edge, t = H - 2 * edge, k = Math.max(w / art.naturalWidth, t / art.naturalHeight), sw = w / k, sh = t / k;
-    p.drawImage(art, (art.naturalWidth - sw) / 2, (art.naturalHeight - sh) / 2, sw, sh, edge, edge, w, t);
-  } else { p.fillStyle = '#263a78'; p.fillRect(edge, edge, W - 2 * edge, H - 2 * edge); }
-  const cols = 13, rows = 17, bw = W / cols, bh = H / rows, [tx, ty] = middle(pile);
-  const bits = Array.from({ length: cols * rows }, (_, i) => {
-    const u = (i % cols + 0.5) / cols, v = (Math.floor(i / cols) + 0.5) / rows, off = (u + v - 1) / 1.4; // distance from the slash
-    return { u, v, wait: 0.16 + Math.abs(off) * 0.34 + Math.random() * 0.08, vx: (Math.sign(off) || 1) * (20 + Math.random() * 60) + (Math.random() - 0.5) * 50, vy: -30 - Math.random() * 70, spin: (Math.random() - 0.5) * 9 };
-  });
-  const t0 = performance.now();
-  return new Promise((done) => {
-    const draw = (now: number) => {
-      const t = (now - t0) / ms;
-      if (t >= 1 || !cv.isConnected) { cv.remove(); done(); return; }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.clearRect(0, 0, innerWidth, innerHeight);
-      for (const b of bits) {
-        const s = Math.max(0, Math.min(1, (t - b.wait) / (1 - b.wait))), pull = s ** 3, x0 = rect.left + b.u * W, y0 = rect.top + b.v * H;
-        const x = (x0 + b.vx * s) * (1 - pull) + tx * pull, y = (y0 + b.vy * s + 120 * s * s) * (1 - pull) + ty * pull, k = 1 - 0.72 * s;
-        c.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-        c.rotate(b.spin * s); c.scale(k, s ? k * Math.cos(b.spin * s * 2) : k);
-        c.globalAlpha = s > 0.85 ? (1 - s) / 0.15 : 1;
-        c.drawImage(pic, (b.u * W - bw / 2) * dpr, (b.v * H - bh / 2) * dpr, bw * dpr, bh * dpr, -bw / 2 - 0.4, -bh / 2 - 0.4, bw + 0.8, bh + 0.8);
-      }
-      c.globalAlpha = 1;
-      if (t < 0.26) { // the slash
-        const a = Math.min(1, t / 0.12);
-        c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c.lineCap = 'round'; c.lineWidth = 5 * (1 - Math.max(0, t - 0.12) / 0.14); c.strokeStyle = '#fff6dc';
-        c.beginPath(); c.moveTo(rect.right + 10, rect.top - 10); c.lineTo(rect.right + 10 - (W + 20) * a, rect.top - 10 + (H + 20) * a); c.stroke();
-      }
-      requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
-  });
-}
-
 // ---- in the hand --------------------------------------------------------------------------------------
 
 /** Lean a card towards the pointer. The picture and the numbers shift by different amounts, which gives it depth. */

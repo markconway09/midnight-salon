@@ -1,36 +1,77 @@
-import { ARCANA, CARDS } from '../engine/cards';
+import { lang, tr, trn } from '../lang';
+import { ARCANA, CARDS, SENSES } from '../engine/cards';
 import { DARK_ROOM, ROOMS } from '../engine/rooms';
 import { Game, cloneState } from '../engine/game';
-import { type Card, type Clash, type GameEvent, type Intent, type Side, type State, HOURS, ROOM_SPACES, other } from '../engine/types';
+import { HOUSE } from '../engine/house';
+import { type Card, type Clash, type GameEvent, type Intent, isPlayedOut, type Side, type State, HOURS, ROOM_SPACES, lastLost, other } from '../engine/types';
 import { log } from '../net/backend';
-import type { Table } from '../net/table';
+import { TURN } from '../net/protocol';
+import type { Live, Table } from '../net/table';
 import { candleNote, chronicle } from './chronicle';
-import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, type Numbers, showCard, showRoom, textOf, tipFor } from './card';
-import { bend, carry, flake, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
-import { type Fate, lastLost, openPiles, pile } from './piles';
-import { calm, h, iconButton, minus, modal, rules, signed, sleep } from './dom';
+import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, lookOf, type Numbers, showCard, showRoom, textOf, tipFor } from './card';
+import { burn, layFire } from './fire';
+import { shrink } from './fit';
+import { bend, carry, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
+import { type Fate, openPiles, pile } from './piles';
+import { calm, h, iconButton, joined, minus, modal, signed, sleep } from './dom';
+import { mentions, rules } from './keywords';
+import { gleam, shine, sink } from './light';
+import { type CardShift, cutOf, Ledger, type Parts, partsOf, type RoomShift, same } from './ledger';
 import { icon, type IconName } from './icons';
 import { florins, settle } from './meta';
+import { museumName } from './museum';
 import { options } from './options';
 import { music, sound } from './sound';
 import { save, store } from './store';
+import { promotions } from './studio';
 
 const SPEED = { relaxed: 1.45, normal: 1, quick: 0.5 };
+/** Before the reveals: how long after each other the opponent's cards are laid, and how long everything then lies still, face down. */
+const LAY = 280, STILL = 1000;
 /** Events that start a new beat. Clicking skips ahead to the next one. */
 const BEATS = new Set(['hour', 'open', 'lock', 'reveal', 'touch', 'commission', 'end']);
+
+/** What somebody at your side can see of the table. */
+export interface Scene {
+  root: HTMLElement;
+  hour: number;
+  /** An hour is being played out. */
+  busy: boolean;
+  raised: boolean;
+  plan: { card: string; room: number }[];
+  /** Where something is on the screen. */
+  find(what: string): DOMRect[];
+}
+/** Somebody at your side who explains what to do, and lets you do nothing else. Only the tutorial has one. */
+export interface Coach {
+  /** The table has been drawn. */
+  look(now: Scene): void;
+  /** Whether you may do this now. If not, they've already said so. */
+  may(what: 'play' | 'end' | 'raise', card?: string, room?: number): boolean;
+  /** You've gone to the door. */
+  leave(): void;
+  /** The match is over. It counts for nothing, so this takes the place of the result. */
+  over(): void;
+}
 
 /** What surrounds a match: the deck's name, where it leads, and what else a result means. */
 export interface Setting {
   deckName: string;
+  /** A picture of whoever sits across the table, and their whole name if there isn't room for it there. */
+  face?: string;
+  fullName?: string;
   leave(): void;
   again(): void;
   /** What to call the place `leave` goes to. */
   home: string;
-  /** Hears the result (null for a draw). Can add a note to the result window and rename the button that carries on, which may be all that's left to do. */
-  finished?(won: boolean | null): { note: HTMLElement; next: string; last: boolean };
+  /** The match starts once this is done, such as a curtain that has to open first. */
+  ready?: Promise<void>;
+  /** Hears the result (null for a draw). Can add a note to the result window, or news at the top of it, and rename the button that carries on, which may be all that's left to do. */
+  finished?(won: boolean | null): { note?: HTMLElement; news?: HTMLElement; next: string; last: boolean } | undefined;
+  coach?: Coach;
 }
 
-export function matchScreen(table: Table, deck: string[], { deckName, leave, again, home, finished }: Setting): HTMLElement {
+export function matchScreen(table: Table, deck: string[], { deckName, face: sitter, fullName, leave, again, home, ready, finished, coach }: Setting): HTMLElement {
   const me = table.side, foe = other(me);
   let view: State;              // the last state the table told us about
   let plan: Intent[] = [];
@@ -38,23 +79,34 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   let selected: number | null = null;
   let over = false;
   let hurry = false;
+  /** Your turn is with the match server, and hasn't been played out yet. While you're asking for it back, this is when you asked. */
+  let sent: false | 'in' | number = false;
+  let pressed = 0;
+  /** An hour is being played out right now. Against another person you can also be busy because you're waiting for their turn. */
+  let watching = false;
+  /** What came in from the other player while an hour was still being shown. */
+  const later: (() => void)[] = [];
 
   // ---- fixed furniture --------------------------------------------------------------------------
-  const foeHand = h('div.foe-hand', { 'aria-label': 'Opponent’s hand' });
-  const foeName = h('div.who.theirs', null, h('span.first', { title: 'Reveals first this hour' }, icon('lantern')), h('b', null, table.opponent), foeHand);
-  const myName = h('div.who.mine', null, h('span.first', { title: 'Reveals first this hour' }, icon('lantern')), h('b', null, store.museum.name));
-  const handBox = h('div.hand', { 'aria-label': 'Your hand' });
+  const foeHand = h('div.foe-hand', { 'aria-label': tr('Opponent’s hand') });
+  // Only against another person: they've lost the connection.
+  const foeIs = h('span.foe-is', { hidden: true, title: tr('Lost the connection') }, icon('door'));
+  const foeName = h('div.who.theirs', null, h('div.sitter', null, sitter && h('span.portrait', null, h('img', { src: artUrl(sitter), alt: '' })), h('span.first', { title: tr('Reveals first this hour, because they’re winning or by chance') }, icon('lantern')), foeIs, h('b', { title: fullName }, table.opponent)), foeHand);
+  const myName = h('div.who.mine', null, h('span.first', { title: tr('Reveals first this hour, because they’re winning or by chance') }, icon('lantern')), h('b', null, museumName()));
+  const handBox = h('div.hand', { 'aria-label': tr('Your hand') });
   const caption = h('p.caption', { 'aria-live': 'polite' });
 
   // A real watch from about 1790, and the button that ends the hour. The night runs from one o'clock to six.
   const hourHand = h('i.hand-hour'), minuteHand = h('i.hand-minute');
-  /** Set the time. `part` is how far through the hour's reveals we are, from 0 to 1. */
+  /** How much of your minute is gone, from 0 to 1. It stays 0 against a bot. */
+  let spent = 0;
+  /** Set the time. `part` is how far through the hour we are, from 0 to 1: the reveals against a bot, and your minute against another person. */
   const setClock = (hour: number, part = 0) => { hourHand.style.rotate = `${(hour + part) * 30}deg`; minuteHand.style.rotate = `${(hour + part) * 360}deg`; };
-  const endLabel = h('b', null, 'End hour');
-  const endBtn = h('button.clock', { onclick: () => submit() }, h('span.dial', null, hourHand, h('i.hub'), minuteHand), endLabel);
+  const endLabel = h('b', null, tr('End hour'));
+  const endBtn = h('button.clock', { onclick: () => (sent ? takeBack() : submit()) }, h('span.dial', null, hourHand, h('i.hub'), minuteHand), endLabel);
   const hourCount = h('span.tally');
   const candles = h('div.candles', { role: 'img' }), candleCount = h('span.tally', { 'aria-hidden': 'true' });
-  const undoBtn = iconButton('undo', 'Undo', () => { plan.pop(); selected = null; sound.back(); draw(); });
+  const undoBtn = iconButton('undo', tr('Undo'), () => { plan.pop(); selected = null; sound.back(); draw(); });
 
   // Stake: a pile of coins you press to raise, with a florin beside it for each player who has.
   const coins = h('span.coins');
@@ -62,17 +114,19 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   const stakeNext = h('small');
   const seals = [h('i.seal'), h('i.seal')];
   seals[foe].classList.add('theirs'); seals[me].classList.add('mine');
-  seals[foe].title = `${table.opponent} raised`; seals[me].title = 'You raised';
+  seals[foe].title = tr('{opponent} raised', { opponent: table.opponent }); seals[me].title = tr('You raised');
   const raiseBtn = h('button.stake', { onclick: () => raise() }, coins, stakeNow, h('span.raise-chip', null, icon('arrow'), '×2'));
-  const leaveBtn = iconButton('door', 'Retreat', () => askRetreat());
-  const optionsBtn = iconButton('gear', 'Options', () => options());
+  const leaveBtn = iconButton('door', tr(coach ? 'Leave the tutorial' : 'Retreat'), () => (coach ? coach.leave() : askRetreat()));
+  const optionsBtn = iconButton('gear', tr('Options'), () => options());
   const chron = chronicle(me, table.opponent);
+  // The house rule hangs over the table for as long as the match lasts. Whatever it gives comes from here.
+  const houseSign = h('div.house', { hidden: true });
 
   // Everything that isn't in play: what's left to draw, and what's been lost. Click to look through it.
   const piles = [0, 1].map((side) => ({
-    deck: pile('deck', 'Deck', () => showPiles(side as Side, 'deck')),
-    lost: pile('lost', 'Lost', () => showPiles(side as Side, view?.players[side].discard.length && !view.players[side].destroyed.length ? 'discard' : 'destroyed')),
-    banished: pile('banished', 'Banished', () => showPiles(side as Side, 'banished')),
+    deck: pile('deck', tr('Deck'), () => showPiles(side as Side, 'deck')),
+    lost: pile('lost', tr('Lost'), () => { const top = view && lastLost(view, side as Side); showPiles(side as Side, top && view.players[side].discard.includes(top) ? 'discard' : 'destroyed'); }),
+    banished: pile('banished', tr('Banished'), () => showPiles(side as Side, 'banished')),
   }));
   foeName.append(h('div.piles', null, piles[foe].deck.el, piles[foe].lost.el, piles[foe].banished.el));
   /** Whether the deck can fill the portfolio at all. If not, it stays off the table until something else does. */
@@ -82,33 +136,39 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   const lostRect = (side: Side, kind: 'lost' | 'banished' = 'lost') => piles[side][kind].el.querySelector('.stack')!.getBoundingClientRect();
 
   const bays = [0, 1, 2].map((r) => {
-    const name = h('b'), text = h('span');
+    const name = h('b'), text = h('span'), sign = h('span.wording', null, name, text);
     const scores = [h('span.score', null, h('i', null, '0')), h('span.score', null, h('i', null, '0'))];
     const rows = [h('div.row-cards'), h('div.row-cards')];
-    const plate = h('button.plate', { onclick: () => { const d = ROOMS[view.rooms[r].def]; if (d && !busy) showRoom(d); } }, name, text);
+    const plate = h('button.plate', { onclick: () => { const d = ROOMS[view.rooms[r].def]; if (d && !busy) showRoom(d); } }, sign);
     // Sketches hang from pins on the picture itself, so they don't take a space from either side.
     const pins = [h('div.pins'), h('div.pins')];
     pins[foe].classList.add('theirs'); pins[me].classList.add('mine');
     const scene = h('div.scene', null, h('div.drapes', null, h('i'), h('i')), plate, scores[foe], scores[me], pins[foe], pins[me]);
+    // A long rule is written smaller, so it never runs off the picture.
+    const fit = () => { if (scene.clientHeight) shrink(sign, scene.clientHeight - parseFloat(getComputedStyle(plate).bottom) - 12); };
+    new ResizeObserver(fit).observe(scene);
     scores[foe].classList.add('theirs'); scores[me].classList.add('mine');
     rows[foe].classList.add('theirs'); rows[me].classList.add('mine');
-    const drop = h('button.drop', { onclick: () => tryAct(r) }, 'Play here');
+    const drop = h('button.drop', { hidden: true, onclick: () => tryAct(r) }, tr('Play here'));
     // What this room would do to the card you're holding, or why it won't take it.
     const notes = h('div.notes', { role: 'status' });
-    const el = h('section.bay', { 'data-room': r }, rows[foe], scene, rows[me], notes, drop);
+    const el = h('section.bay.dark', { 'data-room': r }, rows[foe], scene, rows[me], notes, drop);
     el.addEventListener('click', (e) => { if (selected !== null && !busy && !over && !(e.target as Element).closest('.card, .plate, .drop')) tryAct(r); });
-    return { el, name, text, scene, scores, rows, pins, notes, said: '', drop, was: [0, 0] };
+    return { el, name, text, fit, scene, scores, rows, pins, notes, says: '', said: '', drop, was: [0, 0], claim: null as Side | null };
   });
-  const touchBtn = h('button.touch-now', { onclick: () => tryTouch() }, icon('touch'), 'Touch');
+  const touchBtn = h('button.touch-now', { onclick: () => tryTouch() }, icon('touch'), tr('Touch#do'));
 
-  const root = h('main.match', null,
-    h('header.lintel', null, foeName, h('div.right', null, chron.button, optionsBtn, leaveBtn)),
+  const furniture = ['far-wall', 'oak', 'velvet', 'rail', 'candlelight'].map((x) => h(`i.${x}` as 'i', { 'aria-hidden': 'true' }));
+  layFire();
+  const root = h('main.match', null, ...furniture,
+    h('header.lintel', null, foeName, houseSign, h('div.right', null, chron.button, optionsBtn, leaveBtn)),
     h('div.bays', null, ...bays.map((b) => b.el)),
     chron.el,
     caption,
     h('footer.sill', null,
-      h('div.stakes', null, myName, h('div.purse', null, seals[me], raiseBtn, seals[foe]), stakeNext),
-      h('div.piles', null, piles[me].deck.el, piles[me].lost.el, piles[me].banished.el),
+      h('div.belongings', null,
+        h('div.piles', null, piles[me].deck.el, piles[me].lost.el, piles[me].banished.el),
+        h('div.stakes', null, myName, h('div.purse', null, seals[me], raiseBtn, seals[foe]), stakeNext)),
       handBox,
       h('div.go', null, h('div.supply', null, candles, h('div.row', null, candleCount, undoBtn)), h('div.time', null, hourCount, endBtn))),
     touchBtn);
@@ -120,6 +180,8 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   const current = (): Game => {
     const g = new Game(cloneState(view));
     if (!busy) plan = plan.filter((i) => g.stage(me, i));
+    // While your turn waits for the other player's, its cards stay where you put them.
+    else if (table.live && !watching) for (const i of plan) g.stage(me, i);
     return g;
   };
   /** The match as it would be without one of your planned cards. */
@@ -144,62 +206,32 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     return x;
   }
 
-  /**
-   * What ongoing effects give each card, as far as the player has been shown. While an hour plays out, a card's
-   * Power only counts these, so every bonus is seen arriving from the card or room it comes from.
-   */
-  type Parts = Map<string, number>;
-  interface Shift { uid: number; n: number; now: number; from: string }
-  const told = new Map<number, Parts>();
-  const partsOf = (g: Game, c: Card): Parts => new Map(g.parts(c).map((p) => [p.from === 'room' ? 'room' : String(p.from.uid), p.n]));
-  /** The same for a side's bonuses in a room, by source. One that multiplies has an x in front. */
-  const bonusOf = (g: Game, r: number, side: Side): Parts => {
-    const out: Parts = new Map();
-    for (const b of g.bonuses(r, side)) {
-      const id = b.from === 'room' ? 'room' : String(b.from.uid), key = b.by ? `x${id}` : id;
-      out.set(key, b.by ? (out.get(key) ?? 1) * b.by : (out.get(key) ?? 0) + (b.n ?? 0));
-    }
-    return out;
-  };
-  const toldRooms = [0, 1, 2].map((): Parts[] => [new Map(), new Map()]);
-  /** And for what your cards on the table take off the Cost of a card in your hand. */
-  const cutOf = (g: Game, c: Card): Parts => { const out: Parts = new Map(); for (const x of g.discounts(c)) out.set(String(x.from.uid), (out.get(String(x.from.uid)) ?? 0) + x.n); return out; };
+  /** What ongoing effects give each card and room, as far as the player has been shown. Only used while an hour plays out. */
+  const ledger = new Ledger();
+  /** And what your cards on the table take off the Cost of a card in your hand. */
   const toldCuts = new Map<number, Parts>();
-  const same = (a: Parts, b: Parts = new Map()) => a.size === b.size && [...a].every(([k, n]) => b.get(k) === n);
-  const seenOf = (g: Game, c: Card): Parts => (c.room < 0 || !c.revealed ? new Map() : busy ? told.get(c.uid) ?? new Map() : partsOf(g, c));
-  /** Ongoing effects that have changed and haven't been shown yet, grouped by where they come from. */
-  function untold(g: Game): Shift[] {
-    const out: Shift[] = [], on = g.table();
-    for (const uid of told.keys()) if (!on.some((c) => c.uid === uid)) told.delete(uid);
-    for (const c of on) {
-      const was = told.get(c.uid), now = partsOf(g, c);
-      for (const from of new Set([...now.keys(), ...(was?.keys() ?? [])])) {
-        const n = (now.get(from) ?? 0) - (was?.get(from) ?? 0);
-        if (n) out.push({ uid: c.uid, n, now: now.get(from) ?? 0, from });
-      }
-    }
-    const rank = (x: Shift) => (x.from === String(x.uid) ? 2e9 : x.from === 'room' ? 1e9 + g.find(x.uid)!.room : Number(x.from));
-    return out.sort((a, b) => rank(a) - rank(b));
-  }
+  const seenOf = (g: Game, c: Card): Parts => (c.room < 0 || !c.revealed ? new Map() : busy ? ledger.parts(c.uid) : partsOf(g, c));
 
   /** What the room stops a card from doing. Once it's face up, its Unveil and anything the room did to it are in the past. */
   const offOf = (g: Game, c: Card): Clash[] => (c.room < 0 || c.def === 'hidden' ? []
     : g.clashes(c, c.room).filter((x) => !c.revealed || ['display', 'hour', 'touch', 'pinned'].includes(x.what)));
 
+  /** How things stand for a card in a room. Says nothing when its ability won't happen there anyway, or only at the very end. */
+  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
   const numbers = (g: Game, c: Card): Numbers => {
     const d = defOf(c), seen = seenOf(g, c), own = g.raw(c);
     // A discount is only on the card once it has been seen arriving.
-    const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost : undefined;
-    const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === String(c.uid) ? 'Its own ability' : CARDS[g.find(Number(from))?.def ?? '']?.name ?? 'A card that has left');
+    const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost ?? g.costOf(c, undefined, false) : undefined;
+    const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === 'house' ? tr('House rule: {rule}', { rule: g.house?.name ?? '' }) : from === String(c.uid) ? tr('Its own ability') : CARDS[g.find(Number(from))?.def ?? '']?.name ?? tr('A card that has left'));
     return {
-      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c),
-      why: () => [['Printed on the card', d.power], ...(own === d.power ? [] : [['Lasting changes', own - d.power] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
+      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c), count: d.display?.claims && c.def !== 'hidden' ? `${g.player(c.owner).senses.length}/${SENSES.length}` : undefined, outlook: () => (busy || over || c.owner !== me || c.def === 'hidden' ? undefined : outlookOf(g, c, c.room)),
+      why: () => [[tr('Printed on the card'), d.power], ...(own === d.power ? [] : [[tr('Lasting changes'), own - d.power] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
     };
   };
 
   /** Give a card the face it should have now. Returns the one it had, if that was different. */
   function dress(x: Held, c: Card, n: Numbers, visible: boolean): HTMLElement | null {
-    const key = visible ? [c.def, c.dream, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.progress, c.done, c.stone, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
+    const key = visible ? [c.def, c.dream, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.wears, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.veiled, c.progress, c.done, c.stone, c.risen, n.count, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
     x.n = n;
     if (x.key === key) return null;
     const next = visible ? face(defOf(c), n, false, c.owner === me) : back(c.owner === me);
@@ -208,17 +240,16 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     return was;
   }
 
-  /** A side's Power in a room, counting only what has been shown. */
-  function shownTotal(g: Game, r: number, side: Side): number {
-    let v = 0, times = 1;
-    for (const c of g.at(r, side)) v += numbers(g, c).power;
-    for (const [key, n] of busy ? toldRooms[r][side] : bonusOf(g, r, side)) if (key.startsWith('x')) times *= n; else v += n;
-    return v > 0 ? v * times : v;
-  }
+  /** What it says about a room that somebody wins whatever the Power there. */
+  const wonBy = (g: Game, r: number, side: Side) => tr(side === me ? 'Yours, whatever the Power: {card}' : 'Theirs, whatever the Power: {card}', { card: CARDS[g.claimant(r, side)?.def ?? '']?.name ?? '' });
+
   /** Put the Power of each side on the rooms. */
   function tally(g: Game): void {
+    const totals = busy ? ledger.count(g) : g.totals();
     g.s.rooms.forEach((_, r) => {
-      const b = bays[r], t = [0, 1].map((side) => shownTotal(g, r, side as Side));
+      const b = bays[r], t = totals[r];
+      // During an hour, a room only changes hands this way once you've seen it happen.
+      if (!busy) b.claim = g.claim(r);
       for (const side of [0, 1] as Side[]) {
         const el = b.scores[side];
         if (b.was[side] !== t[side]) {
@@ -226,8 +257,10 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
           el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(t[side] > b.was[side] ? 'up' : 'down');
           b.was[side] = t[side];
         }
-        el.classList.toggle('ahead', t[side] > t[other(side)]);
-        el.setAttribute('aria-label', `${side === me ? 'Your' : 'Their'} Power here: ${t[side]}`);
+        el.classList.toggle('ahead', b.claim === null ? t[side] > t[other(side)] : side === b.claim);
+        el.classList.toggle('claimed', side === b.claim);
+        el.setAttribute('aria-label', [tr(side === me ? 'Your Power here: {n}' : 'Their Power here: {n}', { n: t[side] }), ...(side === b.claim ? [wonBy(g, r, side)] : [])].join('. '));
+        el.title = side === b.claim ? wonBy(g, r, side) : '';
       }
     });
   }
@@ -235,12 +268,13 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   /**
    * Draw a state. Cards keep their element, so moving between zones animates from where they were, and new
    * cards come from wherever they were kept: the deck, the lost pile, or nowhere at all if they've just been made.
-   * Returns the ongoing effects that are different now, so playback can point them out.
    */
   let lamps = { hour: 0, n: 0 };
   const landing = { lost: [0, 0], banished: [0, 0] };
   let drawn: State | undefined, flippedBy: number | undefined, maker: DOMRect | undefined;
-  function paint(g: Game): Shift[] {
+  /** While the other side's cards are being laid down: how long each one waits for its turn. */
+  let laying = new Map<number, number>();
+  function paint(g: Game): void {
     const s = g.s, turned: [Held, HTMLElement][] = [], prior = drawn;
     drawn = s;
     const before = new Map<number, DOMRect>();
@@ -253,45 +287,49 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
       live.add(c.uid);
       const x = elementFor(c);
       // A new painting on the same card: whatever the old one did for itself went with it, and isn't a loss.
-      if (x.card.def !== c.def) told.get(c.uid)?.delete(String(c.uid));
+      if (x.card.def !== c.def) ledger.repainted(c.uid);
       // Once the hour ends, everything played lies face down until its turn comes.
-      const visible = c.def !== 'hidden' && !(busy && c.room >= 0 && !c.revealed), inPlay = c.room >= 0, d = defOf(c), n = numbers(g, c), was = dress(x, c, n, visible);
+      // One that stays that way is turned back to you, and only to you.
+      const visible = c.def !== 'hidden' && !(busy && c.room >= 0 && !c.revealed && !c.veiled), inPlay = c.room >= 0, d = defOf(c), n = numbers(g, c), was = dress(x, c, n, visible);
       if (was && (x.shown !== visible || (visible && x.card.def !== c.def)) && c.uid !== flippedBy) turned.push([x, was]);
       x.card = c; x.shown = visible;
       const canMove = !still && c.owner === me && inPlay && g.canMoveAtAll(c);
       const canTouch = !still && c.owner === me && !g.whyNotTouch(c);
       const affordable = !inPlay && [0, 1, 2].some((r) => !g.whyNotPlay(me, c, r));
-      const cls = { hung: inPlay, waiting: inPlay && !c.revealed, staged: staged.has(c.uid), touching: touching.has(c.uid), movable: canMove, touchable: canTouch,
+      const cls = { hung: inPlay, waiting: inPlay && !c.revealed && !c.veiled, veiled: c.veiled, risen: inPlay && c.risen && visible, staged: staged.has(c.uid), touching: touching.has(c.uid), movable: canMove, touchable: canTouch,
         selected: c.uid === selected, snuffed: c.snuffed, dear: !inPlay && !still && !affordable && c.owner === me, playable: !still && affordable && c.owner === me };
       if (x.el.classList.contains('dragging')) Object.assign(cls, { dragging: true });
       x.el.className = ['card', ...Object.entries(cls).filter(([, on]) => on).map(([k]) => k)].join(' ');
-      x.el.setAttribute('aria-label', visible ? describe(d, n) + (canTouch ? ' Can be touched.' : '') : 'Face-down card');
+      x.el.setAttribute('aria-label', visible ? describe(d, n) + (canTouch ? ` ${tr('Can be touched.')}` : '') : c.veiled ? tr('Face-down card, until the end of the last hour') : tr('Face-down card'));
       if (box.children[at] !== x.el) box.insertBefore(x.el, box.children[at] ?? null);
     };
 
     s.rooms.forEach((room, r) => {
       const b = bays[r], def = room.open ? ROOMS[room.def] ?? DARK_ROOM : DARK_ROOM;
       b.el.classList.toggle('dark', !room.open);
-      b.name.textContent = room.open ? def.name : 'Dark room';
-      b.text.textContent = room.open ? def.text.replaceAll('**', '') : `Opens in hour ${r + 1}`;
+      b.name.textContent = room.open ? def.name : tr('Dark room');
+      // Only written when it changes, so an ability word the pointer is on isn't pulled out from under it.
+      const says = room.open ? def.text : tr('Opens in hour {n}', { n: r + 1 });
+      if (b.says !== says) { b.says = says; b.text.replaceChildren(mentions(says)); b.fit(); }
       b.scene.style.backgroundImage = room.open ? `url("${artUrl('room.' + def.id)}")` : '';
       for (const side of [0, 1] as Side[]) {
         room.cards[side].forEach((c, i) => place(c, b.rows[side], i));
         room.sketches[side].forEach((c, i) => place(c, b.pins[side], i));
-        b.rows[side].style.setProperty('--spaces', String(g.spaces(r) ?? ROOM_SPACES));
+        b.rows[side].style.setProperty('--spaces', String(g.spaces(r) ?? ROOM_SPACES)); b.rows[side].style.setProperty('--n', String(room.cards[side].length));
       }
       b.el.classList.toggle('locked', room.lock[me] === s.hour);
     });
     tally(g);
-    // Your hand is held in a shallow fan.
-    const n = s.players[me].hand.length;
-    handBox.style.setProperty('--n', String(n));
-    s.players[me].hand.forEach((c, i) => {
-      place(c, handBox, i);
-      const off = i - (n - 1) / 2, el = held.get(c.uid)!.el;
-      el.style.setProperty('--fan', `${(off * 1.7).toFixed(2)}deg`); el.style.setProperty('--dip', `${(off * off * 1.6).toFixed(1)}px`);
-    });
-    s.players[foe].hand.forEach((c, i) => place(c, foeHand, i));
+    // Both hands are held in a fan, yours a shallow one. A bigger hand is spread flatter.
+    for (const [side, box, spread, sag] of [[me, handBox, 12, 0.055], [foe, foeHand, 24, 0.07]] as const) {
+      const { hand } = s.players[side], n = hand.length;
+      box.style.setProperty('--n', String(n));
+      hand.forEach((c, i) => {
+        place(c, box, i);
+        const off = n > 1 ? (i - (n - 1) / 2) / Math.max(3, n - 1) : 0, el = held.get(c.uid)!.el;
+        el.style.setProperty('--fan', `${(off * spread).toFixed(2)}deg`); el.style.setProperty('--dip', `calc(var(--cw) * ${(off * off * 4 * sag).toFixed(4)})`);
+      });
+    }
     for (const side of [0, 1] as Side[]) {
       const p = s.players[side], top = lastLost(s, side);
       piles[side].deck.set(p.deck.length, back(side === me));
@@ -304,9 +342,10 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
       pileUp('lost', p.discard.length + p.destroyed.length, old ? old.discard.length + old.destroyed.length : 0, top);
       pileUp('banished', gone, old?.banished.length ?? 0, p.banished.at(-1));
       piles[side].banished.el.hidden = !gone && !(side === me && sketches);
-      const used = `${side === me ? 'You’ve' : 'They’ve'} had ${gone} ${gone === 1 ? 'card' : 'cards'} banished`;
+      const used = side === me ? trn(gone, 'You’ve had {n} card banished', 'You’ve had {n} cards banished') : trn(gone, 'They’ve had {n} card banished', 'They’ve had {n} cards banished');
       piles[side].banished.el.title = used; piles[side].banished.el.setAttribute('aria-label', used);
-      const [a, b] = [`${side === me ? 'Your' : 'Their'} deck: ${p.deck.length} cards left`, `${side === me ? 'You’ve' : 'They’ve'} had ${p.discard.length} cards discarded and ${p.destroyed.length} destroyed`];
+      const [a, b] = [side === me ? trn(p.deck.length, 'Your deck: {n} card left', 'Your deck: {n} cards left') : trn(p.deck.length, 'Their deck: {n} card left', 'Their deck: {n} cards left'),
+        tr(side === me ? 'Your lost cards: {discarded} discarded, {destroyed} destroyed' : 'Their lost cards: {discarded} discarded, {destroyed} destroyed', { discarded: p.discard.length, destroyed: p.destroyed.length })];
       piles[side].deck.el.title = a; piles[side].deck.el.setAttribute('aria-label', a); piles[side].lost.el.title = b; piles[side].lost.el.setAttribute('aria-label', b);
     }
 
@@ -316,7 +355,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
       for (const uid of live) {
         const x = held.get(uid)!, from = before.get(uid), side = x.card.owner;
         if (x.el.classList.contains('dragging')) continue;
-        if (from?.width) { travel(x.el, x.leaf, from, busy ? pace(560) : 300, 0, !turned.some(([t]) => t === x)); continue; }
+        if (from?.width) { travel(x.el, x.leaf, from, busy ? pace(560) : 300, laying.get(uid) ?? 0, !turned.some(([t]) => t === x)); continue; }
         const p = prior?.players[side], here = (cs?: Card[]) => !!cs?.some((c) => c.uid === uid);
         const fromDeck = !prior || here(p!.deck), lost = here(p?.discard) || here(p?.destroyed) || here(p?.banished);
         if (fromDeck || lost) {
@@ -335,7 +374,12 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
 
     const p = s.players[me];
     root.dataset.hour = String(s.hour);
-    if (!still) setClock(s.hour);
+    if (g.house && houseSign.hidden) {
+      const rule = tr('**House rule:** {text}', { text: g.house.text });
+      houseSign.hidden = false; houseSign.title = g.house.text; houseSign.onclick = () => say(rule);
+      houseSign.append(h('img', { src: artUrl(g.house.art), alt: '' }), h('span', null, h('b', null, g.house.name), h('small', null, g.house.text)));
+    }
+    if (!still) setClock(s.hour, spent);
     foeName.classList.toggle('goes-first', s.first === foe); myName.classList.toggle('goes-first', s.first === me);
 
     // Candles: one drawn for each you had this hour. Spent ones go out.
@@ -345,70 +389,99 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     while (candles.children.length > all) candles.lastChild!.remove();
     while (candles.children.length < all) candles.append(h('i.candle', null, h('i.flame'), h('i.smoke')));
     [...candles.children].forEach((x, i) => { x.classList.toggle('out', i >= p.candles); x.classList.toggle('need', i < p.candles && i >= p.candles - need); });
-    candles.setAttribute('aria-label', `${p.candles} of ${all} candles left`);
-    candles.title = `${p.candles} of ${all} candles left`;
-    candles.classList.toggle('many', all > 7);
+    candles.title = tr('{left} of {lives} candles left', { left: p.candles, lives: all }); candles.setAttribute('aria-label', candles.title);
+    candles.classList.toggle('many', all > 7); candles.style.setProperty('--all', String(all)); root.style.setProperty('--lit', (p.candles / Math.max(1, all)).toFixed(2));
     candleCount.replaceChildren(h('b', null, String(p.candles)), `/${all}`);
-    hourCount.replaceChildren('Hour ', h('b', null, String(s.hour)), `/${HOURS}`);
+    hourCount.replaceChildren(tr('Hour'), ' ', h('b', null, String(s.hour)), `/${HOURS}`);
 
     // Stake
     if (coins.children.length !== s.stake) coins.replaceChildren(...Array.from({ length: Math.min(16, s.stake) }, (_, i) => { const x = icon('coin'); x.style.setProperty('--i', String(i)); x.style.left = `${(i % 2) * 22}px`; x.style.bottom = `${Math.floor(i / 2) * 7 - 10}px`; return x; }));
     stakeNow.textContent = String(s.stake);
     const next = s.stake * 2 ** s.pending * (s.hour >= HOURS ? 2 : 1);
-    stakeNext.textContent = s.result || next === s.stake ? '' : `${next} ${s.hour >= HOURS ? 'at dawn' : 'next hour'}`;
+    stakeNext.textContent = s.result || next === s.stake ? '' : `${next} ${s.hour >= HOURS ? tr('at dawn') : tr('next hour')}`;
     seals.forEach((x, side) => x.classList.toggle('on', s.players[side].raised));
     raiseBtn.disabled = busy || over || p.raised;
     raiseBtn.classList.toggle('raised', p.raised);
-    const tell = p.raised ? `Stake: ${florins(s.stake)}. You’ve already raised.` : `Raise: double the stake of ${florins(s.stake)} from next hour`;
+    const tell = p.raised ? tr('Stake: {stake}. You’ve already raised.', { stake: florins(s.stake) }) : tr('Raise: double the stake of {stake} from next hour', { stake: florins(s.stake) });
     raiseBtn.title = tell; raiseBtn.setAttribute('aria-label', tell);
 
     const idle = !busy && !over && !p.hand.some((x) => [0, 1, 2].some((r) => !g.whyNotPlay(me, x, r)));
-    endBtn.disabled = busy || over;
-    endBtn.classList.toggle('done', idle); endBtn.classList.toggle('running', busy && !over);
-    endLabel.textContent = over ? 'Dawn' : busy ? 'Revealing' : s.hour === HOURS ? 'Finish' : 'End hour';
+    const free = undoable();
+    endBtn.disabled = over || (busy && !free);
+    endBtn.classList.toggle('done', idle); endBtn.classList.toggle('running', busy && !over && !free);
+    endLabel.textContent = over ? tr('Dawn') : free ? tr('Undo end turn') : busy && !watching && table.live ? tr('Waiting') : busy ? tr('Revealing') : s.hour === HOURS ? tr('Finish') : tr('End hour');
     undoBtn.disabled = still || !plan.length;
-    leaveBtn.disabled = busy && !over;
+    leaveBtn.disabled = busy && !over && !(table.live && !watching);
 
     bays.forEach((b, r) => {
       const ok = !!c && !still && (c.room < 0 ? !g.whyNotPlay(me, c, r) : !g.whyNotMove(c, r));
       b.el.classList.toggle('target', ok);
       b.drop.hidden = !ok;
-      b.drop.textContent = c && c.room >= 0 ? 'Move here' : c && g.isSketch(c) ? 'Use here' : 'Play here';
+      b.drop.textContent = c && c.room >= 0 ? tr('Move here') : c && g.isSketch(c) ? tr('Use here') : tr('Play here');
     });
     warn(g, still ? undefined : c);
     const t = c && !still && c.owner === me && !g.whyNotTouch(c) ? held.get(c.uid)!.el.getBoundingClientRect() : null;
     touchBtn.hidden = !t;
     if (t) { touchBtn.style.left = `${t.left + t.width / 2}px`; touchBtn.style.top = `${t.top - 20}px`; }
-    return busy ? untold(g) : [];
   }
-  const draw = () => paint(current());
+  const draw = () => { paint(current()); attend(); };
+  /** Let whoever is at your side see how things stand. */
+  function attend(): void {
+    if (!coach || over) return;
+    const g = current(), on = (...els: (Element | null | undefined)[]) => els.flatMap((el) => (el?.isConnected ? [el.getBoundingClientRect()] : []));
+    coach.look({
+      root, hour: view.hour, busy, raised: view.players[me].raised, plan: busy ? [] : plan.flatMap((i) => (i.type === 'play' ? [{ card: g.find(i.uid)!.def, room: i.room }] : [])),
+      find: (what) => {
+        const [thing, id] = what.split(' '), b = bays[Number(id)];
+        switch (thing) {
+          case 'rooms': return on(...bays.map((x) => x.el));
+          case 'room': return on(b.el);
+          case 'rule': return on(b.scene);
+          case 'score': return on(...b.scores);
+          case 'hand': { const all = on(...handBox.children); if (!all.length) return []; const x = Math.min(...all.map((r) => r.left)), y = Math.min(...all.map((r) => r.top)); return [new DOMRect(x, y, Math.max(...all.map((r) => r.right)) - x, Math.max(...all.map((r) => r.bottom)) - y)]; }
+          case 'candles': return on(candles);
+          case 'watch': return on(endBtn);
+          case 'stake': return on(raiseBtn);
+          case 'door': return on(leaveBtn);
+          case 'lantern': return on(root.querySelector('.goes-first .first'));
+          default: return on([...held.values()].find((x) => x.card.owner === me && x.card.def === id)?.el);
+        }
+      },
+    });
+  }
 
   /**
    * While you hold a card, every room says what would go wrong with it there: which ability it would stop, and which
    * card or rule is behind that. A room that won't take the card at all says why. `at` is the room you're pointing at.
    */
   function warn(g: Game, c: Card | undefined, at: number | null = null): void {
-    for (const el of root.querySelectorAll('.culprit')) el.classList.remove('culprit');
+    for (const el of root.querySelectorAll('.culprit, .opposite')) el.classList.remove('culprit', 'opposite');
     const moving = !!c && c.room >= 0;
     const why = [0, 1, 2].map((r) => (!c || (moving && r === c.room) ? null : moving ? g.whyNotMove(c, r) : g.whyNotPlay(me, c, r)));
     // When every room says the same thing, like the card costing too much, it's only said where you point.
     const same = why.every((w) => w && w === why[0]);
+    // The same goes for how things stand for the card, which is often about the whole table.
+    const views = why.map((no, r) => (!c || no || moving ? undefined : outlookOf(g, c, r))), alike = views.filter(Boolean).length > 1 && views.every((v) => !v || v.text === views.find(Boolean)!.text);
     bays.forEach((b, r) => {
       const no = why[r], bad = !c || no || (moving && r === c.room) ? [] : g.clashes(c, r).filter((x) => !moving || ['display', 'hour', 'touch', 'pinned'].includes(x.what));
       for (const x of bad) if (x.by !== undefined) held.get(x.by)?.el.classList.add('culprit');
       b.el.classList.toggle('clash', bad.some((x) => x.by === undefined));
-      const say = no ? (same && at !== r ? '' : no) : bad.map((x) => x.text).join();
+      const view = alike && at !== r ? undefined : views[r];
+      if (view?.at !== undefined) held.get(view.at)?.el.classList.add('opposite');
+      const say = no ? (same && at !== r ? '' : no) : [...bad, ...(view ? [view] : [])].map((x) => x.text).join();
       if (b.said === say) return;
       b.said = say; b.el.classList.remove('refused');
-      b.notes.replaceChildren(...(!say ? [] : no ? [h('p.no', null, no.startsWith('Costs') ? null : icon('shut'), no)] : bad.map((x) => h('p', null, struck(x), x.text))));
+      b.notes.replaceChildren(...(!say ? [] : no ? [h('p.no', null, tooDear(no) ? null : icon('shut'), no)] : [...bad.map((x) => h('p', null, struck(x), x.text)), ...(view ? [h(`p.view${view.good ? '.good' : ''}` as 'p', null, view.text)] : [])]));
     });
   }
+  /** Whether it's the Cost that stops a card. Those refusals light up the candles too. */
+  const tooDear = (why: string) => why.startsWith(tr('Costs {n} candles. You have {candles}.').split('{')[0]);
   const struck = (x: Clash) => h('span.struck-icon', null, icon(CLASH_ICON[x.what]));
 
   /** A room turns your card away, and says why right there. */
   let refusing = 0;
   function refuse(r: number, why: string): void {
-    const b = bays[r], dear = why.startsWith('Costs');
+    const b = bays[r], dear = tooDear(why);
     sound.blocked();
     b.said = why;
     b.notes.replaceChildren(h('p.no', null, dear ? null : icon('shut'), why));
@@ -437,6 +510,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     if (uid === null || busy || over) return;
     const g = current(), c = g.find(uid);
     if (!c) return;
+    if (coach && !coach.may('play', c.def, room)) { selected = null; draw(); return; }
     const intent: Intent = { type: c.room < 0 ? 'play' : 'move', uid, room };
     const why = intent.type === 'play' ? g.whyNotPlay(me, c, room) : g.whyNotMove(c, room);
     selected = null;
@@ -504,14 +578,16 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   const onKey = (e: KeyboardEvent) => {
     if (!root.isConnected) { removeEventListener('keydown', onKey); return; }
     if (document.querySelector('dialog[open]')) return;
-    if (busy && (e.key === ' ' || e.key === 'Enter')) { skip(); e.preventDefault(); }
+    if (watching && (e.key === ' ' || e.key === 'Enter')) { skip(); e.preventDefault(); }
     if (e.key === 'Escape' && selected !== null) { selected = null; draw(); }
     if (selected !== null && ['1', '2', '3'].includes(e.key)) tryAct(Number(e.key) - 1);
   };
   addEventListener('keydown', onKey);
 
   // ---- playback ---------------------------------------------------------------------------------
-  const pace = (ms: number) => (hurry ? ms * 0.12 : ms * SPEED[store.pace]);
+  /** While this is on, the clock on the wall counts: neither the match speed nor a click makes anything faster. */
+  let steady = false;
+  const pace = (ms: number) => (steady ? ms : hurry ? ms * 0.12 : ms * SPEED[store.pace]);
   let wake: (() => void) | null = null;
   /** Let time pass. The match holds still while a window is open, so you can read a card halfway through an hour. */
   const wait = (ms: number) => new Promise<void>((resolve) => {
@@ -520,10 +596,17 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     wake = done;
   }).then(async () => { while (document.querySelector('dialog.sheet') && root.isConnected) await sleep(120); });
   /** Hurry through to the next beat. */
-  const skip = () => { hurry = true; wake?.(); };
-  root.addEventListener('click', (e) => { if (busy && !over && !(e.target as HTMLElement).closest('.lintel button')) skip(); });
+  const skip = () => { if (steady) return; hurry = true; wake?.(); };
+  root.addEventListener('click', (e) => { if (watching && !over && !(e.target as HTMLElement).closest('.lintel button')) skip(); });
 
-  const say = (text: string) => { caption.replaceChildren(rules(text)); };
+  /** What the line under the table says, and what it says instead while a connection is lost. */
+  let line = '', lost = '';
+  const say = (text: string) => { line = text; tell(); };
+  const tell = () => {
+    const news = lost && !watching && !over ? lost : '';
+    caption.classList.toggle('lost', !!news);
+    caption.replaceChildren(rules(news || line));
+  };
   /** Was this card anywhere in the match before now? Read it before drawing the next state. */
   const lastSeen = (uid: number) => (drawn ? new Game(drawn).find(uid) : undefined);
   const nameOf = (s: State, uid?: number) => {
@@ -531,8 +614,10 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     if (!c) return '';
     // A card going back to their hand is hidden from now on, but you saw which one it was.
     const def = c.def === 'hidden' ? lastSeen(c.uid)?.def ?? c.def : c.def;
-    return `${c.owner === me ? 'Your' : 'Their'} ${def === 'hidden' ? 'card' : CARDS[def].name.replace(/^The /, '')}`;
+    if (def === 'hidden') return c.owner === me ? tr('Your card') : tr('Their card');
+    return tr(c.owner === me ? 'Your {card}' : 'Their {card}', { card: lang === 'en' ? CARDS[def].name.replace(/^The /, '') : CARDS[def].name });
   };
+  const titleOf = (c?: Card) => CARDS[c?.def ?? 'hidden'].name;
   /** Where a card is on screen. One that's finishing its ability after it was destroyed or discarded is on the lost pile. */
   const rectOf = (uid?: number): DOMRect | undefined => {
     const r = uid === undefined ? undefined : held.get(uid)?.el.getBoundingClientRect();
@@ -547,7 +632,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   /** Light up a card, optionally with words floating off it. */
   function flash(uid: number | undefined, cls: string, text?: string): void {
     const el = uid === undefined ? null : held.get(uid)?.el;
-    if (!el?.isConnected) { const r = rectOf(uid); if (r && text) floatAt(r, cls, text); return; }
+    if (!el?.isConnected) { const r = rectOf(uid) ?? (uid === undefined ? undefined : prior(uid)); if (r && text) floatAt(r, cls, text); return; }
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
     setTimeout(() => el.classList.remove(cls), 750);
     if (text) floatAt(el.getBoundingClientRect(), cls, text);
@@ -588,6 +673,17 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
       .onfinish = () => svg.remove();
   }
 
+  /** Light from the things that lend something to the things they lend it to, all at once. Says whether any had a way to go. */
+  function lend(list: { from: DOMRect | undefined; to: DOMRect | undefined; good: boolean }[]): boolean {
+    if (hurry) return false;
+    for (const x of list) shine(root, x.from, x.to, x.good, Math.max(420, pace(860)), list.filter((o) => o.from?.left === x.from?.left && o.from?.top === x.from?.top).length);
+    return list.some((x) => x.from && x.to);
+  }
+  /** How long a sum stays in sight before it's in the number. It can always be read, even in a hurry. */
+  const LAND = 760, sumTime = () => Math.max(520, pace(LAND));
+  /** Where on a card a number stands. */
+  const cornerOf = (x: Held | undefined, what: 'power' | 'cost') => x?.front?.querySelector(`.${what}`)?.getBoundingClientRect();
+
   /**
    * The card lifts off its spot on the wall, turns over on the way to you, is held up long enough to read,
    * and goes back to exactly where it hangs. `landed` runs at the moment it touches down.
@@ -598,11 +694,12 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     cue();
     if (!c || !x || !store.zoom) { landed(); if (kind !== 'reveal') flash(e.uid, 'glow'); await wait(620); return; }
     const d = defOf(c), mine = c.owner === me, flip = kind === 'reveal';
-    const head = flip ? (d.sketch ? h('p.spot-head', null, icon('sketch'), 'Sketch') : null) : h('p.spot-head', null, icon(kind), kind === 'touch' ? 'Touched' : 'Commission finished');
+    const head = flip ? (d.sketch ? h('p.spot-head', null, icon('sketch'), tr('Sketch#one')) : null) : h('p.spot-head', null, icon(kind), kind === 'touch' ? tr('Touched') : tr('Commission finished'));
     const leaf = h('span.leaf', null, face(d, numbers(g, c), false, mine)), big = h('div.card.big', null, leaf);
     const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, head, h('h2', null, d.name), h('p.rules', null, textOf(d)), ...(flip && c.room >= 0 ? g.clashes(c, c.room) : []).map((x) => h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`))));
     box.classList.add(mine ? 'mine' : 'theirs');
     root.append(box);
+    shrink(box.lastElementChild as HTMLElement, innerHeight - 24);
     /** The transform that puts the big card exactly over its place on the wall. */
     const home = () => {
       const a = x.el.getBoundingClientRect(), b = { left: big.offsetLeft, top: big.offsetTop, w: big.offsetWidth, h: big.offsetHeight };
@@ -624,11 +721,33 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     land(x.leaf);
   }
 
+  /** Two cards go at each other, each with the Power it fights with over it, and the loser is thrown back. */
+  async function crossSwords(e: GameEvent): Promise<void> {
+    const [a, b] = [held.get(e.uid!), held.get(e.foe!)], [ra, rb] = [rectOf(e.uid), rectOf(e.foe)];
+    sound.duel();
+    if (!a || !b || !ra || !rb) { await wait(500); return; }
+    const dx = rb.left + rb.width / 2 - ra.left - ra.width / 2, dy = rb.top + rb.height / 2 - ra.top - ra.height / 2, far = Math.hypot(dx, dy) || 1, reach = Math.min(0.34, (ra.height * 0.55) / far);
+    const tag = (r: DOMRect, n: number, won: boolean) => { const t = h('b.odds', { style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px` }, minus(n)); if (e.n) t.classList.add(won ? 'won' : 'beaten'); return t; };
+    const cross = h('span.crossed', { style: `left:${ra.left + ra.width / 2 + dx / 2}px;top:${ra.top + ra.height / 2 + dy / 2}px` }, icon('duel'));
+    const bits = [cross, tag(ra, e.odds![0], e.n! > 0), tag(rb, e.odds![1], e.n! < 0)];
+    root.append(...bits);
+    if (!calm.matches && !hurry) for (const [x, k, lost] of [[a, 1, e.n! < 0], [b, -1, e.n! > 0]] as const) {
+      const to = (f: number) => `translate(${dx * f * k}px,${dy * f * k}px)`;
+      x.el.style.zIndex = '8';
+      x.leaf.animate([{ transform: 'none' }, { transform: `${to(-0.07)} rotate(${-4 * k}deg)`, offset: 0.24 }, { transform: `${to(reach)} rotate(${5 * k}deg)`, offset: 0.42, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: `${to(lost ? -0.12 : 0.02)} rotate(${lost ? -7 * k : 0}deg)`, offset: 0.62 }, { transform: 'none' }],
+        { duration: pace(900), easing: 'ease-in' }).onfinish = () => { x.el.style.zIndex = ''; };
+    }
+    await wait(430);
+    if (e.n) { const win = e.n > 0 ? e.uid : e.foe, lost = e.n > 0 ? e.foe : e.uid; flash(win, 'glow'); flash(lost, 'shake'); ribbon(win!, 'duel', tr('Wins')); } else ribbon(e.uid!, 'duel', tr('Draw'), 'grey');
+    await wait(560);
+    for (const x of bits) x.remove();
+  }
+
   /** A tarot card leaves its reader, is held up to be read, then goes to the card it comes true for. */
   async function fortune(e: GameEvent): Promise<void> {
     const omen = ARCANA[e.def!], from = rectOf(e.src), to = rectOf(e.uid), mine = new Game(e.snap).find(e.src!)?.owner === me;
     const big = h('div.tarot', null, h('img', { src: artUrl('tarot.' + e.def), alt: '' }));
-    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, h('p.spot-head', null, icon('tarot'), 'The tarot comes true'), h('h2', null, omen.name), h('p.rules', null, rules(`After you play your next card, ${omen.text}`))));
+    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, h('p.spot-head', null, icon('tarot'), tr('The tarot comes true')), h('h2', null, omen.name), h('p.rules', null, rules(tr('After you play your next card, {text}', { text: omen.text })))));
     box.classList.add(mine ? 'mine' : 'theirs');
     root.append(box);
     const over = (a?: DOMRect) => (a ? `translate(${a.left + a.width / 2 - big.offsetLeft - big.offsetWidth / 2}px,${a.top + a.height / 2 - big.offsetTop - big.offsetHeight / 2}px) scale(${a.width / big.offsetWidth * 0.5})` : 'scale(.4)');
@@ -647,7 +766,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   async function curtainFalls(r: number): Promise<void> {
     if (calm.matches) return;
     const b = bays[r];
-    sound.creak();
+    sound.curtain();
     b.el.classList.add('unveiling');
     [...b.scene.querySelector('.drapes')!.children].forEach((half, i) => half.animate([
       { transform: `translateX(${i ? 105 : -105}%) scaleX(.12) skewX(0deg)` }, { transform: `translateX(0%) scaleX(.5) skewX(${i ? -5 : 5}deg)`, offset: 0.5 }, { transform: 'translateX(0%) scaleX(1) skewX(0deg)' },
@@ -688,139 +807,214 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
   function roomActs(r: number, s: State): void {
     const b = bays[r], box = b.scene.getBoundingClientRect(), tag = h('span.ribbon', { style: `left:${box.left + box.width / 2}px;top:${box.top}px` }, icon('display'), ROOMS[s.rooms[r].def]?.name ?? '');
     b.el.classList.add('acting'); root.append(tag);
+    sound.voice(s.rooms[r].def);
     setTimeout(() => { b.el.classList.remove('acting'); tag.remove(); }, pace(1000));
+  }
+
+  /** The lantern has just changed hands. */
+  function flashLantern(side: Side): void { if (!calm.matches) (side === me ? myName : foeName).querySelector('.first')?.animate([{ scale: '1.9', filter: 'brightness(1.8)' }, { scale: '1', filter: 'none' }], { duration: pace(620), easing: 'ease-out' }); }
+  /** The house rule is at work: its sign lights up. */
+  function houseActs(): DOMRect {
+    houseSign.classList.remove('acting'); void houseSign.offsetWidth; houseSign.classList.add('acting');
+    return houseSign.getBoundingClientRect();
+  }
+
+  /** A room is won whatever the Power there, or goes by Power again. */
+  async function claimed(g: Game, r: number): Promise<void> {
+    const b = bays[r], side = g.claim(r), by = side === null ? undefined : g.claimant(r, side), room = ROOMS[g.s.rooms[r].def]?.name ?? '';
+    if (side === null || !by) {
+      const was = b.claim!;
+      b.claim = null; tally(g); sound.loss();
+      floatAt(b.scores[was].getBoundingClientRect(), 'loss', tr('By Power again'));
+      say(tr('{room} goes by Power again.', { room })); chron.claim(g.s, r);
+      await wait(900); return;
+    }
+    ribbon(by.uid, 'display', tr('On Display')); flash(by.uid, 'glow');
+    await wait(420);
+    stroke(rectOf(by.uid), b.scores[side].getBoundingClientRect(), 'gain');
+    await wait(360);
+    b.claim = side; tally(g); sound.claim();
+    say(`${tr(side === me ? '{room} is yours, whatever the Power' : '{room} is theirs, whatever the Power', { room })}.`); chron.claim(g.s, r, by);
+    // The unicorn first, and then what it means, or the words would hang in front of it.
+    await wait(1000);
+    banner(null, tr(side === me ? 'This room is yours' : 'This room is theirs'), side === me ? 'mine' : 'theirs');
+    await wait(1200);
+  }
+
+  /**
+   * A step of the hour is over, so show what ongoing effects make of it: first who lends, then the light and what it's worth, then every number at once. Each card and
+   * room total changes a single time, by all of it together. Then what your cards take off each other's Cost.
+   */
+  async function settleUp(s: State): Promise<void> {
+    const g = new Game(s), cards = ledger.settleCards(g), rooms = ledger.settleRooms(g), look = (n: number) => (n > 0 ? 'lent' : 'dimmed');
+    const spot = (from: string, room: number) => (from === 'room' ? bays[room].scene.getBoundingClientRect() : from === 'house' ? houseSign.getBoundingClientRect() : rectOf(Number(from)));
+    /** Name the cards that lend something for the first time. */
+    const announce = (ids: Iterable<string>) => { for (const id of ids) { ribbon(Number(id), 'display', tr('On Display')); flash(Number(id), 'glow'); } };
+    if (cards.length || rooms.length) {
+      // Cards on the move get there before anything points at them.
+      if (cards.some((x) => held.get(x.uid)?.el.getAnimations().length)) await wait(480);
+      const roomOf = (x: { uid: number }) => g.find(x.uid)!.room, lit = new Set(cards.filter((x) => x.fresh.includes('room')).map(roomOf)), by = new Set([...cards, ...rooms].flatMap((x) => x.fresh).filter((id) => id !== 'room' && id !== 'house')), ruled = cards.some((x) => x.fresh.includes('house'));
+      for (const r of lit) roomActs(r, s);
+      if (ruled) houseActs();
+      announce(by);
+      if (lit.size || by.size || ruled) await wait(300);
+      const others = (x: CardShift) => x.givers.filter((id) => id !== String(x.uid)), outside = (x: RoomShift) => x.givers.filter((id) => id !== 'room'), scoreOf = (x: RoomShift) => bays[x.room].scores[x.side];
+      for (const id of new Set([...cards.flatMap(others), ...rooms.flatMap(outside)])) if (id !== 'room' && id !== 'house' && !by.has(id)) flash(Number(id), 'lends');
+      const lent = lend([...cards.flatMap((x) => others(x).map((id) => ({ from: spot(id, roomOf(x)), to: rectOf(x.uid), good: x.n > 0 }))),
+        ...rooms.flatMap((x) => outside(x).map((id) => ({ from: spot(id, x.room), to: scoreOf(x).getBoundingClientRect(), good: x.n > 0 })))]);
+      if (lent) await wait(220);
+      // It lands: every sum shows in its own light, and they all go into their numbers together.
+      for (const x of cards) {
+        const card = held.get(x.uid), at = rectOf(x.uid), id = others(x)[0];
+        gleam(card?.leaf, id ? spot(id, roomOf(x)) : undefined, x.n > 0, sumTime());
+        if (at) sink(root, at, cornerOf(card, 'power'), x.n > 0, signed(x.n), sumTime());
+      }
+      for (const x of rooms) {
+        const id = outside(x)[0], to = scoreOf(x).getBoundingClientRect(), text = x.times === undefined ? signed(x.n) : x.times === 1 ? tr('No longer doubled') : `×${x.times}`;
+        gleam(scoreOf(x), id ? spot(id, x.room) : undefined, x.n > 0, sumTime());
+        // It comes from the picture: beside the score, or above it where the scores stand under the picture.
+        const [across, up] = innerWidth > 820 ? [1.5, 0] : [0, 1.9];
+        sink(root, { left: to.left - to.width * across, top: to.top - to.height * up, width: to.width, height: to.height }, to, x.n > 0, text, sumTime());
+      }
+      await wait(LAND * 0.92);
+      for (const x of cards) {
+        const c = g.find(x.uid)!, n = numbers(g, c), card = held.get(x.uid);
+        if (card) { dress(card, c, n, true); card.el.setAttribute('aria-label', describe(defOf(c), n)); }
+        flash(x.uid, look(x.n));
+        chron.shift(s, x.uid, x.n, n.power, x.from);
+      }
+      tally(g);
+      const all = [...cards, ...rooms];
+      if (all.some((x) => x.n > 0)) sound.gain();
+      if (all.some((x) => x.n < 0)) sound.loss();
+      await wait(cards.length > 4 ? 620 : 420);
+    }
+    for (const [r, b] of bays.entries()) if (g.claim(r) !== b.claim) await claimed(g, r);
+    const mine = g.player(me).hand, late = mine.filter((c) => !same(cutOf(g, c), toldCuts.get(c.uid)));
+    for (const uid of toldCuts.keys()) if (!mine.some((c) => c.uid === uid)) toldCuts.delete(uid);
+    // A card that costs 1 already gets no cheaper, so for that one there's nothing to show.
+    const moved = late.map((c) => {
+      const cut = cutOf(g, c), told = toldCuts.get(c.uid), givers = [...cut.keys()].filter((k) => !told?.has(k)), x = held.get(c.uid);
+      // The new Cost only comes out once the discount counts as shown.
+      toldCuts.set(c.uid, cut);
+      const n = numbers(g, c);
+      return { c, x, n, givers, change: n.cost - (x?.n?.cost ?? n.cost) };
+    }).filter((m) => m.change);
+    if (!moved.length) return;
+    const from = new Set(moved.flatMap((m) => m.givers));
+    if (from.size) {
+      announce(from); await wait(300);
+      lend(moved.flatMap((m) => m.givers.map((id) => ({ from: rectOf(Number(id)), to: rectOf(m.c.uid), good: m.change < 0 }))));
+      await wait(220);
+    }
+    for (const { c, x, givers, change } of moved) {
+      const at = rectOf(c.uid);
+      if (!at) continue;
+      gleam(x?.leaf, givers.length ? rectOf(Number(givers[0])) : undefined, change < 0, sumTime());
+      sink(root, at, cornerOf(x, 'cost'), change < 0, tr('Cost {change}', { change: signed(change) }), sumTime());
+    }
+    await wait(LAND * 0.92);
+    for (const { c, x, n, change } of moved) {
+      if (x) { dress(x, c, n, true); x.el.setAttribute('aria-label', describe(defOf(c), n)); }
+      flash(c.uid, change < 0 ? 'lent' : 'dimmed');
+    }
+    sound.tick(); await wait(420);
   }
 
   async function play(events: GameEvent[]): Promise<void> {
     root.style.setProperty('--pace', String(SPEED[store.pace]));
-    let part = 0, acting: number | undefined;
+    let part = 0, acting: number | undefined, last = -1;
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
       if (!root.isConnected) return;
       if (BEATS.has(e.t)) hurry = false;
+      if (i > last) { last = Ledger.endOf(events, i); ledger.head(new Game(events[last].snap)); }
       if (e.t === 'hour' || e.t === 'end') part = 0;
       const ahead = events.findIndex((x, k) => k > i && (x.t === 'hour' || x.t === 'end'));
-      if (ahead > 0) { part = Math.max(part, Math.min(0.92, i / ahead)); setClock(e.snap.hour, part); } else if (e.t === 'end') setClock(e.snap.hour, 1);
+      if (ahead > 0) { part = table.live ? 1 : Math.max(part, Math.min(0.92, i / ahead)); setClock(e.snap.hour, part); } else if (e.t === 'end') setClock(e.snap.hour, 1);
       // Whenever a room does something, light the room up first, so it's clear who's responsible.
       if (e.srcRoom !== undefined && e.srcRoom !== acting && e.t !== 'open') { roomActs(e.srcRoom, e.snap); await wait(420); }
       acting = e.srcRoom;
-      /** Draw the new state, then point out every ongoing effect that changed, one at a time and from its source. */
-      const before = view as State | undefined, redraw = () => { view = e.snap; return paint(new Game(cloneState(e.snap))); };
-      if (e.t !== 'buff') chron.event(e, before);
-      /** Then what a side gains in a room, and what your cards take off each other's Cost. */
-      const showRest = async () => {
-        const g = new Game(e.snap);
-        for (const side of [0, 1] as Side[]) for (let r = 0; r < 3; r++) {
-          const now = bonusOf(g, r, side), seen = toldRooms[r][side];
-          for (const key of new Set([...seen.keys(), ...now.keys()])) {
-            const n = now.get(key), was = seen.get(key), id = key.replace('x', ''), times = key !== id;
-            if (n === was) continue;
-            const src = id === 'room' ? undefined : rectOf(Number(id)), to = bays[r].scores[side].getBoundingClientRect(), good = times ? !!n : (n ?? 0) > (was ?? 0);
-            if (src && held.get(Number(id))?.el.getAnimations().length) await wait(420);
-            if (src && n && was === undefined) { ribbon(Number(id), 'display', 'On Display'); flash(Number(id), 'glow'); await wait(300); stroke(src, to, good ? 'gain' : 'loss'); await wait(220); }
-            if (n) seen.set(key, n); else seen.delete(key);
-            tally(new Game(view));
-            floatAt(to, good ? 'gain' : 'loss', times ? (n ? `×${n}` : 'No longer doubled') : signed((n ?? 0) - (was ?? 0)));
-            (good ? sound.gain : sound.loss)();
-            await wait(460);
-          }
-        }
-        const mine = g.player(me).hand, late = mine.filter((c) => !same(cutOf(g, c), toldCuts.get(c.uid)));
-        for (const uid of toldCuts.keys()) if (!mine.some((c) => c.uid === uid)) toldCuts.delete(uid);
-        const from = new Set(late.flatMap((c) => [...cutOf(g, c).keys()].filter((k) => !toldCuts.get(c.uid)?.has(k))));
-        for (const id of from) { ribbon(Number(id), 'display', 'On Display'); flash(Number(id), 'glow'); await wait(300); for (const c of late) if (cutOf(g, c).has(id)) stroke(rectOf(Number(id)), rectOf(c.uid), 'gain'); await wait(260); }
-        if (late.length) {
-          for (const c of late) {
-            const was = [...toldCuts.get(c.uid)?.values() ?? []].reduce((a, n) => a + n, 0), now = [...cutOf(g, c).values()].reduce((a, n) => a + n, 0), x = held.get(c.uid);
-            toldCuts.set(c.uid, cutOf(g, c));
-            const n = numbers(g, c), change = n.cost - (x?.n?.cost ?? n.cost);
-            if (x) { dress(x, c, n, true); x.el.setAttribute('aria-label', describe(defOf(c), n)); }
-            if (now !== was && (change || from.size)) flash(c.uid, now < was ? 'gain' : 'loss', change ? `Cost ${signed(change)}` : undefined);
-          }
-          sound.tick(); await wait(620);
-        }
-      };
-      const show = async (drawnAlready?: Shift[]) => {
-        const due = drawnAlready ?? redraw(), g = new Game(e.snap);
-        // Cards on the move get there before anything points at them.
-        if (due.some((x) => held.get(x.uid)?.el.getAnimations().length)) await wait(480);
-        let giver = '';
-        for (const x of due) {
-          const c = g.find(x.uid)!, good = x.n > 0, own = x.from === String(x.uid), seen = told.get(x.uid) ?? new Map<string, number>();
-          const src = x.from === 'room' ? bays[c.room].scene.getBoundingClientRect() : rectOf(Number(x.from));
-          // An effect that has just reached this card is named at its source. One that ended isn't a hit, so it gets no stroke.
-          const key = x.from === 'room' ? `room${c.room}` : x.from, gives = x.n * x.now > 0;
-          if (gives && !seen.has(x.from) && key !== giver) {
-            giver = key;
-            if (x.from === 'room') roomActs(c.room, e.snap); else { ribbon(Number(x.from), 'display', 'On Display'); if (!own) flash(Number(x.from), 'glow'); }
-            await wait(300);
-          }
-          if (gives && !own) { stroke(src, rectOf(x.uid), good ? 'gain' : 'loss'); await wait(due.length > 4 ? 90 : 190); }
-          if (x.now) seen.set(x.from, x.now); else seen.delete(x.from);
-          told.set(x.uid, seen);
-          const card = held.get(x.uid), now = new Game(view), n = numbers(now, now.find(x.uid)!);
-          if (card) { dress(card, now.find(x.uid)!, n, true); card.el.setAttribute('aria-label', describe(defOf(now.find(x.uid)!), n)); }
-          tally(now);
-          flash(x.uid, good ? 'gain' : 'loss', signed(x.n));
-          (good ? sound.gain : sound.loss)();
-          chron.shift(e.snap, x.uid, x.n, n.power, x.from);
-          await wait(due.length > 4 ? 200 : 380);
-        }
-        if (due.length) await wait(260);
-        await showRest();
-      };
+      const before = view as State | undefined, redraw = () => { view = e.snap; paint(new Game(cloneState(e.snap))); };
+      if (e.t !== 'buff' && e.t !== 'lock') chron.event(e, before);
       const card = e.uid === undefined ? undefined : new Game(e.snap).find(e.uid);
       const visible = !card || card.def !== 'hidden';
       const who = nameOf(e.snap, e.uid), from = sourceOf(e);
       switch (e.t) {
-        case 'hour':
-          await show();
+        case 'hour': {
+          const rule = HOUSE[e.snap.house], extra = (rule?.candles ?? 0) + (e.n === HOURS ? rule?.finale ?? 0 : 0);
+          // The house rule is read out before anything else happens.
+          if (rule && e.n === 1) { redraw(); houseActs(); banner(null, rule.name); say(tr('**House rule:** {text}', { text: rule.text })); await wait(1700); } else redraw();
+          await settleUp(e.snap);
+          if (extra) {
+            const to = candles.getBoundingClientRect();
+            lend([{ from: houseActs(), to, good: true }]); await wait(260);
+            sink(root, to, candleCount.getBoundingClientRect(), true, signed(extra), sumTime()); await wait(LAND * 0.92);
+            sound.gain(); await wait(260);
+          }
           if (e.n === HOURS) music.scene('last');
           setClock(e.n!);
           sound.clock();
-          banner(null, e.n === HOURS ? 'Last hour' : `Hour ${e.n}`);
-          say(`${e.n === HOURS ? 'The last hour before dawn.' : `Hour ${e.n} of ${HOURS}.`}${e.snap.players[me].flatHour === e.n ? ' Every card costs 4.' : e.snap.players[me].taxHour === e.n ? ' Your cards cost 1 more.' : ''}`);
+          if (e.n === 1) sound.owl(); else if (e.n === HOURS) sound.dawn();
+          banner(null, e.n === HOURS ? tr('Last hour') : tr('Hour {n}', { n: e.n! }));
+          say([e.n === HOURS ? tr('The last hour before dawn.') : tr('Hour {n} of {hours}.', { n: e.n!, hours: HOURS }), e.snap.players[me].flatHour === e.n ? tr('Every card costs 4.') : e.snap.players[me].taxHour === e.n ? tr('Your cards cost 1 more.') : ''].join(' ').trim());
           await wait(950); break;
+        }
         case 'open': {
           const d = ROOMS[e.snap.rooms[e.room!].def], old = before?.rooms[e.room!];
           if (e.src !== undefined) { stroke(from, bays[e.room!].scene.getBoundingClientRect(), 'plain'); await wait(240); if (old?.open) await curtainFalls(e.room!); }
-          say(e.src !== undefined && old?.open ? `**${ROOMS[old.def].name}** turns into **${d.name}**. ${d.text}` : `**${d.name}** opens. ${d.text}`);
+          say(e.src !== undefined && old?.open ? tr('**{was}** turns into **{room}**. {text}', { was: ROOMS[old.def].name, room: d.name, text: d.text }) : tr('**{room}** opens. {text}', { room: d.name, text: d.text }));
           const unveiled = unveilRoom(e.room!);
-          await show();
+          // You hear a place before you've quite seen it.
+          setTimeout(() => sound.voice(d.id, 0.8), pace(520));
+          redraw();
           await unveiled;
           await wait(Math.min(2000, 500 + d.text.length * 12)); break;
         }
-        case 'draw': sound.draw(); await show(); await wait(e.side === me ? 420 : 200); break;
+        case 'draw': sound.draw(); redraw(); await wait(e.side === me ? 420 : 200); break;
         case 'give':
-          maker = from; if (from) sound.create(); else sound.draw();
-          await show(); maker = undefined;
+          // What the house lends you comes from its sign.
+          maker = from ?? (HOUSE[e.snap.house]?.loan && e.srcRoom === undefined && e.snap.hour === 1 ? houseActs() : undefined);
+          if (maker) sound.create(); else sound.draw();
+          redraw(); maker = undefined;
           await wait(760); break;
         case 'lock': {
-          await show();
+          // Everything that was played lies face down where it goes before anybody reveals. Yours is turned over, theirs follows one card at a time, and then the whole table lies still.
+          // It takes as long at any match speed, because it's the only look you get at what they've done before it all starts.
+          const was = before && new Game(before), next = new Game(e.snap), down = (c: Card) => !c.revealed && !c.veiled;
+          const all = e.snap.rooms.flatMap((r) => [...r.cards[foe], ...r.sketches[foe]]), moved = all.filter((c) => { const at = was?.find(c.uid)?.room ?? -1; return at >= 0 && at !== c.room; });
+          const theirs = [...moved, ...all.filter((c) => down(c) && !moved.includes(c))], mineToo = next.table(me).some(down) || e.snap.rooms.some((r) => r.sketches[me].some(down));
+          if (theirs.some(down) || mineToo) say(tr('The cards are laid out, face down.'));
+          steady = true;
+          laying = new Map(theirs.map((c, i) => [c.uid, i * LAY]));
+          redraw(); laying.clear();
+          for (const c of theirs) { (moved.includes(c) ? sound.move : sound.lay)(); await wait(LAY); }
+          if (theirs.length || mineToo) await wait(theirs.length ? STILL + 560 - LAY : STILL + 480);
+          steady = false;
+          chron.event(e, before);
           const mine = e.snap.first === me;
-          banner('lantern', mine ? 'You reveal first' : 'They reveal first', mine ? 'mine' : 'theirs');
-          say(mine ? 'You reveal first.' : 'They reveal first.');
+          banner('lantern', mine ? tr('You reveal first') : tr('They reveal first'), mine ? 'mine' : 'theirs');
+          say(mine ? tr('You reveal first.') : tr('They reveal first.'));
           await wait(900); break;
         }
         case 'reveal': {
-          say(`${who} is revealed.`);
-          let due: Shift[] = [];
-          await closeUp(e, 'reveal', () => { flippedBy = store.zoom ? e.uid : undefined; due = redraw(); flippedBy = undefined; });
+          say(tr('{who} is revealed.', { who }));
+          await closeUp(e, 'reveal', () => { flippedBy = store.zoom ? e.uid : undefined; redraw(); flippedBy = undefined; });
           if (!card || !CARDS[card.def].sketch) sound.hang();
-          await wait(240);
-          await show(due); await wait(140); break;
+          await wait(380); break;
         }
         case 'touch': case 'commission': {
-          say(e.t === 'touch' ? `${who} is touched. ${card ? defOf(card).text : ''}` : `${who} finished its Commission.`);
-          let due: Shift[] = [];
-          await closeUp(e, e.t, () => { due = redraw(); });
-          await show(due); await wait(200); break;
+          say(e.t === 'touch' ? tr('{who} is touched. {text}', { who, text: card ? defOf(card).text : '' }) : tr('{who} finished its Commission.', { who }));
+          await closeUp(e, e.t, redraw);
+          await wait(200); break;
         }
         case 'progress':
-          await show(); sound.tick(); flash(e.uid, 'note', `${e.n}/${card ? defOf(card).commission?.goal : ''}`); await wait(480); break;
-        case 'assist': await show(); ribbon(e.src!, 'display', 'On Display'); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); sound.unveil(); await wait(560); break;
+          redraw(); sound.tick(); flash(e.uid, 'note', `${e.n}/${card ? defOf(card).commission?.goal : ''}`); await wait(480); break;
+        case 'sense': redraw(); sound.tick(); flash(e.uid, 'note', tr('Sense {n} of 5', { n: e.n! })); await wait(560); break;
+        case 'call': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr('Next hour, a card can move here')); sound.unveil(); await wait(760); break;
+        case 'assist': redraw(); ribbon(e.src!, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); sound.unveil(); await wait(560); break;
         case 'omen': {
-          await show();
+          redraw();
           if (!visible || !card) break;
           const pic = held.get(e.uid!)?.el.querySelector<HTMLElement>('.omen');
           if (!calm.matches) pic?.animate([{ transform: 'rotateY(90deg) scale(1.25)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: pace(520), easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -828,189 +1022,241 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
           await wait(520); break;
         }
         case 'dream': {
-          stroke(from, rectOf(e.uid), 'plain'); await show();
-          if (visible && card) { sound.dream(); flash(e.uid, 'glow'); ribbon(e.uid!, 'dream', CARDS[card.dream].name); say(`${who} ${e.src === e.uid ? 'learns from' : 'dreams it’s'} ${CARDS[card.dream].name}: ${defOf(card).text}`); }
+          stroke(from, rectOf(e.uid), 'plain'); redraw();
+          if (visible && card) { sound.dream(); flash(e.uid, 'glow'); ribbon(e.uid!, 'dream', CARDS[card.dream].name); say(tr(e.src === e.uid ? '{who} learns from {card}: {text}' : '{who} dreams it’s {card}: {text}', { who, card: CARDS[card.dream].name, text: defOf(card).text })); }
           await wait(visible ? 760 : 160); break;
         }
-        case 'fate': await fortune(e); await show(); flash(e.uid, 'glow'); say(`${ARCANA[e.def!].name} comes true for ${who.replace(/^Y/, 'y').replace(/^T/, 't')}.`); await wait(320); break;
-        case 'promise': await show(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? `Next card: ${ARCANA[e.def].name}` : e.what ? 'Next card is silenced' : `Next card ${signed(e.n!)}`); sound.unveil(); await wait(760); break;
-        case 'ready': await show(); stroke(from, rectOf(e.uid), 'plain'); sound.unveil(); flash(e.uid, 'note', 'Ready again'); await wait(420); break;
+        case 'fate': await fortune(e); redraw(); flash(e.uid, 'glow'); say(`${ARCANA[e.def!].name} comes true for ${who.replace(/^Y/, 'y').replace(/^T/, 't')}.`); await wait(320); break;
+        case 'promise': redraw(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? tr('Next card: {omen}', { omen: ARCANA[e.def].name }) : e.what ? tr('Next card is silenced') : tr('Next card {n}', { n: signed(e.n!) })); sound.unveil(); await wait(760); break;
+        case 'ready': redraw(); stroke(from, rectOf(e.uid), 'plain'); sound.unveil(); flash(e.uid, 'note', tr('Ready again')); await wait(420); break;
         case 'sketch': {
-          await show();
+          redraw();
           if (e.def) {
             flash(e.uid, 'glow'); ribbon(e.uid!, 'sketch', CARDS[e.def].name); sound.sketch();
-            say(`${who} repeats ${CARDS[e.def].name}: ${CARDS[e.def].text}`);
+            say(tr('{who} repeats {card}: {text}', { who, card: CARDS[e.def].name, text: CARDS[e.def].text }));
             await wait(1000); break;
           }
           const again = e.src !== undefined && e.src !== e.uid;
-          if (again) { ribbon(e.src!, 'display', 'On Display'); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); await wait(420); }
-          flash(e.uid, 'glow'); ribbon(e.uid!, 'sketch', again ? 'Once more' : 'Sketch'); sound.sketch();
+          if (again) { ribbon(e.src!, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); await wait(420); }
+          flash(e.uid, 'glow'); ribbon(e.uid!, 'sketch', again ? tr('Once more') : tr('Sketch#one')); sound.sketch();
           if (card) say(`${who}: ${CARDS[card.def].text}`);
           await wait(700); break;
         }
         case 'banish': {
           const side = card!.owner, at = rectOf(e.uid);
-          say(`${who} is used up and banished.`);
+          say(tr('{who} is used up and banished.', { who }));
           piles[side].banished.el.hidden = false;
           sound.banish();
-          if (at && !hurry) void roll(ghost(root, at, Math.max(at.width, cardSize() * 0.8), face(CARDS[card!.def], undefined, false, side === me)), lostRect(side, 'banished'), pace(1100));
-          await show(); await wait(at ? 950 : 150); break;
+          if (at && !hurry) void roll(ghost(root, at, Math.max(at.width, cardSize() * 0.8), face(CARDS[card!.def], undefined, false, side === me, lookOf(card!.def, card))), lostRect(side, 'banished'), pace(1100));
+          redraw(); await wait(at ? 950 : 150); break;
         }
-        case 'stone': stroke(from, rectOf(e.uid), 'plain'); await wait(180); sound.stone(); await show(); flash(e.uid, 'shake'); ribbon(e.uid!, 'stone', 'Abilities lost', 'grey'); say(`${who} loses its abilities.`); await wait(900); break;
+        case 'duel': {
+          redraw();
+          if (e.foe === undefined) { flash(e.uid, 'note', tr('Nobody to duel')); say(tr('{who} finds nobody to duel.', { who })); sound.back(); await wait(700); break; }
+          const them = nameOf(e.snap, e.foe), low = (s: string) => s.replace(/^./, (x) => x.toLowerCase());
+          say(!e.n ? tr('{who} and {them} are evenly matched.', { who, them: low(them) }) : e.n > 0 ? tr('{who} beats {them}.', { who, them: low(them) }) : tr('{who} loses to {them}.', { who, them: low(them) }));
+          await crossSwords(e); break;
+        }
+        // A room or an Hour's start has turned the match around, so the lantern goes to the other side of the table.
+        case 'first': redraw(); say(e.side === me ? tr('You reveal first this hour.') : tr('They reveal first this hour.')); flashLantern(e.side!); await wait(520); break;
+        case 'full': redraw(); floatAt((e.side === me ? candles : foeName).getBoundingClientRect(), 'note', tr('Every candle spent')); sound.snuff(); await wait(620); break;
+        case 'veil': {
+          if (e.src !== undefined) { ribbon(e.src, 'veil', CARDS[new Game(e.snap).find(e.src)?.def ?? '']?.name ?? ''); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'plain'); await wait(260); }
+          redraw(); sound.veil(); flash(e.uid, 'note'); ribbon(e.uid!, 'veil', tr('Stays face down'), 'grey');
+          say(tr('{who} stays face down until the end of the last hour.', { who }));
+          await wait(900); break;
+        }
+        case 'stone': stroke(from, rectOf(e.uid), 'plain'); await wait(180); sound.stone(); redraw(); flash(e.uid, 'shake'); ribbon(e.uid!, 'stone', tr('Abilities lost'), 'grey'); say(tr('{who} loses its abilities.', { who })); await wait(900); break;
         case 'cost': {
-          await show(); sound.tick();
+          redraw(); sound.tick();
           const less = e.n! < 0;
           // Cards that are still in the deck: the deck itself says so.
           if (!card) {
             const deck = deckRect(e.side!);
-            stroke(from, deck, less ? 'gain' : 'loss'); await wait(160); floatAt(deck, less ? 'gain' : 'loss', `Cost ${signed(e.n!)}`);
-            say(`The 4-Cost cards in ${e.side === me ? 'your' : 'their'} deck cost ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
+            stroke(from, deck, less ? 'gain' : 'loss'); await wait(160); floatAt(deck, less ? 'gain' : 'loss', tr('Cost {n}', { n: signed(e.n!) }));
+            say(`${tr(e.side === me ? (less ? 'The 4-Cost cards in your deck cost {n} less' : 'The 4-Cost cards in your deck cost {n} more') : less ? 'The 4-Cost cards in their deck cost {n} less' : 'The 4-Cost cards in their deck cost {n} more', { n: Math.abs(e.n!) })}.`);
             await wait(760); break;
           }
-          if (visible) { stroke(from, rectOf(e.uid), less ? 'gain' : 'loss'); flash(e.uid, less ? 'gain' : 'loss', `Cost ${signed(e.n!)}`); }
+          if (visible) { stroke(from, rectOf(e.uid), less ? 'gain' : 'loss'); flash(e.uid, less ? 'gain' : 'loss', tr('Cost {n}', { n: signed(e.n!) })); }
           say(`${who} costs ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
           await wait(visible ? 620 : 260); break;
         }
         case 'unveil': case 'tick': case 'start': {
-          await show();
+          redraw();
           // Another card set this off, so show which one.
           if (from && e.src !== e.uid) { stroke(from, rectOf(e.uid), 'gain'); await wait(260); }
           flash(e.uid, 'glow');
           const tick = e.t !== 'unveil';
-          if (visible) ribbon(e.uid!, e.t === 'tick' ? 'hour' : e.t, { unveil: 'Unveil', tick: 'Hour’s end', start: 'Hour’s start' }[e.t]);
+          if (visible) ribbon(e.uid!, e.t === 'tick' ? 'hour' : e.t, { unveil: tr('Unveil'), tick: tr('Hour’s end'), start: tr('Hour’s start') }[e.t]);
           (tick ? sound.tickTock : sound.unveil)();
           if (card && visible) say(`${who}: ${defOf(card).text}`);
           await wait(tick ? 620 : 520); break;
         }
         case 'blocked': {
-          await show();
-          const what = e.what ?? 'unveil', name = { unveil: 'Unveil', display: 'On Display', hour: 'Hour’s end' }[what as string];
+          redraw();
+          const what = e.what ?? 'unveil', name = { unveil: tr('Unveil'), display: tr('On Display'), hour: tr('Hour’s end') }[what as string];
           // The room has already lit up if it's the room's doing. A card gets the same treatment.
-          if (e.src !== undefined) { ribbon(e.src, 'display', 'On Display'); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'loss'); await wait(380); }
-          flash(e.uid, 'shake'); ribbon(e.uid!, CLASH_ICON[what], name ? `No ${name}` : 'Stopped', 'no');
-          say(name ? `${who}: its ${name} doesn’t work here.` : `${who} is stopped.`);
-          sound.blocked(); await wait(1000); break;
+          if (e.src !== undefined) { ribbon(e.src, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'loss'); await wait(380); }
+          flash(e.uid, 'shake'); ribbon(e.uid!, CLASH_ICON[what], name ? tr('No {name}', { name }) : tr('Stopped'), 'no');
+          say(name ? tr('{who}: its {name} doesn’t work here.', { who, name }) : tr('{who} is stopped.', { who }));
+          // A place that stops something has already been heard.
+          if (e.srcRoom === undefined) sound.blocked();
+          await wait(1000); break;
         }
-        case 'resist': await show(); stroke(from, rectOf(e.uid), 'loss'); flash(e.uid, 'shake', 'No effect'); sound.blocked(); await wait(650); break;
+        case 'resist': redraw(); stroke(from, rectOf(e.uid), 'loss'); flash(e.uid, 'shake', tr('No effect')); sound.blocked(); await wait(650); break;
         case 'buff': {
-          if (!visible || !e.n) { const due = redraw(); chron.event(e, before); await show(due); await wait(90); break; }
+          if (!visible || !e.n) { redraw(); chron.event(e, before); await wait(90); break; }
           const good = e.n > 0, after = events[i + 1];
           stroke(from, rectOf(e.uid), good ? 'gain' : 'loss');
           if (from && e.src !== e.uid) await wait(200);
-          const due = redraw();
+          redraw();
           chron.event(e, before, held.get(e.uid!)?.n?.power);
           flash(e.uid, good ? 'gain' : 'loss', signed(e.n)); (good ? sound.gain : sound.loss)();
           // One ability hitting many cards reads as a quick run. Anything else gets its own moment.
-          await wait(after?.t === 'buff' && after.src === e.src && after.srcRoom === e.srcRoom && !due.length ? 250 : 640);
-          await show(due); break;
+          await wait(after?.t === 'buff' && after.src === e.src && after.srcRoom === e.srcRoom ? 250 : 640); break;
         }
         case 'destroy': {
-          say(`${who} is destroyed.`);
+          say(tr('{who} is destroyed.', { who }));
           stroke(from, rectOf(e.uid), 'loss'); if (from && e.src !== e.uid) await wait(220);
           const x = held.get(e.uid!), at = rectOf(e.uid);
           sound.destroy();
           // The next card may go at the same moment, when one ability destroys several.
           const together = events[i + 1]?.t === 'destroy' && events[i + 1].src === e.src && events[i + 1].srcRoom === e.srcRoom;
-          const gone = at && !hurry ? flake(root, at, x?.leaf.querySelector('.face img') ?? null, lostRect(card!.owner), pace(1150)) : null;
-          await show();
-          await wait(together ? 260 : gone ? 1000 : 200); break;
+          const gone = at && !hurry ? burn(root, at, x?.leaf.querySelector<HTMLElement>('.face') ?? null, lostRect(card!.owner), pace(2100)) : null;
+          redraw();
+          await wait(together ? 220 : gone ? 1650 : 200); break;
         }
         case 'discard': {
-          const name = CARDS[card?.def ?? 'hidden']?.name ?? 'a card', at = rectOf(e.uid), side = e.side!;
-          say(side === me ? `You discard ${name}.` : `They discard ${name}.`);
+          const name = CARDS[card?.def ?? 'hidden']?.name ?? tr('a card'), at = rectOf(e.uid), side = e.side!;
+          say(tr(side === me ? 'You discard {card}.' : 'They discard {card}.', { card: name }));
           sound.discard();
           if (at && card && !hurry) {
-            const size = cardSize(), g = ghost(root, at, size, face(defOf(card), undefined, false, side === me));
+            const size = cardSize(), g = ghost(root, at, size, face(defOf(card), undefined, false, side === me, lookOf(card.def, card)));
             if (side !== me) turn(g.leaf, back(false), pace(420));
             void toss(g, [innerWidth / 2, side === me ? at.top - size * 1.15 : at.bottom + size], lostRect(side), pace(1300));
           }
-          await show(); await wait(at ? 1150 : 200); break;
+          redraw(); await wait(at ? 1150 : 200); break;
         }
-        case 'move': stroke(from, rectOf(e.uid), 'plain'); say(`${who} moves.`); sound.move(); await show(); await wait(700); break;
-        case 'return': stroke(from, rectOf(e.uid), 'plain'); say(`${who} returns to hand.`); sound.back(); await show(); await wait(620); break;
+        case 'bury': {
+          const side = e.side!, at = deckRect(side), more = events[i + 1]?.t === 'bury';
+          stroke(from, at, 'plain'); if (from) await wait(200);
+          say(tr(side === me ? 'You bury {card}.' : 'They bury {card}.', { card: titleOf(card) }));
+          sound.bury();
+          // It comes off the deck, is turned over so everybody sees what it was, and goes under.
+          if (card && !hurry) {
+            const size = cardSize(), g = ghost(root, at, size, face(defOf(card), undefined, false, side === me, lookOf(card.def, card)));
+            turn(g.leaf, back(side === me), pace(460));
+            void toss(g, [at.left + at.width / 2 + size * 1.25, side === me ? at.top - size * 0.8 : at.bottom + size], lostRect(side), pace(1400));
+          }
+          redraw(); await wait(more ? 820 : 1250); break;
+        }
+        case 'exhume': {
+          const grave = rectOf(e.uid), more = events[i + 1]?.t === 'exhume';
+          if (from && e.src !== e.uid) { stroke(from, grave, 'plain'); await wait(260); }
+          sound.exhume();
+          say(tr('{who} is exhumed.', { who })); redraw();
+          await wait(720);
+          flash(e.uid, 'glow'); ribbon(e.uid!, 'exhume', tr('Exhumed'));
+          await wait(more ? 420 : 760); break;
+        }
+        case 'move': stroke(from, rectOf(e.uid), 'plain'); say(tr('{who} moves.', { who })); sound.move(); redraw(); await wait(700); break;
+        case 'return': stroke(from, rectOf(e.uid), 'plain'); say(tr('{who} returns to hand.', { who })); sound.back(); redraw(); await wait(620); break;
         case 'stow': {
           const side = e.side!, at = rectOf(e.uid) ?? (from && new DOMRect(from.left + from.width / 2 - 20, from.top + from.height / 2 - 27, 40, 54));
           (lastSeen(e.uid!) ? sound.back : sound.create)();
-          say(`${CARDS[e.def!].name} is shuffled into ${side === me ? 'your' : 'their'} deck.`);
-          if (at && !hurry) void stow(ghost(root, at, cardSize(), face(CARDS[e.def!], undefined, false, side === me)), deckRect(side), pace(1050));
-          await wait(at ? 640 : 60); await show(); sound.shuffle(); await wait(480); break;
+          say(tr(side === me ? '{card} is shuffled into your deck.' : '{card} is shuffled into their deck.', { card: CARDS[e.def!].name }));
+          if (at && !hurry) void stow(ghost(root, at, cardSize(), face(CARDS[e.def!], undefined, false, side === me, lookOf(e.def!, card))), deckRect(side), pace(1050));
+          await wait(at ? 640 : 60); redraw(); sound.shuffle(); await wait(480); break;
         }
         case 'summon': {
           const old = lastSeen(e.uid!);
           // Called out of a deck or a hand: point at where it's coming from.
           if (old && old.room < 0 && from && e.src !== e.uid && prior(e.uid!)) { stroke(from, prior(e.uid!), 'plain'); await wait(300); }
           maker = from; if (old) sound.arrive(); else sound.create();
-          say(`${who} arrives.`); const due = redraw(); maker = undefined;
-          await wait(520); await show(due); await wait(420); break;
+          say(tr('{who} arrives.', { who })); redraw(); maker = undefined;
+          await wait(940); break;
         }
-        case 'transform': sound.transform(); stroke(from, rectOf(e.uid), 'plain'); say(`Now it’s ${who.replace(/^Your|^Their/, 'a')}.`); { const due = redraw(); await wait(760); await show(due); } await wait(240); break;
+        case 'transform': sound.transform(); stroke(from, rectOf(e.uid), 'plain'); say(tr('It turns into {card}.', { card: titleOf(card) })); redraw(); await wait(1000); break;
         case 'repaint': {
           stroke(from, rectOf(e.uid), 'gain'); if (from && e.src !== e.uid) await wait(180);
-          sound.transform(); say(`${who.replace(/^Your|^Their/, 'A')} looks out from under the paint.`);
+          sound.transform(); say(tr('{card} looks out from under the paint.', { card: titleOf(card) }));
           // The paint is dry before the new card does anything.
-          const due = redraw();
-          if (visible) { flash(e.uid, 'glow'); ribbon(e.uid!, 'repaint', 'Repainted'); }
-          await wait(860); await show(due); await wait(160); break;
+          redraw();
+          if (visible) { flash(e.uid, 'glow'); ribbon(e.uid!, 'repaint', tr('Repainted')); }
+          await wait(1020); break;
         }
         case 'distort': {
           stroke(from, rectOf(e.uid), 'plain'); if (from && e.src !== e.uid) await wait(180);
           sound.distort();
-          const due = redraw(), x = held.get(e.uid!);
+          redraw();
+          const x = held.get(e.uid!);
           if (visible && card) {
             if (x) bend(x.leaf, pace(900));
-            ribbon(e.uid!, 'distort', 'Distorted');
-            say(`${who} is Distorted. Its Cost is now ${new Game(e.snap).costOf(card)} and its Power ${minus(card.base + card.mod)}.`);
+            ribbon(e.uid!, 'distort', tr('Distorted'));
+            say(tr('{who} is Distorted. Its Cost is now {cost} and its Power {power}.', { who, cost: new Game(e.snap).costOf(card), power: minus(card.base + card.mod) }));
           } else flash(e.uid, 'glow');
           // One ability bending a whole hand goes a little faster.
           const after = events[i + 1];
-          await wait(!visible ? 200 : after?.t === 'distort' && after.src === e.src ? 620 : 980); await show(due); break;
+          await wait(!visible ? 200 : after?.t === 'distort' && after.src === e.src ? 620 : 980); break;
         }
-        case 'steal': stroke(from, rectOf(e.uid), 'plain'); await wait(200); sound.steal(); say(`${who} changed sides.`); await show(); await wait(900); break;
-        case 'snuff': stroke(from, rectOf(e.uid), 'loss'); sound.snuff(); await show(); flash(e.uid, 'loss', 'Put out'); await wait(700); break;
-        case 'stake': await show(); raised(e.side!); await wait(1000); break;
+        case 'steal': stroke(from, rectOf(e.uid), 'plain'); await wait(200); sound.steal(); say(tr('{who} changed sides.', { who })); redraw(); await wait(900); break;
+        case 'snuff': stroke(from, rectOf(e.uid), 'loss'); sound.snuff(); redraw(); flash(e.uid, 'loss', tr('Put out')); await wait(700); break;
+        case 'stake': redraw(); raised(e.side!); await wait(1000); break;
         case 'candles': {
-          await show(); sound.unveil();
-          const n = e.n ?? 0, to = (e.side === me ? candles : foeName).getBoundingClientRect(), good = n > 0, when = { now: 'now', next: 'next hour', always: 'every hour', last: 'in the last hour' }[e.when ?? 'next'];
+          redraw(); sound.unveil();
+          const n = e.n ?? 0, to = (e.side === me ? candles : foeName).getBoundingClientRect(), good = n > 0, when = { now: tr('now'), next: tr('next hour'), always: tr('every hour'), last: tr('in the last hour') }[e.when ?? 'next'];
           stroke(from, to, good ? 'gain' : 'loss');
-          say(`${candleNote(e, e.side === me ? 'You' : 'They')}.`);
+          say(`${candleNote(e, e.side === me)}.`);
           await wait(160); floatAt(to, 'note', `${signed(n)} ${when}`);
           await wait(760); break;
         }
-        case 'room': await show(); if (e.room !== undefined) { bays[e.room].el.classList.add('opening'); setTimeout(() => bays[e.room!].el.classList.remove('opening'), 900); } sound.creak(); await wait(700); break;
+        case 'room': redraw(); if (e.room !== undefined) { bays[e.room].el.classList.add('opening'); setTimeout(() => bays[e.room!].el.classList.remove('opening'), 900); } if (e.srcRoom === undefined) sound.bolt(); await wait(700); break;
         case 'end':
-          await show();
-          if (e.snap.result?.reason !== 'retreat') for (const b of bays) {
-            const [a, z] = [b.was[me], b.was[foe]];
-            b.el.classList.add(a > z ? 'won' : a < z ? 'lost' : 'level');
-            sound.verdict(a > z); await wait(560);
+          redraw(); await settleUp(e.snap);
+          if (isPlayedOut(e.snap.result)) for (const [r, b] of bays.entries()) {
+            const w = new Game(e.snap).winning(r);
+            b.el.classList.add(w === me ? 'won' : w === null ? 'level' : 'lost');
+            sound.verdict(w === me); await wait(560);
 
           }
           await wait(400); break;
       }
+      if (i === last) await settleUp(e.snap);
     }
   }
 
   function raised(side: Side): void {
     sound.stake();
-    banner('coin', side === me ? 'You raise the stakes' : `${table.opponent} raises the stakes`, side === me ? 'mine' : 'theirs');
-    say(side === me ? 'You raise the stakes.' : `${table.opponent} raises the stakes.`);
+    banner('coin', side === me ? tr('You raise the stakes') : tr('{opponent} raises the stakes', { opponent: table.opponent }), side === me ? 'mine' : 'theirs');
+    say(side === me ? tr('You raise the stakes.') : tr('{opponent} raises the stakes.', { opponent: table.opponent }));
     raiseBtn.classList.remove('bump'); void raiseBtn.offsetWidth; raiseBtn.classList.add('bump');
   }
 
   // ---- turns ------------------------------------------------------------------------------------
-  async function run(events: Promise<GameEvent[]>): Promise<void> {
+  async function run(events: Promise<GameEvent[] | null>): Promise<void> {
     const staged = view && current();
     busy = true; hurry = false; selected = null; hideTip();
+    watching = !table.live;
     if (staged) paint(staged);
+    if (staged) attend();
+    if (staged && table.live) say(tr('Your turn is in. Waiting for {opponent}.', { opponent: table.opponent === tr('Your friend') ? tr('your friend') : table.opponent }));
     const list = await events;
+    sent = false;
+    if (!root.isConnected) return;
+    // The turn is yours again, with everything where you had put it.
+    if (!list) { busy = hurry = false; say(tr('Your turn is yours again.')); draw(); return; }
+    watching = true; spent = 0;
     plan = [];
     await play(list);
+    watching = false;
     if (!root.isConnected) return;
     checkScreen();
     if (view.result) { finish(); return; }
     busy = false; hurry = false;
-    say(view.hour === HOURS ? 'Last hour. Win two of the three rooms.' : 'Play cards, then end the hour.');
+    say(view.hour === HOURS ? tr('Last hour. Win two of the three rooms.') : tr('Play cards, then end the hour.'));
     draw();
+    table.seen?.();
+    while (later.length && !busy) later.shift()!();
   }
   /** The numbers on screen have to match the match itself. If they ever don't, the technical log says so. */
   function checkScreen(): void {
@@ -1018,83 +1264,139 @@ export function matchScreen(table: Table, deck: string[], { deckName, leave, aga
     for (const c of on) {
       const says = held.get(c.uid)?.front?.querySelector('.power')?.textContent, is = minus(g.power(c));
       if (says !== is) log(`  WARN the screen shows ${says ?? 'nothing'} on ${c.def}#${c.uid}, which has ${is}`);
-      told.set(c.uid, partsOf(g, c));
     }
-    for (let r = 0; r < 3; r++) for (const side of [0, 1] as Side[]) toldRooms[r][side] = bonusOf(g, r, side);
     toldCuts.clear(); for (const c of g.player(me).hand) toldCuts.set(c.uid, cutOf(g, c));
     g.totals().forEach((t, r) => { if (t.join() !== bays[r].was.join()) log(`  WARN the screen shows ${bays[r].was.join(' to ')} in room ${r + 1}, which is ${t.join(' to ')}`); });
+    ledger.sync(g);
     log(`the screen shows ${on.length} cards on the table`);
   }
-  const submit = () => { if (!busy && !over) { sound.wind(); void run(table.submit({ intents: plan })); } };
+  const submit = () => {
+    if (busy || over || (table.undo && performance.now() - pressed < 350)) return;
+    if (coach && !coach.may('end')) return;
+    pressed = performance.now();
+    sound.wind();
+    if (table.undo) sent = 'in';
+    void run(table.submit({ intents: plan }));
+  };
+  /** Whether it makes sense to ask for your turn back: not in the last moments, and not again right after asking. */
+  const undoable = () => !over && busy && !watching && (sent === 'in' || (!!sent && performance.now() - sent > 4000)) && !!table.live && !table.live.cut && (table.live.left === null || table.live.left > 1500);
+  function takeBack(): void {
+    // Pressing it over and over would only keep the server busy.
+    if (!undoable() || performance.now() - pressed < 350) return;
+    pressed = performance.now();
+    if (!table.undo?.()) return;
+    sound.back();
+    // Nothing changes here before the server agrees. If the hour was already being played out, it comes instead, and your turn stands.
+    sent = pressed; say(tr('Asking for your turn back…')); draw();
+  }
   async function raise(): Promise<void> {
-    if (busy || over) return;
+    if (busy || over || (coach && !coach.may('raise'))) return;
     const keep = plan;
     aside(await table.raise());
     plan = keep; draw();
   }
   /** Something that happens while the plan is still being made, without losing the plan. */
   function aside(events: GameEvent[]): void {
-    if (!events.length) return;
+    if (!events.length || over) return;
+    if (table.live && watching) { later.push(() => aside(events)); return; }
     view = events.at(-1)!.snap;
-    if (!busy) draw();
+    if (!busy || table.live) draw();
     for (const e of events) if (e.t === 'stake') { raised(e.side!); chron.event(e, undefined); }
   }
   table.onAside = aside;
+  // The hour was played out without your turn, or the match has ended.
+  table.onTurn = (events) => { if (over) return; if (watching) later.push(() => void run(Promise.resolve(events))); else void run(Promise.resolve(events)); };
+  // The minute hand goes round once. When it's back at the top the hour is over, and whatever you've planned is your turn.
+  let late = false;
+  table.onLive = ({ left, foe: how, cut }: Live) => {
+    if (over || !root.isConnected) return;
+    spent = left === null ? 0 : 1 - left / TURN;
+    const soon = left !== null && left <= 10_500 && !watching;
+    if (!watching && view) setClock(view.hour, spent);
+    endBtn.classList.toggle('late', soon && !busy);
+    if (soon && !busy && left > 0) { late = !late; (late ? sound.tick10 : sound.tock10)(); }
+    const news = cut ? tr('You’ve lost the connection. Trying to get back…') : how === 'away' ? tr('{opponent} lost the connection. If they’re not back when the hour ends, you win.', { opponent: table.opponent }) : '';
+    if (news !== lost) { lost = news; tell(); }
+    foeIs.hidden = how === 'thinking';
+    // An unanswered question gets lost with the connection, and your turn is sent again when it comes back.
+    if (cut && sent) sent = 'in';
+    if (sent && endBtn.disabled === undoable()) draw();
+    if (left !== null && left <= 0 && !busy && view) { if (dragging) dispatchEvent(new Event('pointercancel')); submit(); }
+  };
 
   function askRetreat(): void {
-    const d = modal(h('div.placard.ask', null, h('h2', null, 'Retreat now?'),
-      h('p', null, `You lose the stake of ${florins(view.stake)} and the match ends.`),
-      h('div.row', null, h('button.primary', { onclick: () => { d.close(); sound.retreat(); void run(table.retreat()); } }, 'Retreat'),
-        h('button.quiet', { onclick: () => d.close() }, 'Keep playing'))));
+    const d = modal(h('div.placard.ask', null, h('h2', null, tr('Retreat now?')),
+      h('p', null, tr('You lose the stake of {stake} and the match ends.', { stake: florins(view.stake) })),
+      h('div.row', null, h('button.primary', { onclick: () => {
+        d.close();
+        if (over) return;
+        sound.retreat();
+        // While you wait for the other player's turn, the end of the match comes instead of it.
+        if (busy) void table.retreat(); else void run(table.retreat());
+      } }, tr('Retreat')),
+        h('button.quiet', { onclick: () => d.close() }, tr('Keep playing')))));
   }
 
   function finish(): void {
     // The hour is over, so the board can be looked at again, but not played on.
     over = true; busy = false; hurry = false;
+    lost = ''; foeIs.hidden = true; endBtn.classList.remove('late');
     const r = view.result!, won = r.winner === me, level = r.winner === null, rec = store.record;
+    if (coach) { draw(); music.scene('menu'); sound.win(); say(tr('You won.')); leaveBtn.title = home; leaveBtn.setAttribute('aria-label', home); leaveBtn.onclick = leave; coach.over(); return; }
     if (level) rec.drawn++; else if (won) rec.won++; else rec.lost++;
     const had = rec.florins, more = finished?.(level ? null : won), extra = rec.florins - had;
-    const pay = settle(store.museum, rec.florins, view, r, me, deck, new Game(view).totals());
+    const pay = settle(store.museum, rec.florins, view, r, me, deck, new Game(view).totals(), store.wins);
     rec.florins = pay.after;
     save();
     music.scene('menu');
     (won ? sound.win : sound.lose)();
-    const why = r.reason === 'retreat' ? (won ? `${table.opponent} retreated.` : 'You retreated.')
-      : r.reason === 'power' ? 'Rooms were level, so total Power decided it.' : level ? 'Rooms and Power were level.' : won ? 'You won more rooms.' : 'They won more rooms.';
+    const why = r.reason === 'retreat' ? (won ? tr('{opponent} retreated.', { opponent: table.opponent }) : tr('You retreated.'))
+      : r.reason === 'forfeit' ? (won ? tr('{opponent} lost the connection and didn’t come back, so the match is yours.', { opponent: table.opponent }) : tr('You lost the connection for too long, so it counts as a forfeit.'))
+      : r.reason === 'power' ? tr('Rooms were level, so total Power decided it.') : level ? tr('Rooms and Power were level.') : won ? tr('You won more rooms.') : tr('They won more rooms.');
     draw();
     const purse = h('b', null, String(pay.before - extra));
     const d = modal(h('div.placard.ask.result', null,
-      h('h2', null, level ? 'A draw' : won ? 'The salon is yours' : 'They take the salon'),
+      h('h2', null, level ? tr('A draw') : won ? tr('The salon is yours') : tr('They take the salon')),
       h('p', null, why),
-      r.reason === 'retreat' ? null : h('div.verdict', null, ...bays.map((b, i) => {
+      !isPlayedOut(r) ? null : h('div.verdict', null, ...bays.map((b, i) => {
         const x = h('div', null, h('img', { src: artUrl('room.' + view.rooms[i].def), alt: ROOMS[view.rooms[i].def]?.name ?? '' }), h('b', null, minus(b.was[me])), h('span', null, minus(b.was[foe])));
-        x.classList.add(b.was[me] > b.was[foe] ? 'won' : b.was[me] < b.was[foe] ? 'lost' : 'level');
+        const w = new Game(view).winning(i);
+        x.classList.add(w === me ? 'won' : w === null ? 'level' : 'lost');
+        if (b.claim !== null) x.append(h('small', null, h('i.unicorn'), wonBy(new Game(view), i, b.claim)));
         return x;
       })),
-      h('ul.earned', null, ...[...pay.lines, ...(extra ? [['Draft winnings', extra] as const] : [])].map(([what, n]) => h('li', null, h('span', null, what), h('b', null, n ? signed(n) : '0'))),
-        h('li.total', null, h('span', null, 'Your purse'), h('span', null, icon('coin'), purse))),
+      more?.news,
+      h('ul.earned', null, ...[...pay.lines, ...(extra ? [[tr('Draft winnings'), extra] as const] : [])].map(([what, n]) => h('li', null, h('span', null, what), h('b', null, n ? signed(n) : '0'))),
+        h('li.total', null, h('span', null, tr('Your purse')), h('span', null, icon('coin'), purse))),
+      pay.shown.length ? h('p.twice', null, tr(won ? 'On show in your museum, so 2 mastery points instead of 1: {cards}.' : 'On show in your museum, so 1 mastery point even without a win: {cards}.', { cards: named(pay.shown) })) : null,
+      pay.loved.length ? h('p.twice', null, tr('Visitors loved these, so 1 mastery point each: {cards}.', { cards: named(pay.loved) })) : null,
+      promotions(pay.promoted),
       more?.note,
+      pay.gone.length ? h('p.hint', null, trn(pay.gone.length, '{cards} has left your museum.', '{cards} have left your museum.', { cards: named(pay.gone) })) : null,
       h('div.requests', null, ...pay.requests.map((q) => requestRow(q.text, q.to, q.goal, q.pay))),
-      h('div.row', null, h('button.primary', { onclick: () => { d.close(); again(); } }, more?.next ?? 'Play again'),
-        h('button.quiet', { onclick: () => { d.close(); location.hash = '#museum'; } }, 'Visit the auction'),
+      h('div.row', null, h('button.primary', { onclick: () => { d.close(); again(); } }, more?.next ?? tr('Play again')),
+        h('button.quiet', { onclick: () => { d.close(); location.hash = '#museum'; } }, tr('Visit the auction')),
         more?.last ? null : h('button.quiet', { onclick: () => { d.close(); leave(); } }, home),
-        h('button.quiet', { onclick: () => d.close() }, 'Look at the rooms'))));
+        h('button.quiet', { onclick: () => d.close() }, tr('Look at the rooms')))));
     // Count the coins into the purse.
     const step = Math.sign(pay.after - pay.before + extra);
     let n = pay.before - extra;
     if (step) { const t = setInterval(() => { n += step; purse.textContent = String(n); sound.coin(); if (n === pay.after || !d.isConnected) clearInterval(t); }, 140); }
     leaveBtn.title = home; leaveBtn.setAttribute('aria-label', home); leaveBtn.disabled = false; leaveBtn.onclick = leave;
-    say(level ? 'A draw.' : won ? 'You won.' : 'You lost.');
+    say(level ? tr('A draw.') : won ? tr('You won.') : tr('You lost.'));
   }
 
   music.scene('match');
   sound.shuffle();
-  setTimeout(() => { void run(table.begin()); }, 0);
+  void (ready ?? sleep(0)).then(() => { if (root.isConnected) void run(table.begin()); });
   return root;
 }
 
+/** Card names in a sentence. */
+const named = (ids: string[]) => joined(ids.map((id) => CARDS[id].name));
+
 export function requestRow(text: string, have: number, goal: number, pay: number): HTMLElement {
-  const row = h('div.request', null, h('span', null, text), h('b', null, icon('coin'), String(pay)), h('i.bar', { style: `--at:${Math.round((100 * have) / goal)}%` }), h('small', null, have >= goal ? 'Paid' : `${have} of ${goal}`));
+  const row = h('div.request', null, h('span', null, text), h('b', null, icon('coin'), String(pay)), h('i.bar', { style: `--at:${Math.round((100 * have) / goal)}%` }), h('small', null, have >= goal ? tr('Paid') : tr('{have} of {goal}', { have, goal })));
   if (have >= goal) row.classList.add('paid');
   return row;
 }

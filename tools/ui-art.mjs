@@ -169,12 +169,6 @@ for (const [name, tip, body] of [['hand-minute', [1454, 1721], 0], ['hand-hour',
   await save(o, w, h, name, { height: Math.round(h / 3), width: Math.round(w / 1.5), fit: 'fill' });
 }
 
-// ---- the watch as it was photographed, for the app icon ----
-{
-  const pic = await sharp(`${src}/dial.jpg`).extract({ left: 1000, top: 1216, width: 1988, height: 1988 }).resize(512, 512).png().toBuffer();
-  await sharp(pic).composite([{ input: Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="254"/></svg>'), blend: 'dest-in' }]).png().toFile(out + '../icon.png');
-}
-
 // ---- polished brass from the shaft of the candlestick, laid on its side: a strip for buttons and a piece for round things ----
 for (const [name, box, size, brightness, saturation, hue = 0] of [['brass', { left: 1142, top: 2130, width: 200, height: 150 }, [480, 96], 1.2, 1.05], ['brass-coin', { left: 1150, top: 2480, width: 170, height: 170 }, [128, 128], 1.34, 1.35, 7]]) {
   const cut = await sharp(`${src}/stick.jpg`).extract(box).png().toBuffer(), laid = await sharp(cut).rotate(270).png().toBuffer();

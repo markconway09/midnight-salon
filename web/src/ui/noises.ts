@@ -4,19 +4,19 @@ import { sound } from './sound';
 // A null means the thing already makes its own sound: a card in a match, or anything that opens or shuts a sheet of paper.
 const CLICKS: [string, (() => void) | null][] = [
   ['.book.blank', sound.openBook], ['.book', sound.takeBook], ['.lucky', sound.dice], ['.open-desk', sound.openBook], ['.shut-desk', sound.closeBook],
-  ['.rival', sound.steps], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
-  ['.swatches button, .back-pick, .wall-pick, .lot button.primary', null], ['summary', sound.leaf],
-  ['.match button, .card, .offered, .room-tile, .pile, a.button, .hanging, dialog button, [aria-label=Options], .deck-panel li button', null],
+  ['.of-museum', sound.plaque], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
+  ['.look, .promo, .thing-pick, .priced, .lot button.primary, .undo', null], ['summary', sound.leaf],
+  ['.match button, .card, .offered, .room-tile, .pile, a, .thing, dialog button, .gear, .deck-panel li button', null],
   ['button.primary', sound.press], ['button', sound.tap],
 ];
 /** Things you might pick up answer a mouse very quietly. */
-const HOVERS: [string, () => void][] = [['.hanging:not(:disabled)', sound.overFrame], ['.book', sound.overBook], ['.hand .card, .offered', sound.overCard]];
+const HOVERS: [string, () => void][] = [['.rule, .thing', sound.overFrame], ['.book', sound.overBook], ['.hand .card, .offered', sound.overCard]];
 const WRITING = 'input[type=search], .deck-name, .museum-name, textarea';
 
-/** Every screen is somewhere else in the museum, so each one is reached differently. */
+/** Every screen is somewhere else in the museum, so each one is reached differently. A match has its curtain. */
 const WAYS: Record<string, () => void> = {
-  '#menu': sound.shutDoor, '#play': sound.walkIn, '#regular': sound.walkIn, '#decks': sound.walkIn, '#edit': sound.openBook, '#draft': sound.unpack,
-  '#museum': sound.steps, '#compendium': sound.browse, '#match': sound.unlock, '#draft-match': sound.unlock,
+  '#menu': sound.shutDoor, '#play': sound.walkIn, '#regular': sound.walkIn, '#online': sound.walkIn, '#decks': sound.walkIn, '#edit': sound.openBook, '#draft': sound.unpack,
+  '#museum': sound.steps, '#studio': sound.steps, '#compendium': sound.browse,
 };
 
 export function listenToControls(): void {

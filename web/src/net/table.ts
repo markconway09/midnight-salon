@@ -1,37 +1,54 @@
 import { Game } from '../engine/game';
 import type { Level } from '../engine/bot';
+import { tr } from '../lang';
 import { board, tag, Tracer } from '../engine/trace';
 import { type GameEvent, type Intent, type Side, type State, other } from '../engine/types';
 import { flush, log, matchLog, sessionLog } from './backend';
+import { redact } from './pack';
 
 /** Everything a player sends for one hour. */
 export interface Turn { intents: Intent[] }
 
 /**
  * A seat at a match. The match screen only ever talks to this, and only ever receives what that seat may see.
- *
- * For Online VS, add a RemoteTable that implements it over a WebSocket. The server owns the Game (it runs as is in
- * Node or Deno), waits for both Turns, calls game.resolve(), and sends each seat its own redacted events.
+ * A LocalTable plays against a bot on this computer, a RemoteTable against another person through the match server.
  */
 export interface Table {
   readonly side: Side;
   readonly opponent: string;
   /** Events from the start of the match, up to the first decision. */
   begin(): Promise<GameEvent[]>;
-  submit(turn: Turn): Promise<GameEvent[]>;
+  /** The hour as it was played out, or null if you've taken your turn back before it could be. */
+  submit(turn: Turn): Promise<GameEvent[] | null>;
   raise(): Promise<GameEvent[]>;
   retreat(): Promise<GameEvent[]>;
   /** Called when the other side does something while you are still planning, such as raising the stakes. */
   onAside: ((events: GameEvent[]) => void) | null;
   close(): void;
+
+  // The rest is only there against another person, who may be quicker than you, slower, or suddenly gone.
+  /** How the hour stands. Bots have all the time in the world, and so do you against them. */
+  readonly live?: Live;
+  /** Called once a second, and whenever something about it changes. */
+  onLive?: ((live: Live) => void) | null;
+  /** Called when an hour is played out that you haven't sent a turn for: your time was up, or the match has ended. */
+  onTurn?: ((events: GameEvent[]) => void) | null;
+  /** Ask for the turn you've sent back. It's only yours again once `submit` gives null: it may be too late. Returns false if it can't even be asked. */
+  undo?(): boolean;
+  /** The screen has finished showing the last hour, so your time may start. */
+  seen?(): void;
 }
 
-/** Strip anything the given side shouldn't know from a batch of events. */
-export const redact = (events: GameEvent[], side: Side): GameEvent[] =>
-  events.map((e) => ({ ...e, snap: new Game(e.snap).viewFor(side) }));
+export interface Live {
+  /** Milliseconds until the hour ends, or null while the clock stands still. */
+  left: number | null;
+  foe: 'thinking' | 'away';
+  /** Your own connection is gone. */
+  cut: boolean;
+}
 
 /** One line of a match's replay. */
-export type Step = { start: { seed: number; decks: [string[], string[]]; level: Level } } | { turn: [Intent[], Intent[]] } | { raise: Side } | { retreat: Side };
+export type Step = { start: { seed: number; decks: [string[], string[]]; level: Level; house?: string } } | { turn: [Intent[], Intent[]] } | { raise: Side } | { retreat: Side };
 
 export interface BotReply { intents: Intent[]; raise: boolean; retreat: boolean }
 
@@ -46,12 +63,12 @@ export class LocalTable implements Table {
   private closed = false;
   private trace = new Tracer(this.side);
 
-  constructor(deck: string[], botDeck: string[], private level: Level, seed: number) {
-    this.opponent = { visitor: 'The Visitor', critic: 'The Critic', curator: 'The Curator' }[level];
-    this.game = Game.create({ seed, decks: [deck, botDeck] }, true);
+  constructor(deck: string[], botDeck: string[], private level: Level, seed: number, house = '', name = '') {
+    this.opponent = name || tr('Your opponent');
+    this.game = Game.create({ seed, decks: [deck, botDeck], house }, true);
     matchLog();
-    log('Midnight Salon match. p0 is the player, p1 is ' + this.opponent, `p0 deck ${deck.join(' ')}`, `p1 deck ${botDeck.join(' ')}`);
-    this.act({ start: { seed, decks: [deck, botDeck], level } });
+    log(`Midnight Salon match. p0 is the player, p1 is ${this.opponent}, a bot at level ${level}`, `p0 deck ${deck.join(' ')}`, `p1 deck ${botDeck.join(' ')}`, `house rule ${house || 'none'}`);
+    this.act({ start: { seed, decks: [deck, botDeck], level, ...(house ? { house } : {}) } });
   }
 
   /** Everything that decides how a match goes, one step per line. `npm run replay` plays these lines back. */

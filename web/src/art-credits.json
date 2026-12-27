@@ -55,6 +55,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Evelyn_De_Morgan_-_Angel_of_Death.jpg"
  },
+ "antaeus": {
+  "title": "Hercules and Antaeus",
+  "artist": "Antonio del Pollaiuolo",
+  "year": "c. 1478",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Antonio_del_Pollaiolo_-_Ercole_e_Anteo.jpg"
+ },
  "anubis": {
   "title": "The Weighing of the Heart, from the Papyrus of Hunefer",
   "artist": "Egyptian",
@@ -82,6 +89,13 @@
   "year": "c. 1668",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Astronomer_-_1668.jpg"
+ },
+ "balance": {
+  "title": "Woman Holding a Balance",
+  "artist": "Johannes Vermeer",
+  "year": "c. 1664",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Woman_Holding_a_Balance_-_Google_Art_Project.jpg"
  },
  "ballet-master": {
   "title": "The Ballet Class",
@@ -139,6 +153,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:El_ciego_de_la_guitarra.jpg"
  },
+ "blind-leading": {
+  "title": "The Blind Leading the Blind",
+  "artist": "Pieter Bruegel the Elder",
+  "year": "1568",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_(1568)_The_Blind_Leading_the_Blind.jpg"
+ },
  "bone-spectre": {
   "title": "Takiyasha the Witch and the Skeleton Spectre",
   "artist": "Utagawa Kuniyoshi",
@@ -159,6 +180,13 @@
   "year": "c. 1850",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_-_%22The_Bookworm%22.jpg"
+ },
+ "both-members": {
+  "title": "Both Members of This Club",
+  "artist": "George Bellows",
+  "year": "1909",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Both_Members_of_This_Club_George_Bellows.jpeg"
  },
  "boy-in-red": {
   "title": "Manuel Osorio Manrique de Zúñiga",
@@ -244,6 +272,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_Cheater_with_the_Ace_of_Diamonds_-_WGA12334.jpg"
  },
+ "carmilla": {
+  "title": "Illustration for Carmilla",
+  "artist": "David Henry Friston",
+  "year": "1872",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Carmilla.jpg"
+ },
  "carnival-crowd": {
   "title": "The Fight Between Carnival and Lent",
   "artist": "Pieter Bruegel the Elder",
@@ -328,6 +363,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:El_archiduque_Leopoldo_Guillermo_en_su_galer%C3%ADa_de_pinturas_en_Bruselas_(David_Teniers_II).jpg"
  },
+ "consequences": {
+  "title": "The Consequences, from The Disasters of War",
+  "artist": "Francisco Goya",
+  "year": "1810s",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Goya-Guerra_(72).jpg"
+ },
+ "conspirators": {
+  "title": "The Conspiracy of the Batavians under Claudius Civilis",
+  "artist": "Rembrandt",
+  "year": "c. 1661–62",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Conspiracy_of_Claudius_Civilis_by_Rembrandt_van_Rijn.jpg"
+ },
  "copyist": {
   "title": "Self-Portrait",
   "artist": "Judith Leyster",
@@ -363,6 +412,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Utro_v_sosnovom_lesu.jpg"
  },
+ "cudgels": {
+  "title": "Fight with Cudgels",
+  "artist": "Francisco Goya",
+  "year": "1820–23",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Francisco_de_Goya_y_Lucientes_-_Duelo_a_garrotazos.jpg"
+ },
  "cup-enchantress": {
   "title": "Circe Invidiosa",
   "artist": "John William Waterhouse",
@@ -384,6 +440,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Nuremberg_chronicles_-_Dance_of_Death_(CCLXIIIIv).jpg"
  },
+ "dante-and-virgil": {
+  "title": "Dante and Virgil",
+  "artist": "William-Adolphe Bouguereau",
+  "year": "1850",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:William_Bouguereau_-_Dante_and_Virgile_-_Google_Art_Project_2.jpg"
+ },
  "daphne": {
   "title": "Apollo and Daphne",
   "artist": "Piero del Pollaiuolo",
@@ -397,6 +460,27 @@
   "year": "about 1610",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:David_with_the_Head_of_Goliath-Caravaggio_(1610).jpg"
+ },
+ "dead-man": {
+  "title": "The Dead Man Restored to Life",
+  "artist": "Washington Allston",
+  "year": "1811",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:%27The_Dead_Man_Restored_to_Life_by_Touching_the_Bones_of_the_Prophet_Elisha%27_by_Washington_Allston.JPG"
+ },
+ "derby": {
+  "title": "The Derby at Epsom",
+  "artist": "Théodore Géricault",
+  "year": "1821",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jean_Louis_Th%C3%A9odore_G%C3%A9ricault_001.jpg"
+ },
+ "desire": {
+  "title": "À mon seul désir, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_Mon_seul_d%C3%A9sir_(La_Dame_%C3%A0_la_licorne)_-_Mus%C3%A9e_de_Cluny_Paris_-_la_Dame_en_pied.jpg"
  },
  "desperate-man": {
   "title": "The Desperate Man",
@@ -425,6 +509,13 @@
   "year": "c. 1653",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Willem_Kalf,_Still_Life_with_Drinking-Horn,_c._1653,_oil_on_canvas,_National_Gallery.png"
+ },
+ "drowned-ghost": {
+  "title": "The Drowned Man’s Ghost Tries to Claim a New Victim for the Sea",
+  "artist": "Thorvald Niss",
+  "year": "before 1905",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Thorvald_Niss_-_The_drowned_man%27s_ghost_tries_to_claim_a_new_victim_for_the_sea_-_Google_Art_Project.jpg"
  },
  "drowning-dog": {
   "title": "The Dog",
@@ -467,6 +558,13 @@
   "year": "c. 1740s",
   "licence": "CC0",
   "source": "https://www.metmuseum.org/art/collection/search/400112"
+ },
+ "emperor-returns": {
+  "title": "Napoleon Rising Out of His Tomb",
+  "artist": "Horace Vernet",
+  "year": "1840",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Horace_Vernet_-_Napoleon_Rising_Out_of_His_Tomb_-_Fuji_Museum.jpg"
  },
  "erlking": {
   "title": "The Erlking",
@@ -516,6 +614,13 @@
   "year": "1694",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Pierre_Mignard_(1610-1695)_-_Time_Clipping_Cupid%27s_Wings_(1694).jpg"
+ },
+ "fencing-book": {
+  "title": "Fencing Book, plate 67",
+  "artist": "Hans Talhoffer",
+  "year": "1467",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:De_Fechtbuch_Talhoffer_067.jpg"
  },
  "ferryman": {
   "title": "Landscape with Charon Crossing the Styx",
@@ -608,6 +713,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Kuzu_no_ha_LCCN2008660366.jpg"
  },
+ "foxfires": {
+  "title": "New Year’s Eve Foxfires at the Changing Tree, Ōji",
+  "artist": "Utagawa Hiroshige",
+  "year": "1857",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hiroshige,_New_Year%27s_Eve_foxfires_at_the_changing_tree,_Oji,_1857.jpg"
+ },
  "fruit-boy": {
   "title": "Boy with a Basket of Fruit",
   "artist": "Caravaggio",
@@ -649,6 +761,13 @@
   "year": "c. 1863",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Elihu_Vedder_-_Fisherman_and_the_Genie_-_06.2431_-_Museum_of_Fine_Arts.jpg"
+ },
+ "geometer": {
+  "title": "God as Architect of the World",
+  "artist": "Unknown illuminator, Paris",
+  "year": "c. 1220–30",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:God_the_Geometer.jpg"
  },
  "giant-crossbow": {
   "title": "Giant Crossbow",
@@ -797,6 +916,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Assistants_and_George_Frederic_Watts_-_Hope_-_Google_Art_Project.jpg"
  },
+ "horatii": {
+  "title": "Oath of the Horatii",
+  "artist": "Jacques-Louis David",
+  "year": "1784",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jacques-Louis_David_-_Oath_of_the_Horatii_-_Google_Art_Project.jpg"
+ },
  "hungry-lion": {
   "title": "The Hungry Lion Throws Itself on the Antelope",
   "artist": "Henri Rousseau",
@@ -825,6 +951,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Gustave_Moreau_-_Hercules_and_the_Lernaean_Hydra_-_1964.231_-_Art_Institute_of_Chicago.jpg"
  },
+ "ictu-oculi": {
+  "title": "In Ictu Oculi",
+  "artist": "Juan de Valdés Leal",
+  "year": "c. 1671",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Valdes_Leal_-_In_Ictu_Oculi.jpg"
+ },
  "idle-philosopher": {
   "title": "Philosopher in Meditation",
   "artist": "Rembrandt",
@@ -838,6 +971,27 @@
   "year": "1880–91",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg"
+ },
+ "jacob": {
+  "title": "Jacob Wrestling with the Angel",
+  "artist": "Rembrandt",
+  "year": "c. 1659",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_Jacob_Wrestling_with_the_Angel_-_Google_Art_Project.jpg"
+ },
+ "job": {
+  "title": "Job",
+  "artist": "Léon Bonnat",
+  "year": "1880",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:L%C3%A9on_Bonnat_-_Job.jpg"
+ },
+ "judith": {
+  "title": "Judith Slaying Holofernes",
+  "artist": "Artemisia Gentileschi",
+  "year": "c. 1620",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Artemisia_Gentileschi_-_Giuditta_decapita_Oloferne_-_Google_Art_Project-Adjust.jpg"
  },
  "king-arthur": {
   "title": "King Arthur",
@@ -867,6 +1021,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Victor_Vasnetsov_-_Knight_at_the_Crossroads_-_Google_Art_Project.jpg"
  },
+ "koheiji": {
+  "title": "Kohada Koheiji",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1831",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gespenst_by_Hokusai.jpg"
+ },
  "koschei": {
   "title": "Koschei",
   "artist": "Sergey Malyutin",
@@ -887,6 +1048,20 @@
   "year": "1888",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg"
+ },
+ "lady-lilith": {
+  "title": "Lady Lilith",
+  "artist": "Dante Gabriel Rossetti",
+  "year": "1867",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lady_Lilith_MET_DP289717.jpg"
+ },
+ "lamia": {
+  "title": "Lamia and the Soldier",
+  "artist": "John William Waterhouse",
+  "year": "1905",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Lamia_and_the_Soldier.jpg"
  },
  "lamp-demon": {
   "title": "Saint Wolfgang and the Devil",
@@ -915,6 +1090,13 @@
   "year": "1656",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg"
+ },
+ "last-judgment": {
+  "title": "The Last Judgment",
+  "artist": "Rogier van der Weyden",
+  "year": "1440s",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rogier_van_der_Weyden_-_Beaune_Altarpiece_(1443).jpg"
  },
  "last-sword": {
   "title": "Sir Bedivere Throwing Excalibur into the Lake",
@@ -958,6 +1140,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:B159_Rembrandt.jpg"
  },
+ "love-and-pain": {
+  "title": "Vampire (Love and Pain)",
+  "artist": "Edvard Munch",
+  "year": "1895",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_Vampire_(1895)_-_Google_Art_Project.jpg"
+ },
  "lute-player": {
   "title": "The Lute Player",
   "artist": "Caravaggio",
@@ -978,6 +1167,13 @@
   "year": "1884",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Madame_X_(Madame_Pierre_Gautreau),_John_Singer_Sargent,_1884_(unfree_frame_crop).jpg"
+ },
+ "magi": {
+  "title": "Journey of the Magi",
+  "artist": "Benozzo Gozzoli",
+  "year": "1459",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gozzoli_magi.jpg"
  },
  "magic-circle": {
   "title": "The Magic Circle",
@@ -1013,6 +1209,13 @@
   "year": "c. 1640",
   "licence": "CC BY 2.0",
   "source": "https://commons.wikimedia.org/wiki/File:L%27all%C3%A9gorie_de_la_Simulation_(mus%C3%A9e_des_beaux-arts,_Angers)_(14932303058).jpg"
+ },
+ "medal-man": {
+  "title": "Portrait of a Man with a Medal of Cosimo the Elder",
+  "artist": "Sandro Botticelli",
+  "year": "c. 1474",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_Portrait_of_a_Man_with_a_Medal_of_Cosimo_the_Elder.jpg"
  },
  "medea": {
   "title": "Medea",
@@ -1055,6 +1258,13 @@
   "year": "1532",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Hans_Holbein_der_J%C3%BCngere_-_Der_Kaufmann_Georg_Gisze_-_Google_Art_Project.jpg"
+ },
+ "mercury": {
+  "title": "Mercury",
+  "artist": "Hendrick Goltzius",
+  "year": "1611",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hendrick_Goltzius_-_Mercury_-_44_-_Mauritshuis.jpg"
  },
  "milkmaid": {
   "title": "The Milkmaid",
@@ -1133,6 +1343,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Lady_at_the_Virginal_with_a_Gentleman,_%27The_Music_Lesson%27_-_Google_Art_Project.jpg"
  },
+ "nada": {
+  "title": "Nothing, from The Disasters of War",
+  "artist": "Francisco Goya",
+  "year": "1810s",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Goya-Guerra_(69).jpg"
+ },
  "narcissus": {
   "title": "Narcissus",
   "artist": "Caravaggio",
@@ -1153,6 +1370,13 @@
   "year": "1910",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Walter_Crane_-_Neptune%27s_Horses_(1910).jpg"
+ },
+ "newton": {
+  "title": "Newton",
+  "artist": "William Blake",
+  "year": "1795–c. 1805",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Newton-WilliamBlake.jpg"
  },
  "night-and-sleep": {
   "title": "Night and Sleep",
@@ -1273,6 +1497,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Frans_Hals_021.jpg"
  },
+ "pacioli": {
+  "title": "Portrait of Luca Pacioli",
+  "artist": "Attributed to Jacopo de’ Barbari",
+  "year": "c. 1495–1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pacioli.jpg"
+ },
  "pact": {
   "title": "Second part of the pact of Urbain Grandier",
   "artist": "Unknown hand",
@@ -1329,6 +1560,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Penelope_and_the_Suitors_-_John_William_Waterhouse_-_ABDAG003035.jpg"
  },
+ "perseus": {
+  "title": "Perseus Turning Phineus to Stone",
+  "artist": "Jean-Marc Nattier",
+  "year": "1718",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jean-Marc_Nattier_-_Perseus,_under_the_protection_of_Minerva,_turns_Phineus_to_stone_by_brandishing_the_head_of_Medusa.jpg"
+ },
+ "pesta": {
+  "title": "Pesta on the Stairs",
+  "artist": "Theodor Kittelsen",
+  "year": "1890s",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Pesta_on_the_Stairs_-_NG.K%26H.1982.0026_-_National_Museum_of_Art,_Architecture_and_Design.jpg"
+ },
  "pestilence": {
   "title": "Plague",
   "artist": "Arnold Böcklin",
@@ -1356,6 +1601,13 @@
   "year": "1912",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg"
+ },
+ "pickled-herring": {
+  "title": "Skeletons Fighting over a Pickled Herring",
+  "artist": "James Ensor",
+  "year": "1891",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:James_Ensor,_Skeletons_Fighting_Over_a_Pickled_Herring_-_Mus%C3%A9es_royaux_des_Beaux-Arts_de_Belgique,_Brussels.jpg"
  },
  "picture-dealer": {
   "title": "The Shop Sign of Gersaint",
@@ -1413,6 +1665,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_-_Der_arme_Poet_(Neue_Pinakothek).jpg"
  },
+ "pope-formosus": {
+  "title": "Pope Formosus and Stephen VI",
+  "artist": "Jean-Paul Laurens",
+  "year": "1870",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jean_Paul_Laurens_Le_Pape_Formose_et_Etienne_VI_1870.jpg"
+ },
+ "postman": {
+  "title": "Portrait of the Postman Joseph Roulin",
+  "artist": "Vincent van Gogh",
+  "year": "1888",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Bildnis_Josepf_Roulin,_an_einem_Tisch_sitzend.jpeg"
+ },
  "potato-supper": {
   "title": "The Potato Eaters",
   "artist": "Vincent van Gogh",
@@ -1426,6 +1692,13 @@
   "year": "1508",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project.jpg"
+ },
+ "premature-burial": {
+  "title": "The Premature Burial",
+  "artist": "Antoine Wiertz",
+  "year": "1854",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Wiertz_burial.jpg"
  },
  "priestess-of-fumes": {
   "title": "Priestess of Delphi",
@@ -1496,6 +1769,20 @@
   "year": "1908",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Puck,_a_sprite_Rackham.jpg"
+ },
+ "pythagoreans": {
+  "title": "Pythagoreans Celebrate the Sunrise",
+  "artist": "Fyodor Bronnikov",
+  "year": "1869",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bronnikov_gimnpifagoreizev.jpg"
+ },
+ "queen-of-the-night": {
+  "title": "The Night-Blowing Cereus",
+  "artist": "After Philip Reinagle",
+  "year": "1807",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Night-blowing_cereus.jpg"
  },
  "raft": {
   "title": "The Raft of the Medusa",
@@ -1770,6 +2057,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Frederic_Edwin_Church_-_Aurora_Borealis_-_Google_Art_Project.jpg"
  },
+ "room.old-cemetery": {
+  "title": "The Jewish Cemetery",
+  "artist": "Jacob van Ruisdael",
+  "year": "1654–55",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jacob_Isaackszoon_van_Ruisdael_-_The_Jewish_Cemetery_(1654_or_1655).jpg"
+ },
  "room.opera-stage": {
   "title": "The Orchestra at the Opera",
   "artist": "Edgar Degas",
@@ -1917,6 +2211,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Martin_-_Sadak_in_Search_of_the_Waters_of_Oblivion_-_1566-1983_-_Saint_Louis_Art_Museum.jpg"
  },
+ "room.whitby": {
+  "title": "Whitby",
+  "artist": "John Atkinson Grimshaw",
+  "year": "undated",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Atkinson_Grimshaw_-_Whitby_-_B2012.28_-_Yale_Center_for_British_Art.jpg"
+ },
  "room.white-church": {
   "title": "Interior of Saint Bavo, Haarlem",
   "artist": "Pieter Saenredam",
@@ -2001,6 +2302,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Unknown_maker,_Italian,_probably_Genoese_School_-_The_Death_of_Samson_-_Google_Art_Project.jpg"
  },
+ "saraswati": {
+  "title": "Goddess Saraswati",
+  "artist": "Raja Ravi Varma",
+  "year": "1896",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Raja_Ravi_Varma,_Goddess_Saraswati.jpg"
+ },
  "sardanapalus": {
   "title": "The Death of Sardanapalus",
   "artist": "Eugène Delacroix",
@@ -2043,12 +2351,61 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Vrubel_Demon.jpg"
  },
+ "sebastian": {
+  "title": "Saint Sebastian",
+  "artist": "Andrea Mantegna",
+  "year": "c. 1480",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Andrea_Mantegna_088.jpg"
+ },
+ "second": {
+  "title": "The Duel of Onegin and Lensky",
+  "artist": "Ilya Repin",
+  "year": "1899",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Yevgeny_Onegin_by_Repin.jpg"
+ },
  "second-thoughts": {
   "title": "The Virgin and Christ Child with a cat",
   "artist": "Leonardo da Vinci",
   "year": "1478–1481",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_-_1856,0621.1,_The_Virgin_and_Christ_Child_with_a_cat_(cropped).jpg"
+ },
+ "sense-hearing": {
+  "title": "Hearing, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_L%27Ou%C3%AFe_(La_Dame_%C3%A0_la_licorne)_-_Mus%C3%A9e_de_Cluny_Paris.jpg"
+ },
+ "sense-sight": {
+  "title": "Sight, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_Le_Vue_(La_Dame_%C3%A0_la_licorne)_-_La_Dame_-_Mus%C3%A9e_de_Cluny_Paris.jpg"
+ },
+ "sense-smell": {
+  "title": "Smell, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_L%27Odorat_(La_Dame_%C3%A0_la_licorne)_-_Mus%C3%A9e_de_Cluny_Paris.jpg"
+ },
+ "sense-taste": {
+  "title": "Taste, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_Le_Go%C3%BBt_(La_Dame_%C3%A0_la_licorne)_-_La_Dame_-_Mus%C3%A9e_de_Cluny_Paris.jpg"
+ },
+ "sense-touch": {
+  "title": "Touch, from The Lady and the Unicorn",
+  "artist": "Unknown weavers",
+  "year": "c. 1500",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Toulouse)_Le_toucher_(La_Dame_%C3%A0_la_licorne)_-_Mus%C3%A9e_de_Cluny_Paris.jpg"
  },
  "shade": {
   "title": "Self-Portrait with Death Playing the Fiddle",
@@ -2113,6 +2470,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Vesalius_Fabrica_p163.jpg"
  },
+ "skeleton-painter": {
+  "title": "Skeleton Painter in His Studio",
+  "artist": "James Ensor",
+  "year": "1896",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Ensor_-_Pintor_esqueletizado_en_su_taller.jpg"
+ },
  "sleep-of-reason": {
   "title": "The Sleep of Reason Produces Monsters",
   "artist": "Francisco Goya",
@@ -2126,6 +2490,13 @@
   "year": "1897",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:La_Boh%C3%A9mienne_endormie.jpg"
+ },
+ "sleeping-giant": {
+  "title": "The Sleeping Hercules and the Pygmies",
+  "artist": "Lucas Cranach the Younger",
+  "year": "1551",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dresden,_Gem%C3%A4ldegalerie_Alte_Meister,_Lucas_Cranach_d.J.,_der_schlafende_Herkules_und_die_Pygm%C3%A4en.jpg"
  },
  "sleeping-king": {
   "title": "The Last Sleep of Arthur in Avalon",
@@ -2421,6 +2792,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Strudwick_-_A_Golden_Thread.jpg"
  },
+ "three-graces": {
+  "title": "The Three Graces",
+  "artist": "Raphael",
+  "year": "c. 1504–05",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Raffael_010.jpg"
+ },
  "three-musicians": {
   "title": "The Three Musicians",
   "artist": "Diego Velázquez",
@@ -2526,6 +2904,34 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_The_Valkyrie_-_NG.M.00259_-_National_Museum_of_Art,_Architecture_and_Design.jpg"
  },
+ "vampire": {
+  "title": "The Vampire",
+  "artist": "Philip Burne-Jones",
+  "year": "1897",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Burne-Jones-le-Vampire.jpg"
+ },
+ "velata": {
+  "title": "La Velata",
+  "artist": "Raphael",
+  "year": "c. 1516",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Raffaello_Sanzio_-_La_Donna_Velata.jpg"
+ },
+ "venice": {
+  "title": "Procession in Saint Mark’s Square",
+  "artist": "Gentile Bellini",
+  "year": "1496",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Accademia_-_Procession_in_piazza_San_Marco_by_Gentile_Bellini.jpg"
+ },
+ "voivode": {
+  "title": "Portrait of Vlad the Impaler",
+  "artist": "Unknown painter",
+  "year": "16th century",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Vlad_Tepes_002.jpg"
+ },
  "vulcan": {
   "title": "Vulcan at His Forge",
   "artist": "Pompeo Batoni",
@@ -2630,6 +3036,13 @@
   "year": "1903",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:The_Wounded_Angel_-_Hugo_Simberg.jpg"
+ },
+ "wrestlers": {
+  "title": "The Wrestlers",
+  "artist": "Gustave Courbet",
+  "year": "1853",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustave_Courbet_-_The_Wrestlers_-_Google_Art_Project.jpg"
  },
  "writing-on-the-wall": {
   "title": "Belshazzar’s Feast",

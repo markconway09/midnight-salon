@@ -53,7 +53,7 @@ fn asset(path: &str) -> Option<(Cow<'static, [u8]>, String)> {
 }
 
 enum Ask {
-    ToggleFullscreen,
+    Fullscreen(bool),
 }
 
 /// Decks, settings and logs live in the usual per-user folder.
@@ -70,8 +70,11 @@ fn window() -> Result<(), Failure> {
         .with_min_inner_size(LogicalSize::new(380.0, 600.0));
     #[cfg(windows)]
     {
-        use tao::platform::windows::IconExtWindows;
-        window = window.with_window_icon(tao::window::Icon::from_resource(1, None).ok());
+        use tao::{dpi::PhysicalSize, platform::windows::{IconExtWindows, WindowBuilderExtWindows}, window::Icon};
+        // The title bar and the taskbar each get a picture made for their size on this screen.
+        let scale = events.primary_monitor().map_or(1.0, |m| m.scale_factor());
+        let icon = |size: f64| Icon::from_resource(1, Some(PhysicalSize::new((size * scale).round() as u32, (size * scale).round() as u32))).ok();
+        window = window.with_window_icon(icon(16.0)).with_taskbar_icon(icon(24.0));
     }
     let window = window.build(&events)?;
 
@@ -98,13 +101,13 @@ fn window() -> Result<(), Failure> {
             }
             NewWindowResponse::Deny
         })
-        .with_initialization_script(
-            "addEventListener('keydown', (e) => { if (e.key === 'F11') { e.preventDefault(); window.ipc.postMessage('fullscreen'); } });",
-        )
         // The page asks for full screen, for the log folder, or for lines to be added to a log.
         .with_ipc_handler(move |message| match message.body().as_str() {
-            "fullscreen" => {
-                let _ = proxy.send_event(Ask::ToggleFullscreen);
+            "fullscreen on" => {
+                let _ = proxy.send_event(Ask::Fullscreen(true));
+            }
+            "fullscreen off" => {
+                let _ = proxy.send_event(Ask::Fullscreen(false));
             }
             "logs" => logs.open(),
             body => {
@@ -119,10 +122,7 @@ fn window() -> Result<(), Failure> {
         let _keep = &view;
         *flow = ControlFlow::Wait;
         match event {
-            Event::UserEvent(Ask::ToggleFullscreen) => {
-                let next = window.fullscreen().is_none().then_some(Fullscreen::Borderless(None));
-                window.set_fullscreen(next);
-            }
+            Event::UserEvent(Ask::Fullscreen(on)) => window.set_fullscreen(on.then_some(Fullscreen::Borderless(None))),
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
             _ => {}
         }

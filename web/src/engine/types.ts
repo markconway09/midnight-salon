@@ -3,6 +3,7 @@ export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
 export const HOURS = 6;
 export const DECK_SIZE = 12;
+/** Cards a hand can hold, before anything on the table makes it bigger. */
 export const HAND_LIMIT = 7;
 export const ROOM_SPACES = 4;
 
@@ -21,6 +22,10 @@ export interface Card {
   revealed: boolean;
   /** True when the card did not start in its owner's deck. */
   created: boolean;
+  /** What made it: the id of a card, 'room.' and the id of a room, or 'house' for the house rule. Empty for a card out of somebody's deck. */
+  maker: string;
+  /** The cards behind it, whose look it wears: the one that started it all first, and its own maker last. Only ever its owner's cards. */
+  wears: string;
   /** Whose deck it started in, or null if it was made during the match. */
   home: Side | null;
   moves: number;
@@ -49,6 +54,14 @@ export interface Card {
   repaints: number;
   /** Times its Cost and Power have traded places. */
   distorts: number;
+  /** Played, but kept face down until the end of the last hour. */
+  veiled: boolean;
+  /** How many cards its side had lost when this one was, itself included. The newest on the lost pile has the most. */
+  lostAt: number;
+  /** It has been Exhumed, which only happens once per match. */
+  risen: boolean;
+  /** The thing it does just once per match has happened. */
+  once: boolean;
 }
 
 export interface Player {
@@ -70,7 +83,7 @@ export interface Player {
   /** Added to every card's Cost during the hour stored in taxHour. */
   taxHour: number;
   raised: boolean;
-  stats: { destroyed: number; discarded: number; moved: number; returned: number; unveils: number; touches: number; commissions: number; sketches: number; repaints: number; distorts: number };
+  stats: { destroyed: number; discarded: number; moved: number; returned: number; unveils: number; touches: number; commissions: number; sketches: number; repaints: number; distorts: number; /** Duels its cards have won. */ duels: number; /** Power its cards have made enemy cards lose. */ drained: number; /** Hours in which it spent every candle. */ full: number };
   /** Def ids of Unveil abilities triggered, oldest first. */
   history: string[];
   /** Def id of the last On Display card this side played. */
@@ -78,6 +91,8 @@ export interface Player {
   /** Wild Hunt Power that is waiting for space in the hand. */
   hunt: number;
   playedThisHour: number;
+  /** The last hour in which this side spent every candle. */
+  fullHour: number;
   /** Hour during which every card costs 4. */
   flatHour: number;
   /** The last card this side played that wasn’t a Sketch. */
@@ -89,6 +104,10 @@ export interface Player {
   vows: { uid: number; what: string }[];
   /** The last tarot card this side read, for an ability that repeats it. */
   read: string;
+  /** Def ids of the Senses this side has played, in that order. They count from then on, wherever the cards end up. */
+  senses: string[];
+  /** One of this side's cards may move to this room by hand in this hour, and which card said so. */
+  calls: { room: number; hour: number; by: number }[];
 }
 
 export interface Room {
@@ -115,8 +134,12 @@ export type Intent =
 export interface Result {
   winner: Side | null;
   florins: number;
-  reason: 'rooms' | 'power' | 'draw' | 'retreat';
+  /** A forfeit is what it's called when somebody lost the connection and didn't come back. */
+  reason: 'rooms' | 'power' | 'draw' | 'retreat' | 'forfeit';
 }
+
+/** Whether a match went on until dawn. */
+export const isPlayedOut = (r: Result | null | undefined): boolean => !!r && r.reason !== 'retreat' && r.reason !== 'forfeit';
 
 export interface State {
   rng: number;
@@ -124,12 +147,18 @@ export interface State {
   hour: number;
   players: [Player, Player];
   rooms: Room[];
-  /** Side that reveals first this hour. */
+  /** Side that reveals first this hour: whoever is winning when it's time to plan, or either of them if nobody is. */
   first: Side;
   stake: number;
   /** Raises waiting to take effect. */
   pending: number;
   queue: { side: Side; uid: number; kind: 'play' | 'move' | 'touch'; paid?: number }[];
+  /** Cards kept face down until the end of the last hour, in the order they were played. */
+  held: { uid: number; paid: number }[];
+  /** Hour during which every card played stays face down, and the card behind that. */
+  veil: { hour: number; by: number };
+  /** The house rule both players play by, or ''. */
+  house: string;
   result: Result | null;
 }
 
@@ -138,11 +167,11 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
-  what: 'unveil' | 'display' | 'hour' | 'touch' | 'sketch' | 'pinned' | 'stone' | 'change' | 'cross' | 'doom';
+  what: 'unveil' | 'display' | 'hour' | 'touch' | 'sketch' | 'pinned' | 'stone' | 'change' | 'cross' | 'doom' | 'veil';
   text: string;
   /** The enemy card behind it, if it isn't the room itself. */
   by?: number;
@@ -160,6 +189,8 @@ export interface Notice {
 
 export interface GameEvent {
   t: EventType;
+  /** Which step of the match this belongs to. Everything one card or room sets off has the same number. */
+  beat: number;
   uid?: number;
   /** Card whose ability caused this, or the room if no card did. */
   src?: number;
@@ -171,6 +202,9 @@ export interface GameEvent {
   what?: Clash['what'];
   /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. */
   def?: string;
+  /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */
+  foe?: number;
+  odds?: [number, number];
   /** For 'candles': when the change counts. */
   when?: 'now' | 'next' | 'always' | 'last';
   snap: State;
@@ -179,4 +213,11 @@ export interface GameEvent {
 export type Archetype =
   | 'Embers' | 'Vanitas' | 'Wayfarers' | 'Fixtures' | 'Crowd' | 'Encore' | 'Patrons' | 'Forgers'
   | 'Blight' | 'Grand Works' | 'Solitude' | 'Nocturne' | 'Echo' | 'Gamblers' | 'Wardens' | 'Meddlers' | 'Commissions'
-  | 'Still Lifes' | 'Wild Hunt' | 'Candlelight' | 'Sketchbook' | 'Pentimento' | 'Caprichos';
+  | 'Still Lifes' | 'Wild Hunt' | 'Candlelight' | 'Sketchbook' | 'Pentimento' | 'Caprichos' | 'Duels' | 'Procession' | 'Golden Ratio'
+  | 'Revenants' | 'Sanguine';
+
+/** The newest card on the lost pile, or nothing. */
+export const lastLost = (s: State, side: Side): Card | undefined => {
+  const { discard, destroyed } = s.players[side], a = discard.at(-1), b = destroyed.at(-1);
+  return a && b ? (a.lostAt > b.lostAt ? a : b) : a ?? b;
+};

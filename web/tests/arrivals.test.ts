@@ -65,7 +65,7 @@ describe('Late arrivals', () => {
   });
   it('Koschei doubles every time', () => {
     const g = lab(), k = put(g, 0, 'koschei');
-    for (const n of [4, 8, 16]) { g.destroy(k); expect([k.room, g.raw(k), g.player(0).hand.includes(k)]).toEqual([-1, n, true]); g.summon(0, k, 0); }
+    for (const n of [2, 4, 8].map((x) => x * P('koschei'))) { g.destroy(k); expect([k.room, g.raw(k), g.player(0).hand.includes(k)]).toEqual([-1, n, true]); g.summon(0, k, 0); }
   });
   it('Polyphemus eats the room, except what can’t be destroyed', () => {
     const g = lab(); put(g, 0, 'milkmaid'); put(g, 0, 'fifer'); put(g, 0, 'rhinoceros');
@@ -88,7 +88,7 @@ describe('Late arrivals', () => {
   });
   it('the Unknown Woman and the Standard-Bearer bring something big', () => {
     const g = lab(); play(g, 0, 'unknown-woman');
-    const [x] = g.player(0).hand; expect([x.cost, g.costOf(x), g.raw(x) - P(x.def)]).toEqual([6, 4, -2]);
+    const [x] = g.player(0).hand; expect([x.cost, g.costOf(x), g.raw(x) - P(x.def)]).toEqual([6, 4, 0]);
     const h = lab(), s = play(h, 0, 'standard-bearer'), [y] = h.player(0).hand;
     expect(y.cost).toBeGreaterThanOrEqual(4); expect(y.cost).toBeLessThanOrEqual(6); expect(s.progress).toBe(1);
     h.s.players[0].deck = []; h.resolve([[], []]);
@@ -100,6 +100,8 @@ describe('Late arrivals', () => {
     put(g, 0, 'merchant', 1); expect([own, big, made].map((c) => g.costOf(c))).toEqual([1, 4, 3]);
     const hope = put(g, 0, 'hope'); expect([own, big, made].map((c) => g.costOf(c))).toEqual([1, 3, 2]);
     put(g, 0, 'grand-gallery'); expect([own, big, made].map((c) => g.costOf(c))).toEqual([1, 2, 1]);
+    // The Cost a card shows before it has been seen getting cheaper.
+    expect([own, big, made].map((c) => g.costOf(c, undefined, false))).toEqual([1, 4, 4]);
     hope.snuffed = true; expect(g.costOf(big)).toBe(4);
   });
   it('the Three Fates reach your other 3-Cost cards everywhere', () => {
@@ -118,7 +120,7 @@ describe('Late arrivals', () => {
   it('the Tax Gatherers set every Cost to 4 for one hour', () => {
     const g = lab(), a = g.give(0, 'milkmaid')!, b = g.give(1, 'red-dragon')!;
     play(g, 0, 'tax-gatherers'); expect([a, b].map((c) => g.costOf(c))).toEqual([4, 4]);
-    g.resolve([[], []]); expect([a, b].map((c) => g.costOf(c))).toEqual([1, 6]);
+    g.resolve([[], []]); expect([a, b].map((c) => g.costOf(c))).toEqual([1, CARDS['red-dragon'].cost]);
   });
   it('Anubis puts everyone back to their printed Power', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'medusa'), r = put(g, 1, 'rhinoceros'), far = put(g, 1, 'medusa', 1);
@@ -129,7 +131,7 @@ describe('Late arrivals', () => {
   it('the Tanuki copies a card in their hand and uses it', () => {
     const g = lab(), ally = put(g, 0, 'milkmaid'); g.give(1, 'sorceress'); const e = put(g, 1, 'medusa');
     const t = g.give(0, 'tanuki')!; g.buff(t, 2); play(g, 0, t);
-    expect([t.def, g.raw(t), e.def, ally.def]).toEqual(['sorceress', P('sorceress') + 2, 'pig', 'milkmaid']);
+    expect([t.def, g.raw(t), e.def, ally.def]).toEqual(['sorceress', P('sorceress') + 2 + 2, 'pig', 'milkmaid']);
   });
   it('Long-Arms reach the next room, and the middle one reaches both', () => {
     const g = lab(), a = put(g, 0, 'rokurokubi');
@@ -143,7 +145,7 @@ describe('Late arrivals', () => {
   });
   it('the Piper, Neptune and Noah bring cards that use their Unveil', () => {
     const g = lab(), h = g.give(0, 'fifer')!; const [m] = stock(g, 0, 'milkmaid'); play(g, 0, 'pied-piper');
-    expect([m.room, g.raw(h)]).toEqual([0, P('fifer') + 2]);
+    expect([m.room, g.raw(h)]).toEqual([0, P('fifer') + 3]);
     const n = lab(), x = n.give(0, 'sorceress')!, e = put(n, 1, 'medusa'); play(n, 0, 'neptune'); expect([x.room, e.def]).toEqual([0, 'pig']);
     const a = lab(), own = a.make(0, 'medusa', false), made = a.make(0, 'medusa'); a.player(0).hand.push(own, made);
     put(a, 0, 'noah'); a.resolve([[], []]); expect([own.room, made.room]).toEqual([-1, 0]);
@@ -169,20 +171,20 @@ describe('Late arrivals', () => {
   });
   it('the Sun King doubles, the Grand Gallery counts twice', () => {
     const g = lab(); put(g, 0, 'medusa'); put(g, 0, 'sun-king');
-    expect(g.total(0, 0)).toBe(2 * P('medusa')); expect(g.total(1, 0)).toBe(0);
-    put(g, 0, 'grand-gallery'); expect(g.total(0, 0)).toBe(4 * (P('medusa') + P('grand-gallery')));
+    expect(g.total(0, 0)).toBe(2 * (P('medusa') + P('sun-king'))); expect(g.total(1, 0)).toBe(0);
+    put(g, 0, 'grand-gallery'); expect(g.total(0, 0)).toBe(4 * (P('medusa') + P('sun-king') + P('grand-gallery')));
     const h = lab(), a = put(h, 0, 'milkmaid'); put(h, 0, 'lacemaker'); put(h, 0, 'rokurokubi'); put(h, 0, 'grand-gallery');
     expect([h.power(a), h.total(1, 0)]).toEqual([1 + 2, 4]);
   });
   it('the Apprentice learns from the deck, King Solomon shares, Death gets cheaper', () => {
     const g = lab(), h = g.give(0, 'fifer')!; stock(g, 0, 'old-shoes', 'milkmaid', 'medusa'); const a = play(g, 0, 'apprentice');
-    expect([a.def, g.acts(a), g.raw(a), g.raw(h)]).toEqual(['apprentice', 'milkmaid', P('apprentice'), P('fifer') + 2]);
+    expect([a.def, g.acts(a), g.raw(a), g.raw(h)]).toEqual(['apprentice', 'milkmaid', P('apprentice'), P('fifer') + 3]);
     const s = lab(), big = put(s, 0, 'medusa'); s.buff(big, 3); put(s, 0, 'milkmaid'); play(s, 0, 'king-solomon');
-    expect(big.room).toBe(-1); expect([1, 2].map((r) => s.at(r, 0).map((c) => [c.def, s.raw(c)]))).toEqual([[['medusa', P('medusa') + 3]], [['medusa', P('medusa') + 3]]]);
+    expect(big.room).toBe(-1); expect([1, 2].map((r) => s.at(r, 0).map((c) => [c.def, s.raw(c)]))).toEqual([[['medusa', P('medusa') + 4]], [['medusa', P('medusa') + 4]]]);
     const d = s.give(0, 'angel-of-death')!; s.destroy(put(s, 1, 'milkmaid')); expect(s.costOf(d)).toBe(CARDS['angel-of-death'].cost - 2);
   });
   it('play whole matches without breaking anything', () => {
-    const fresh = STARTER_DECKS.slice(46); expect(fresh.length).toBe(15);
+    const fresh = STARTER_DECKS.slice(46, 61); expect(fresh.length).toBe(15);
     fresh.forEach((a, i) => fresh.forEach((b, k) => playOut(500 + i * 10 + k, [a.cards, b.cards], 'visitor', { check: (g) => expect(problems(g.s), `${a.id} ${b.id}`).toEqual([]) })));
   }, 60_000);
 });

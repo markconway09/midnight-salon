@@ -57,7 +57,7 @@ room('chalk-cliffs', 'The Chalk Cliffs', 'Each side only has space for three car
 room('snowy-pass', 'The Snowy Pass', 'Cards here have −1 Power.', { power: () => -1 });
 room('smoking-summit', 'The Smoking Summit', 'Cards here that cost 1 have +2 Power.', { power: (g, _, c) => (g.price(c) === 1 ? 2 : 0) });
 room('titans-goblet', 'The Titan’s Goblet', 'Cards here that cost 5 or more have +3 Power.', { power: (g, _, c) => (g.price(c) >= 5 ? 3 : 0) });
-room('northern-lights', 'Northern Lights', 'The strongest card here has +4 Power, not counting other bonuses.', {
+room('northern-lights', 'Northern Lights', 'The strongest card(s) here have +4 Power, not counting other bonuses.', {
   power: (g, r, c) => ([...g.at(r, 0), ...g.at(r, 1)].every((x) => g.raw(x) <= g.raw(c)) ? 4 : 0),
 });
 room('moonlit-river', 'The Moonlit River', 'You have +5 Power here if you have exactly one card here.', { side: (g, r, s) => (g.at(r, s).length === 1 ? 5 : 0) });
@@ -74,7 +74,7 @@ room('unfinished-tower', 'The Unfinished Tower', 'The first player to fill their
   },
 });
 room('starry-village', 'The Starry Village', 'Whoever is winning here has +1 candle each hour.', {
-  candles: (g, r, s) => (g.total(r, s) > g.total(r, other(s)) ? 1 : 0),
+  candles: (g, r, s) => (g.winning(r) === s ? 1 : 0),
 });
 room('isle-of-the-dead', 'Isle of the Dead', 'When your card is discarded or destroyed, a 2-Power Shade arrives on your side here.', {
   onLost: (g, r, c) => { g.arrive(c.owner, 'shade', r); },
@@ -109,14 +109,14 @@ room('masked-ball', 'The Masked Ball', 'After a card is played here, it becomes 
 room('falling-rocket', 'The Falling Rocket', 'Each hour, a random card here gains +3 Power.', {
   onHour: (g, r) => g.buff(g.pick([...g.at(r, 0), ...g.at(r, 1)]), 3),
 });
-room('steam-railway', 'The Steam Railway', 'Each hour, the weakest card on each side here rides on to another random room.', {
-  onHour: (g, r) => { if (g.s.hour < HOURS) for (const s of sides) { const c = g.weakest(g.at(r, s)); if (c) g.moveRandom(c); } },
+room('steam-railway', 'The Steam Railway', 'Each hour, the weakest card(s) on each side here ride on to other random rooms.', {
+  onHour: (g, r) => { if (g.s.hour < HOURS) for (const s of sides) for (const c of g.weakest(g.at(r, s))) g.moveRandom(c); },
 });
 room('sunday-island', 'The Sunday Island', 'When this room opens, two 1-Power Strollers arrive on each side.', {
   onOpen: (g, r) => { for (const s of sides) for (let i = 0; i < 2; i++) g.arrive(s, 'stroller', r); },
 });
-room('mirror-bar', 'The Mirror Bar', 'At the end of hour 5, a copy of the strongest card on each side arrives here.', {
-  onHour: (g, r) => { if (g.s.hour === 5) for (const s of sides) { const c = g.strongest(g.at(r, s)); if (c) g.arrive(s, g.copyOf(c, s), r); } },
+room('mirror-bar', 'The Mirror Bar', 'At the end of hour 5, copies of the strongest card(s) on each side arrive here.', {
+  onHour: (g, r) => { if (g.s.hour === 5) for (const s of sides) for (const c of g.strongest(g.at(r, s))) g.arrive(s, g.copyOf(c, s), r); },
 });
 room('playground', 'The Playground', 'When this room opens, both players get two random 1-Cost cards.', {
   onOpen: (g) => { for (const s of sides) for (let i = 0; i < 2; i++) g.give(s, g.pick(g.oneCosts())!); },
@@ -138,8 +138,8 @@ room('golden-castle', 'The Golden Castle', 'When this room opens, both players h
 });
 room('quiet-bedroom', 'The Quiet Bedroom', 'Cards here with no abilities have +3 Power.', { power: (g, _, c) => (g.def(c).plain ? 3 : 0) });
 room('hunting-wood', 'The Hunting Wood', 'When this room opens, both players **Gather 3**.', { onOpen: (g) => { for (const s of sides) g.gather(s, 3); } });
-room('storm-city', 'City Under the Storm', 'At the end of each hour, the strongest card here loses 2 Power.', {
-  onHour: (g, r) => g.buff(g.strongest([...g.at(r, 0), ...g.at(r, 1)]), -2),
+room('storm-city', 'City Under the Storm', 'At the end of each hour, the strongest card(s) here lose 2 Power.', {
+  onHour: (g, r) => g.buffEach(g.strongest([...g.at(r, 0), ...g.at(r, 1)]), -2),
 });
 room('quiet-town', 'The Quiet Town', 'Nothing ever happens here.');
 room('carpet-bazaar', 'The Carpet Bazaar', 'When this room opens, the players swap a random card from their hands.', {
@@ -166,10 +166,16 @@ room('ninth-wave', 'The Ninth Wave', 'At the end of hour 5, every card here is s
     for (const s of sides) for (const c of g.at(r, s)) g.moveRandom(c);
   },
 });
-room('almond-orchard', 'Orchard in Blossom', 'At the end of each hour, the weakest card on each side here gains +1 Power.', {
-  onHour: (g, r) => { for (const s of sides) g.buff(g.weakest(g.at(r, s)), 1); },
+room('almond-orchard', 'Orchard in Blossom', 'At the end of each hour, the weakest card(s) on each side here gain +1 Power.', {
+  onHour: (g, r) => { for (const s of sides) g.buffEach(g.weakest(g.at(r, s)), 1); },
 });
 room('white-church', 'The White Church', 'Cards here can’t lose Power.', { calm: true });
+room('old-cemetery', 'The Old Cemetery', 'The first card each player loses is **Exhumed** here.', {
+  onLost: (g, r, c) => { const m = g.s.rooms[r].mark; if (!m[c.owner] && g.exhume(c, r)) m[c.owner] = 1; },
+});
+room('whitby', 'Whitby by Moonlight', 'When you play a card here, it **Drinks 1**.', {
+  onPlayed: (g, _, c) => { if (!g.isSketch(c)) g.drink(c, 1); },
+});
 room('architects-dream', 'The Architect’s Dream', 'You have +5 Power here if your cards here have at least three different Costs.', {
   side: (g, r, s) => (new Set(g.at(r, s).map((c) => g.price(c))).size >= 3 ? 5 : 0),
 });

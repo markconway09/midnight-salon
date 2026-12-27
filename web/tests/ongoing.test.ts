@@ -14,16 +14,16 @@ const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas'];
+  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
   'the-librarian': (s, t, g) => mine(s, t, g) * +isDisplay(t),
   connoisseur: (s, t, g) => 2 * mine(s, t, g) * +(t.home !== t.owner),
-  collector: (s, t, g) => 2 * mine(s, t, g) * +(printed(t) >= 5),
+  collector: (s, t, g) => 3 * mine(s, t, g) * +(printed(t) >= 5),
   'golden-helmet': (s, t, g) => mine(s, t, g) * (1 - here(s, t, g)),
-  pestilence: (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
-  'general-at-the-pass': (s, t, g) => 3 * mine(s, t, g) * +(t.moves > 0),
+  pestilence: (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g), 'sense-smell': (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
+  'general-at-the-pass': (s, t, g) => 4 * mine(s, t, g) * +(t.moves > 0),
   'the-infanta': (s, t, g) => 2 * mine(s, t, g) * +(printed(t) === 1),
   'the-colossus': (s, t, g) => -(1 - mine(s, t, g)) * (1 - here(s, t, g)),
   accolade: (s, t, g) => 3 * mine(s, t, g) * +t.touched,
@@ -31,7 +31,7 @@ const AURAS: Record<string, Rule> = {
   'echo-nymph': (s, t, g) => 2 * mine(s, t, g) * +(t.returns > 0),
   'king-of-kings': (s, t, g) => (mine(s, t, g) ? 3 : -1) * +(t.def === 'rubble'),
   picasso: (s, t, g) => 2 * mine(s, t, g) * +(t.distorts > 0),
-  'las-meninas': (s, t, g) => mine(s, t, g),
+  'las-meninas': (s, t, g) => mine(s, t, g) * (t.distorts ? 2 : 1),
 };
 const working = (g: Game, s: Card) => s.revealed && !s.snuffed && !s.stone && !(g.s.rooms[s.room].open && g.s.rooms[s.room].def === 'ruined-gallery');
 /** The abilities a card is using: its own, or for the Monkey Painter those of every enemy card but another Monkey Painter. */
@@ -51,7 +51,7 @@ function once(g: Game, s: Card, t: Card, id: string): number {
   const watch = g.table(t.owner).some((x) => using(g, x).includes('night-watch'));
   return watch && s.owner !== t.owner ? 0 : CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
-const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => p.from !== 'room' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
+const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => typeof p.from !== 'string' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
 function checkAll(g: Game, where: string): void {
   const on = g.table();
   for (const s of on) if (AURAS[acts(s)] || acts(s) === 'monkey-painter') for (const t of on) if (s.uid !== t.uid && given(g, s, t) !== owed(g, s, t)) {
@@ -76,7 +76,7 @@ function hour(g: Game, ...plays: [Card, number][]): void {
 describe('ongoing effects', () => {
   it('covers every card whose ongoing effect reaches other cards', () => {
     // Put each On Display card among varied neighbours and see which ones reach beyond themselves.
-    const reach = COLLECTION.filter((d) => d.display?.power).filter((d) => {
+    const reach = Object.values(CARDS).filter((d) => d.display?.power).filter((d) => {
       const g = lab(), s = g.summon(0, d.id, 0)!;
       const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
       others[0].moves = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1;
@@ -85,15 +85,15 @@ describe('ongoing effects', () => {
     expect(reach.map((d) => d.id).sort()).toEqual(Object.keys(AURAS).sort());
   });
 
-  it('rebuilds the reported board: Ballet Master 8, Lacemaker 1, Street Urchin 5', () => {
+  it('rebuilds the reported board: Ballet Master 9, Lacemaker 3, Street Urchin 6', () => {
     const g = lab(['unfinished-tower', 'lily-pond', 'mirror-bar']);
     const [boy, urchin, ballet, lace] = ['young-listener', 'street-urchin', 'ballet-master', 'lacemaker'].map((id) => g.give(0, id)!);
     g.buff(ballet, 2);
     hour(g, [boy, 0], [urchin, 0]);
     hour(g, [ballet, 0]);
     hour(g, [lace, 0], [urchin, 0]);
-    expect([ballet, lace, urchin].map((c) => g.power(c))).toEqual([8, 1, 5]);
-    expect(explain(g, urchin)).toBe(`5 = printed 1, changes +3, lacemaker#${lace.uid} +1`);
+    expect([ballet, lace, urchin].map((c) => g.power(c))).toEqual([9, 3, 6]);
+    expect(explain(g, urchin)).toBe(`6 = printed 2, changes +3, lacemaker#${lace.uid} +1`);
   });
 
   // Each source against each kind of target, arriving in every way a card can arrive.
@@ -138,7 +138,7 @@ describe('ongoing effects', () => {
     cheap.costMod = -1; dear.costMod = -3;
     hour(g, [cheap, 0], [dear, 0]);
     expect(given(g, infanta, cheap)).toBe(2);
-    expect(given(g, collector, dear)).toBe(2);
+    expect(given(g, collector, dear)).toBe(3);
   });
 
   it('knows whose deck a card started in after it changes sides', () => {

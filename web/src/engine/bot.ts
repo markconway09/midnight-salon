@@ -17,7 +17,12 @@ export function winChance(g: Game, side: Side): number {
   const left = HOURS - g.s.hour;
   const spread = g.s.result ? 0.4 : 1.6 + left * 1.5;
   const totals = g.totals();
-  const p = totals.map((t) => sigmoid((t[side] - t[other(side)]) / spread));
+  // Cards that stay face down until the end count for what they'll be worth then. Nobody knows what the other side is hiding.
+  if (!g.s.result) for (const x of g.s.held) { const c = g.find(x.uid); if (c?.veiled && c.room >= 0) totals[c.room][c.owner] += c.def === 'hidden' ? 5 : g.raw(c); }
+  const p = totals.map((t, r) => {
+    const claim = g.claim(r);
+    return claim === null ? sigmoid((t[side] - t[other(side)]) / spread) : claim === side ? 1 - 0.02 * left : 0.02 * left;
+  });
   const [a, b, c] = p;
   const two = a * b * (1 - c) + a * c * (1 - b) + b * c * (1 - a) + a * b * c;
   const diff = totals.reduce((n, t) => n + t[side] - t[other(side)], 0);
@@ -28,7 +33,9 @@ export function winChance(g: Game, side: Side): number {
 function score(g: Game, side: Side): number {
   const r = g.s.result;
   const chance = winChance(g, side);
-  if (r) return r.winner === side ? 1 + chance * 0.01 : r.winner === null ? 0.45 : chance * 0.3;
+  // It can't see what the other side is about to play, and a room that doesn't go by Power can't be lost to it.
+  const sure = r ? 0.12 * [0, 1, 2].filter((x) => g.claim(x) === side).length : 0;
+  if (r) return sure + (r.winner === side ? 1 + chance * 0.01 : r.winner === null ? 0.45 : chance * 0.3);
   const me = g.player(side), foe = g.player(other(side));
   const left = HOURS - g.s.hour + 1;
   let v = chance;
@@ -49,6 +56,13 @@ function score(g: Game, side: Side): number {
     if (d.touch && !c.touched) v += 0.001 * left;
     if (d.commission && !c.done) v += 0.004 * left + (0.04 * c.progress) / d.commission.goal;
   }
+  // A good card in the lost pile is worth something while there's still a way to Exhume it.
+  const digs = me.hand.filter((c) => g.def(c).digs).length + g.table(side).filter((c) => g.def(c).digs && g.def(c).touch && !c.touched).length;
+  if (digs) for (const c of g.graves(side).slice(0, digs)) v += 0.008 * Math.max(0, g.raw(c));
+  // The Senses are played for the sake of one card, so they're worth more the more of them there are, as long as that card can still be played.
+  const lady = [...me.hand, ...me.deck].find((c) => c.def === 'desire');
+  if (lady && left > 0) v += 0.025 * me.senses.length + (me.hand.includes(lady) ? 0.03 + 0.02 * me.senses.length : 0);
+  v += 0.008 * me.calls.filter((x) => x.hour >= g.s.hour).length;
   for (const room of g.s.rooms) if (room.lock[other(side)] === g.s.hour) v += 0.03;
   return v;
 }
@@ -80,8 +94,8 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
 
   const start: Option = { plan: [], state: root, value: judge([]) };
   let best = start;
-  // What some cards do depends on which card comes after them, so for those the order of the plan matters.
-  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).tarot);
+  // What some cards do depends on which cards come before or after them, so for those the order of the plan matters.
+  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils);
   let frontier = [start];
   for (let d = 0; d < depth && frontier.length; d++) {
     const next: Option[] = [];
@@ -130,7 +144,7 @@ function bet(g: Game, side: Side, level: Level, chance: number): { raise: boolea
   const { hour, stake, pending, players } = g.s;
   const risk = stake * 2 ** pending;
   const nerve = level === 'visitor' ? 0.35 : 0.7;
-  const wantsStakes = [...g.player(side).hand, ...g.table(side)].some((c) => c.def === 'insolent-letter' || c.def === 'cardsharp');
+  const wantsStakes = [...g.player(side).hand, ...g.table(side)].some((c) => c.def === 'insolent-letter' || c.def === 'cardsharp' || c.def === 'medal-man');
   const raise = !players[side].raised && hour >= 2
     && ((hour >= 4 && chance > 0.78 && g.rnd() < nerve) || (hour >= 3 && wantsStakes && chance > 0.5));
   const floor = hour >= HOURS ? 0.16 : hour >= 4 ? 0.12 : 0;

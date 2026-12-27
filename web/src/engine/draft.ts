@@ -1,5 +1,6 @@
 import { type CardDef, COLLECTION, CARDS } from './cards';
 import { MAX_TAGS } from './decks';
+import { HOUSE } from './house';
 import type { Archetype } from './types';
 
 /** What each of the twelve picks costs, so every draft ends up with something to play each hour. */
@@ -52,30 +53,64 @@ export function botDraft(rnd: Rnd = Math.random): string[] {
   return picks;
 }
 
-/** One draft: the picks, then the matches played with them until the lives run out. */
-export interface Draft { picks: string[]; offer: string[]; wins: number; losses: number; over: boolean }
+/**
+ * One draft: a house rule, twelve picks, then the matches played with them. It ends with the last candle, or with enough wins for a prize.
+ * A draft saved before there were house rules has none, and carries on without.
+ */
+export interface Draft {
+  picks: string[]; offer: string[]; wins: number; losses: number; over: boolean;
+  /** The house rules on offer before the first pick, and the one that was chosen. */
+  rules?: string[];
+  house?: string;
+  /** It won a prize that hasn't been chosen yet. */
+  due?: boolean;
+}
 export const LIVES = 3;
+/** What it costs to enter, in florins. */
+export const DRAFT_FEE = 10;
 /** Florins for each win, paid when the draft closes. */
 export const DRAFT_PAY = 3;
-export const newDraft = (rnd: Rnd = Math.random): Draft => ({ picks: [], offer: offer([], rnd), wins: 0, losses: 0, over: false });
+/** Wins that end a draft with a prize. */
+export const GOAL = 5;
+export const newDraft = (rnd: Rnd = Math.random): Draft => ({ picks: [], offer: offer([], rnd), wins: 0, losses: 0, over: false, rules: someRules(rnd), house: '' });
 export const drafted = (d: Draft) => d.picks.length === ROUNDS.length;
+/** Is the house rule still to be chosen? */
+export const ruling = (d: Draft) => !!d.rules?.length && !d.house;
 
+function someRules(rnd: Rnd): string[] {
+  const left = Object.keys(HOUSE), out: string[] = [];
+  while (out.length < CHOICES) out.push(left.splice(Math.floor(rnd() * left.length), 1)[0]);
+  return out;
+}
+export function chooseRule(d: Draft, id: string): boolean {
+  if (!ruling(d) || !d.rules!.includes(id)) return false;
+  d.house = id;
+  return true;
+}
 export function choose(d: Draft, id: string, rnd: Rnd = Math.random): boolean {
-  if (drafted(d) || !d.offer.includes(id)) return false;
+  if (ruling(d) || drafted(d) || !d.offer.includes(id)) return false;
   d.picks.push(id);
   d.offer = drafted(d) ? [] : offer(d.picks, rnd);
   return true;
 }
-/** Write down how a match went. Returns true when that was the last life. */
+/** Has it won enough, or lost too often, to go on? */
+export const spent = (d: Draft) => d.wins >= GOAL || d.losses >= LIVES;
+/** Write down how a match went. Returns true when that was the draft's last match. */
 export function record(d: Draft, won: boolean | null): boolean {
   if (d.over || !drafted(d)) return false;
   if (won) d.wins++; else if (won === false) d.losses++;
-  return d.losses >= LIVES;
+  return spent(d);
 }
 /** A saved draft that still makes sense, or nothing: cards may have been renamed or dropped since. */
 export function restore(d: Draft | null | undefined, rnd: Rnd = Math.random): Draft | null {
   const real = (id: string) => CARDS[id] && !CARDS[id].token;
   if (!d || !Array.isArray(d.picks) || !Array.isArray(d.offer) || !d.picks.every(real) || d.picks.length > ROUNDS.length) return null;
+  // Drafts used to begin the moment you looked in. One without a single pick was never entered.
+  if (!d.picks.length && !d.rules) return null;
   if (!drafted(d) && (d.offer.length !== CHOICES || !d.offer.every(real))) d.offer = offer(d.picks, rnd);
+  if (d.house && !HOUSE[d.house]) d.house = '';
+  if (d.rules && !d.rules.every((id) => HOUSE[id])) d.rules = d.picks.length ? [] : someRules(rnd);
+  // A rule can't change halfway through.
+  if (d.picks.length && ruling(d)) d.rules = [];
   return d;
 }

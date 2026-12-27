@@ -1,4 +1,4 @@
-# id | source file(s) on Wikimedia Commons, or met:ID / aic:ID, or = to keep the lead image already found | title | artist | year | crop x,y,width (fractions)[,pixels to fetch, when 1280 is too few]
+# id | source file(s) on Wikimedia Commons, or met:ID / aic:ID, or = to keep the lead image already found | title | artist | year | crop x,y,width (fractions)[,pixels to fetch, when 1280 is too few][,arch: it has a round top, so darken what’s outside it]
 goose-girl|=|The Goose Girl|William-Adolphe Bouguereau|1891|.05,.02,.9
 reverend-on-ice|=|The Skating Minister|Henry Raeburn|c. 1790s|.08,.02,.84
 street-urchin|=|The Young Beggar|Bartolomé Esteban Murillo|c. 1645–50|.4,.28,.55
@@ -381,3 +381,63 @@ ogre|Poucet8.JPG|The Ogre at Table, from Hop-o’-My-Thumb|Gustave Doré|1862|0.
 sardanapalus|La Mort de Sardanapale - Eugène Delacroix - Musée du Louvre Peintures RF 2346.jpg|The Death of Sardanapalus|Eugène Delacroix|1827|0.14,0.04,0.42,1920
 bewitched-man|El hechizado por fuerza, por Goya.jpg|The Bewitched Man|Francisco Goya|1798|0,0.3,0.72
 lamp-demon|Michael Pacher 004.jpg|Saint Wolfgang and the Devil|Michael Pacher|about 1471–75|0.5,0.03,0.5
+second|Yevgeny Onegin by Repin.jpg|The Duel of Onegin and Lensky|Ilya Repin|1899|0.38,0,0.6
+fencing-book|De Fechtbuch Talhoffer 067.jpg|Fencing Book, plate 67|Hans Talhoffer|1467|0.21,0,0.55
+antaeus|Antonio del Pollaiolo - Ercole e Anteo.jpg|Hercules and Antaeus|Antonio del Pollaiuolo|c. 1478|0,0.03,1
+cudgels|Francisco de Goya y Lucientes - Duelo a garrotazos.jpg|Fight with Cudgels|Francisco Goya|1820–23|0.16,0,0.36,1920
+both-members|Both Members of This Club George Bellows.jpeg|Both Members of This Club|George Bellows|1909|0.11,0,0.54
+wrestlers|Gustave Courbet - The Wrestlers - Google Art Project.jpg|The Wrestlers|Gustave Courbet|1853|0.08,0.19,0.8
+judith|Artemisia Gentileschi - Giuditta decapita Oloferne - Google Art Project-Adjust.jpg|Judith Slaying Holofernes|Artemisia Gentileschi|c. 1620|0.06,0,0.92
+jacob|Rembrandt - Jacob Wrestling with the Angel - Google Art Project.jpg|Jacob Wrestling with the Angel|Rembrandt|c. 1659|0.16,0.05,0.72
+horatii|Jacques-Louis David - Oath of the Horatii - Google Art Project.jpg|Oath of the Horatii|Jacques-Louis David|1784|0.06,0.1,0.52
+perseus|Jean-Marc Nattier - Perseus, under the protection of Minerva, turns Phineus to stone by brandishing the head of Medusa.jpg|Perseus Turning Phineus to Stone|Jean-Marc Nattier|1718|0.36,0.2,0.4
+mercury|Hendrick Goltzius - Mercury - 44 - Mauritshuis.jpg|Mercury|Hendrick Goltzius|1611|0,0,1
+postman|Van Gogh - Bildnis Josepf Roulin, an einem Tisch sitzend.jpeg|Portrait of the Postman Joseph Roulin|Vincent van Gogh|1888|0.02,0,0.9
+blind-leading|Pieter Bruegel the Elder (1568) The Blind Leading the Blind.jpg|The Blind Leading the Blind|Pieter Bruegel the Elder|1568|0.36,0,0.42,1920
+derby|Jean Louis Théodore Géricault 001.jpg|The Derby at Epsom|Théodore Géricault|1821|0.15,0.12,0.45
+magi|Gozzoli magi.jpg|Journey of the Magi|Benozzo Gozzoli|1459|0.42,0.29,0.42
+venice|Accademia - Procession in piazza San Marco by Gentile Bellini.jpg|Procession in Saint Mark’s Square|Gentile Bellini|1496|0.33,0.1,0.33,1920
+pacioli|Pacioli.jpg|Portrait of Luca Pacioli|Attributed to Jacopo de’ Barbari|c. 1495–1500|0.18,0,0.63
+newton|Newton-WilliamBlake.jpg|Newton|William Blake|1795–c. 1805|0.3,0.03,0.55
+pythagoreans|Bronnikov gimnpifagoreizev.jpg|Pythagoreans Celebrate the Sunrise|Fyodor Bronnikov|1869|0.22,0,0.47
+three-graces|Raffael 010.jpg|The Three Graces|Raphael|c. 1504–05|0.12,0,0.75
+geometer|God the Geometer.jpg|God as Architect of the World|Unknown illuminator, Paris|c. 1220–30|0.1,0,0.9
+balance|Johannes Vermeer - Woman Holding a Balance - Google Art Project.jpg|Woman Holding a Balance|Johannes Vermeer|c. 1664|0.36,0.14,0.62
+sebastian|Andrea Mantegna 088.jpg|Saint Sebastian|Andrea Mantegna|c. 1480|0.08,0.2,0.85
+job|Léon Bonnat - Job.jpg|Job|Léon Bonnat|1880|0.12,0.05,0.76
+velata|Raffaello Sanzio - La Donna Velata.jpg|La Velata|Raphael|c. 1516|0,0,1
+conspirators|The Conspiracy of Claudius Civilis by Rembrandt van Rijn.jpg|The Conspiracy of the Batavians under Claudius Civilis|Rembrandt|c. 1661–62|0.03,0.02,0.46
+foxfires|Hiroshige, New Year's Eve foxfires at the changing tree, Oji, 1857.jpg|New Year’s Eve Foxfires at the Changing Tree, Ōji|Utagawa Hiroshige|1857|0.1,0.34,0.7
+# Revenants and Sanguine, and four cards for the archetypes that were there before them
+koheiji|Gespenst by Hokusai.jpg|Kohada Koheiji|Katsushika Hokusai|c. 1831|.06,0,.53
+premature-burial|Wiertz burial.jpg|The Premature Burial|Antoine Wiertz|1854|.1,.16,.42,1920
+nada|Goya-Guerra (69).jpg|Nothing, from The Disasters of War|Francisco Goya|1810s|.42,.095,.415
+pesta|Theodor Kittelsen - Pesta on the Stairs - NG.K&H.1982.0026 - National Museum of Art, Architecture and Design.jpg|Pesta on the Stairs|Theodor Kittelsen|1890s|0,.16,.75
+dead-man|'The Dead Man Restored to Life by Touching the Bones of the Prophet Elisha' by Washington Allston.JPG|The Dead Man Restored to Life|Washington Allston|1811|.2,.19,.8
+ictu-oculi|Valdes Leal - In Ictu Oculi.jpg|In Ictu Oculi|Juan de Valdés Leal|c. 1671|.2,0,.759,1280,arch
+emperor-returns|Horace Vernet - Napoleon Rising Out of His Tomb - Fuji Museum.jpg|Napoleon Rising Out of His Tomb|Horace Vernet|1840|.14,.04,.72
+pickled-herring|James Ensor, Skeletons Fighting Over a Pickled Herring - Musées royaux des Beaux-Arts de Belgique, Brussels.jpg|Skeletons Fighting over a Pickled Herring|James Ensor|1891|.255,0,.45,1920
+skeleton-painter|Ensor - Pintor esqueletizado en su taller.jpg|Skeleton Painter in His Studio|James Ensor|1896|.4,.15,.5
+pope-formosus|Jean Paul Laurens Le Pape Formose et Etienne VI 1870.jpg|Pope Formosus and Stephen VI|Jean-Paul Laurens|1870|.46,.03,.42,1920
+last-judgment|Rogier van der Weyden - Beaune Altarpiece (1443).jpg|The Last Judgment|Rogier van der Weyden|1440s|.405,.388,.185,3840
+consequences|Goya-Guerra (72).jpg|The Consequences, from The Disasters of War|Francisco Goya|1810s|.37,.087,.38
+lamia|Lamia and the Soldier.jpg|Lamia and the Soldier|John William Waterhouse|1905|.12,.04,.8
+love-and-pain|Edvard Munch - Vampire (1895) - Google Art Project.jpg|Vampire (Love and Pain)|Edvard Munch|1895|.29,.11,.5
+vampire|Burne-Jones-le-Vampire.jpg|The Vampire|Philip Burne-Jones|1897|0,.03,.9
+carmilla|Carmilla.jpg|Illustration for Carmilla|David Henry Friston|1872|.37,.2,.41,1920
+dante-and-virgil|William Bouguereau - Dante and Virgile - Google Art Project 2.jpg|Dante and Virgil|William-Adolphe Bouguereau|1850|.08,0,.62
+drowned-ghost|Thorvald Niss - The drowned man's ghost tries to claim a new victim for the sea - Google Art Project.jpg|The Drowned Man’s Ghost Tries to Claim a New Victim for the Sea|Thorvald Niss|before 1905|.49,.27,.3,1920
+lady-lilith|Lady Lilith MET DP289717.jpg|Lady Lilith|Dante Gabriel Rossetti|1867|.235,.03,.74
+voivode|Vlad Tepes 002.jpg|Portrait of Vlad the Impaler|Unknown painter|16th century|0,0,.85
+medal-man|Sandro Botticelli - Portrait of a Man with a Medal of Cosimo the Elder.jpg|Portrait of a Man with a Medal of Cosimo the Elder|Sandro Botticelli|c. 1474|0,.02,1
+saraswati|Raja Ravi Varma, Goddess Saraswati.jpg|Goddess Saraswati|Raja Ravi Varma|1896|.17,.1,.62
+sleeping-giant|Dresden, Gemäldegalerie Alte Meister, Lucas Cranach d.J., der schlafende Herkules und die Pygmäen.jpg|The Sleeping Hercules and the Pygmies|Lucas Cranach the Younger|1551|.48,.08,.475
+queen-of-the-night|Night-blowing cereus.jpg|The Night-Blowing Cereus|After Philip Reinagle|1807|.1,.055,.8
+room.old-cemetery|Jacob Isaackszoon van Ruisdael - The Jewish Cemetery (1654 or 1655).jpg|The Jewish Cemetery|Jacob van Ruisdael|1654–55|0,.08,1
+room.whitby|John Atkinson Grimshaw - Whitby - B2012.28 - Yale Center for British Art.jpg|Whitby|John Atkinson Grimshaw|undated|0,0,1
+desire|(Toulouse) Mon seul désir (La Dame à la licorne) - Musée de Cluny Paris - la Dame en pied.jpg|À mon seul désir, from The Lady and the Unicorn|Unknown weavers|c. 1500|0,.03,.8,1920
+sense-sight|(Toulouse) Le Vue (La Dame à la licorne) - La Dame - Musée de Cluny Paris.jpg|Sight, from The Lady and the Unicorn|Unknown weavers|c. 1500|0,0,1,1920
+sense-hearing|(Toulouse) L'Ouïe (La Dame à la licorne) - Musée de Cluny Paris.jpg|Hearing, from The Lady and the Unicorn|Unknown weavers|c. 1500|.27,.17,.47,1920
+sense-smell|(Toulouse) L'Odorat (La Dame à la licorne) - Musée de Cluny Paris.jpg|Smell, from The Lady and the Unicorn|Unknown weavers|c. 1500|.265,.245,.42,1920
+sense-taste|(Toulouse) Le Goût (La Dame à la licorne) - La Dame - Musée de Cluny Paris.jpg|Taste, from The Lady and the Unicorn|Unknown weavers|c. 1500|.195,0,.58,1920
+sense-touch|(Toulouse) Le toucher (La Dame à la licorne) - Musée de Cluny Paris.jpg|Touch, from The Lady and the Unicorn|Unknown weavers|c. 1500|.33,.24,.46,1920

@@ -31,9 +31,10 @@ const both = (g: Game, c: Card) => [g.costOf(c), g.raw(c)];
 describe('Distort', () => {
   it('swaps Cost and Power with everything that changed them, and swaps them back', () => {
     const g = lab(), k = g.give(0, 'sun-king')!;
-    g.buff(k, 2); g.recost(k, -1); expect(both(g, k)).toEqual([4, 2]);
-    g.distort(k); expect(both(g, k)).toEqual([2, 4]); expect(k.distorts).toBe(1);
-    g.distort(k); expect(both(g, k)).toEqual([4, 2]);
+    const up = P('sun-king') + 1;
+    g.buff(k, 1); g.recost(k, -1); expect(both(g, k)).toEqual([4, up]);
+    g.distort(k); expect(both(g, k)).toEqual([up, 4]); expect(k.distorts).toBe(1);
+    g.distort(k); expect(both(g, k)).toEqual([4, up]);
     expect(g.player(0).stats.distorts).toBe(2);
   });
   it('never makes a free card’s Power negative, nor a weak card’s Cost', () => {
@@ -51,8 +52,13 @@ describe('Distort', () => {
   });
   it('is forgotten when the card becomes another one, and copied with a copy', () => {
     const g = lab(), k = g.give(0, 'sun-king')!;
-    g.distort(k); const copy = g.copyOf(k, 0); expect([copy.cost, g.raw(copy), copy.distorts]).toEqual([0, 5, 1]);
+    g.distort(k); const copy = g.copyOf(k, 0); expect([copy.cost, g.raw(copy), copy.distorts]).toEqual([P('sun-king'), 5, 1]);
     g.transform(k, 'pig'); expect([k.cost, g.raw(k), k.distorts]).toEqual([C('pig'), P('pig'), 0]);
+  });
+  it('to a Cost below 0 counts as 0, for the Ragpicker and for Repaint', () => {
+    const g = lab(), m = g.give(0, 'bewitched-man')!; g.distort(m); expect(g.price(m)).toBe(0);
+    play(g, 0, 'ragpicker'); expect(g.player(0).discard).toContain(m); expect(g.player(0).hand.map((c) => c.cost)).toEqual([1]);
+    const x = g.give(0, 'bewitched-man')!; g.distort(x); expect(g.repaint(x)).toBe(true); expect(x.cost).toBe(1);
   });
   it('leaves Sketches alone', () => { const g = lab(), s = g.give(0, 'melencolia')!; expect(g.distort(s)).toBe(false); expect(g.costOf(s)).toBe(1); });
 });
@@ -69,15 +75,15 @@ describe('Caprichos', () => {
   });
   it('the Blind Guitarist and the Burial of the Sardine bend the hand', () => {
     const g = lab(), k = g.give(0, 'sun-king')!, m = g.give(0, 'three-riders')!;
-    play(g, 0, 'blind-guitarist'); expect(both(g, k)).toEqual([0, 5]); expect(both(g, m)).toEqual([5, 3]);
-    // He bent the Three Riders the wrong way. The Sardine puts that right, and leaves the Sun King as he is.
-    play(g, 0, 'burial-of-the-sardine'); expect(both(g, k)).toEqual([0, 5]); expect(both(g, m)).toEqual([3, 5]);
+    play(g, 0, 'blind-guitarist'); expect(both(g, k)).toEqual([P('sun-king'), 5]); expect(both(g, m)).toEqual([5, 3]);
+    // He bends only the weakest. The Sardine turns the Three Riders too, and leaves the Sun King as he is.
+    play(g, 0, 'burial-of-the-sardine'); expect(both(g, k)).toEqual([P('sun-king'), 5]); expect(both(g, m)).toEqual([3, 5]);
   });
   it('the Sardine turns only what it helps, and only in your own hand', () => {
-    const g = lab(), bread = g.give(0, 'figs-and-bread')!, hare = g.give(0, 'straw-manikin')!, even = g.give(0, 'boy-in-red')!, [king, dragon] = stock(g, 0, 'sun-king', 'red-dragon'), e = g.give(1, 'figs-and-bread')!;
+    const g = lab(), bread = g.give(0, 'figs-and-bread')!, hare = g.give(0, 'straw-manikin')!, even = g.give(0, 'night-vigil')!, [king, dragon] = stock(g, 0, 'sun-king', 'red-dragon'), e = g.give(1, 'figs-and-bread')!;
     play(g, 0, 'burial-of-the-sardine');
     expect([bread, hare, even, king, dragon, e].map((c) => c.distorts)).toEqual([1, 0, 0, 0, 0, 0]);
-    expect(both(g, bread)).toEqual([1, 6]); expect(both(g, king)).toEqual([5, 0]);
+    expect(both(g, bread)).toEqual([1, 7]); expect(both(g, king)).toEqual([5, P('sun-king')]);
   });
   it('the Bewitched Man costs you 3 Power and hands you a strong demon', () => {
     const g = lab(), m = play(g, 0, 'bewitched-man'), [d] = g.player(0).hand;
@@ -89,13 +95,13 @@ describe('Caprichos', () => {
   it('the Fifth Seal bends what you draw, but not what you’re given', () => {
     const g = lab(); play(g, 0, 'fifth-seal');
     const [k] = stock(g, 0, 'sun-king'), given = g.give(0, 'three-riders')!;
-    g.resolve([[], []]); expect(k.room).toBe(-1); expect(both(g, k)).toEqual([0, 5]); expect(both(g, given)).toEqual([5, 3]);
+    g.resolve([[], []]); expect(k.room).toBe(-1); expect(both(g, k)).toEqual([P('sun-king'), 5]); expect(both(g, given)).toEqual([5, 3]);
   });
   it('the Straw Manikin goes up and down, and Saturn eats him at either end', () => {
     const g = lab(), m = play(g, 0, 'straw-manikin'); expect([m.cost, g.raw(m)]).toEqual([P('straw-manikin'), C('straw-manikin')]);
-    const s = play(g, 0, 'saturn'); expect(m.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + P('straw-manikin'));
+    const s = play(g, 0, 'saturn'); expect(m.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + 2 * P('straw-manikin'));
     const u = lab(), [y] = [u.give(0, 'straw-manikin')!], z = u.give(0, 'saturn')!; u.player(0).candles = 40;
-    u.resolve([[{ type: 'play', uid: y.uid, room: 0 }, { type: 'play', uid: z.uid, room: 0 }], []]); expect(y.room).toBe(-1); expect(u.raw(z)).toBe(P('saturn') + P('straw-manikin'));
+    u.resolve([[{ type: 'play', uid: y.uid, room: 0 }, { type: 'play', uid: z.uid, room: 0 }], []]); expect(y.room).toBe(-1); expect(u.raw(z)).toBe(P('saturn') + 2 * P('straw-manikin'));
     const t = lab(), n = put(t, 0, 'straw-manikin'); t.resolve([[], []]); t.resolve([[], []]); expect(t.raw(n)).toBe(P('straw-manikin'));
   });
   it('the White Duchess takes a strong enemy to pieces', () => {
@@ -103,7 +109,7 @@ describe('Caprichos', () => {
   });
   it('the Three Musicians make the frail ones strong, one in each room, but not themselves', () => {
     const g = lab(), a = put(g, 0, 'sun-king'), b = put(g, 0, 'the-infanta', 1), t = play(g, 0, 'three-musicians');
-    expect([g.raw(a), g.raw(b), g.raw(t)]).toEqual([5, 5, P('three-musicians')]);
+    expect([g.raw(a), g.raw(b), g.raw(t)]).toEqual([5 + 2, 5 + 2, P('three-musicians')]);
     // The one who gains the most, and nobody who would lose by it.
     const h = lab(), weak = put(h, 0, 'milkmaid'), some = put(h, 0, 'the-infanta'), most = put(h, 0, 'figs-and-bread'), proud = put(h, 0, 'red-dragon', 1), even = put(h, 0, 'milkmaid', 2);
     play(h, 0, 'three-musicians'); expect([weak, some, most, proud, even].map((c) => c.distorts)).toEqual([0, 0, 1, 0, 0]);
@@ -116,7 +122,7 @@ describe('Caprichos', () => {
   it('the Boy in Red and Picasso reward it, and the World Upside Down does it', () => {
     const g = lab(), boy = put(g, 0, 'boy-in-red', 1), p = put(g, 0, 'picasso', 1), k = put(g, 0, 'sun-king');
     expect(g.parts(k)).toEqual([]);
-    play(g, 0, 'upside-down'); expect(g.raw(k)).toBe(5); expect(g.power(boy)).toBe(P('boy-in-red') + 1);
+    play(g, 0, 'upside-down'); expect(g.raw(k)).toBe(5 + 3); expect(g.power(boy)).toBe(P('boy-in-red') + 1);
     const late = play(g, 0, 'boy-in-red', 2); expect(g.power(late)).toBe(P('boy-in-red') + 1); expect(g.raw(late)).toBe(P('boy-in-red'));
     expect(g.parts(k)).toContainEqual({ n: 2, from: p });
   });
@@ -131,7 +137,7 @@ describe('New company', () => {
   it('the Four Seasons make 4-Cost cards cheaper in the hand and the deck', () => {
     const g = lab(), a = g.give(0, 'medusa')!, b = g.give(0, 'milkmaid')!, [c, d] = stock(g, 0, 'mad-meg', 'red-dragon');
     g.player(0).deck.push(...stock(lab(), 0)); play(g, 0, 'four-seasons');
-    expect([a, b, c, d].map((x) => g.costOf(x))).toEqual([3, 1, 3, 6]);
+    expect([a, b, c, d].map((x) => g.costOf(x))).toEqual([3, 1, 3, C('red-dragon')]);
   });
   it('the Magpie counts cards that come from anywhere but the deck', () => {
     const g = lab(), m = put(g, 0, 'magpie'), a = put(g, 0, 'milkmaid'), n = () => g.raw(m) - P('magpie');
@@ -148,7 +154,7 @@ describe('New company', () => {
   it('Whistler’s Mother copies the leftmost card', () => {
     const g = lab(), a = g.give(0, 'medusa')!; g.give(0, 'milkmaid'); g.buff(a, 1);
     play(g, 0, 'whistlers-mother');
-    const copy = g.player(0).hand.at(-1)!; expect([copy.def, ...both(g, copy)]).toEqual(['medusa', 3, P('medusa') + 3]);
+    const copy = g.player(0).hand.at(-1)!; expect([copy.def, ...both(g, copy)]).toEqual(['medusa', 3, P('medusa') + 5]);
   });
   it('everyone in the room counts for the Mona Lisa', () => {
     const g = lab(), m = put(g, 0, 'mona-lisa'); put(g, 0, 'milkmaid'); put(g, 1, 'milkmaid'); put(g, 1, 'fifer'); put(g, 1, 'fifer', 1);
@@ -156,8 +162,8 @@ describe('New company', () => {
   });
   it('the Simoom leaves Rubble, and the King of Kings makes it worth something', () => {
     const g = lab(); put(g, 0, 'milkmaid'); put(g, 0, 'fifer'); play(g, 0, 'simoom');
-    const r = g.player(0).hand.filter((c) => c.def === 'rubble'); expect(r.map((c) => both(g, c))).toEqual([[1, 2], [1, 2]]);
+    const r = g.player(0).hand.filter((c) => c.def === 'rubble'); expect(r.map((c) => both(g, c))).toEqual([[1, 4], [1, 4]]);
     play(g, 0, r[0], 1); const theirs = put(g, 1, 'rubble'); play(g, 0, 'king-of-kings', 2);
-    expect([g.power(r[0]), g.power(theirs)]).toEqual([2 + 3, -1]);
+    expect([g.power(r[0]), g.power(theirs)]).toEqual([4 + 3, -1]);
   });
 });

@@ -1,3 +1,4 @@
+import { tr, trn } from '../lang';
 import type { Game } from './game';
 import { type Archetype, type Card, HOURS, type Notice, type Side, other } from './types';
 
@@ -16,6 +17,16 @@ export interface Display {
   grow?: number;
   /** Has the On Display abilities of every enemy card, instead of one of its own. */
   apes?: boolean;
+  /** Extra Power your cards duel with. */
+  duel?: number;
+  /** Your side wins the room it's in, whatever the Power there. */
+  claims?(g: Game, self: Card): boolean;
+  /** Cards you play in its room stay face down until the end of the last hour. */
+  veils?: boolean;
+  /** More cards your hand can hold. */
+  hand?: number;
+  /** Your other cards Drink this much more. */
+  drink?: number;
 }
 
 export interface CardDef {
@@ -55,8 +66,26 @@ export interface CardDef {
   /** A card joined your hand from anywhere but your deck. */
   onAllyGiven?(g: Game, self: Card, given: Card): void;
   onEnemyPlayed?(g: Game, self: Card, played: Card): void;
+  /** This card, or another of yours, has been Exhumed. Its Unveil comes first. */
+  onExhumed?(g: Game, c: Card): void;
+  onAllyExhumed?(g: Game, self: Card, risen: Card): void;
+  /** One of your cards, this one included, has made an enemy card lose Power for good. */
+  onEnemyWeakened?(g: Game, self: Card, weakened: Card): void;
+  /** Runs at the end of every hour while it's in the lost pile, and once after the last one, just before the rooms are counted. */
+  lostHour?(g: Game, c: Card): void;
+  lostEnd?(g: Game, c: Card): void;
+  /** Exhumes something, so bots know what a good card in the lost pile is worth to them. */
+  digs?: boolean;
+  /** This card won or lost a duel, whoever started it. */
+  onDuel?(g: Game, self: Card, won: boolean): void;
+  /**
+   * How things stand for this card right now, in a sentence, for its info. While you hold it, every room says it for that room. It only counts
+   * what its player can see. `at` is a card it's about.
+   */
+  outlook?(g: Game, c: Card, room: number): { text: string; good?: boolean; at?: number } | undefined;
   costShift?(g: Game, c: Card): number;
-  mobile?: 'once' | 'always';
+  /** When its player can move it by hand: one time, every hour, or in the hour after they Gather. */
+  mobile?: 'once' | 'always' | 'gathered';
   /** Can't be moved or returned to hand. */
   anchored?: boolean;
   /** Can't be destroyed or lose Power. */
@@ -76,6 +105,14 @@ export interface CardDef {
   slips?: boolean;
   /** Cards shuffled into its owner's deck before the match. */
   brings?: string[];
+  /** Never turns up by chance, because it's nothing without the cards it brings. */
+  kept?: boolean;
+  /** Always in its owner's opening hand. */
+  opens?: boolean;
+  /** The hour in which its owner always draws it. */
+  due?: number;
+  /** Counts the hours in which you spent every candle. */
+  thrift?: boolean;
   /** Moves, returns or destroys cards in its own room, so a sealed room stops it. */
   shifts?: boolean;
   /** Worked out from the rules above: no abilities at all, and abilities that go on after its Unveil. */
@@ -95,69 +132,117 @@ const sketch = (id: string, name: string, cost: number, tags: Archetype[], text:
   card(id, name, cost, 0, ['Sketchbook', ...tags], text, { sketch: use, ...rules });
 const kind = (rules: Partial<CardDef>) => {
   const keys = Object.keys(rules);
-  return { plain: !keys.length, later: keys.some((k) => !['unveil', 'sketch', 'shifts', 'costShift', 'needsEmpty', 'brings', 'hushes', 'tarot'].includes(k)) };
+  return { plain: !keys.length, later: keys.some((k) => !['unveil', 'sketch', 'shifts', 'costShift', 'needsEmpty', 'brings', 'hushes', 'tarot', 'opens', 'due', 'outlook', 'digs', 'kept'].includes(k)) };
 };
 
 const alone = (g: Game, c: Card) => c.room >= 0 && g.s.rooms[c.room].cards[c.owner].length === 1;
 const hand = (g: Game, c: Card) => g.player(c.owner).hand;
 /** Cards in hand that have Power. */
 const paintings = (g: Game, c: Card) => hand(g, c).filter((x) => !g.isSketch(x));
-const cheapest = (g: Game, c: Card) => hand(g, c).slice().sort((a, b) => g.costOf(a) - g.costOf(b))[0];
+const cheapest = (g: Game, c: Card) => g.one(g.least(hand(g, c), (x) => g.costOf(x)));
+const dearest = (g: Game, c: Card) => g.one(g.most(hand(g, c), (x) => g.costOf(x)));
+/** Your paintings that were discarded or destroyed. */
+const lost = (g: Game, c: Card) => { const p = g.player(c.owner); return [...p.discard, ...p.destroyed].filter((x) => !g.isSketch(x)); };
+/** What a card would Exhume right now. Those that tie are all named, since it takes one of them at random. */
+const grave = (cs: Card[]) => ({ text: cs.length ? tr('Would exhume {card}', { card: [...new Set(cs.map((x) => CARDS[x.def].name))].join(' / ') }) : tr('Nothing to exhume yet'), good: cs.length > 0 });
+/** Your strongest lost cards that can still be Exhumed. */
+const best = (g: Game, c: Card, fits: (x: Card) => boolean = () => true) => { const cs = g.graves(c.owner).filter((x) => x.uid !== c.uid && fits(x)); return cs.length ? g.strongest(cs) : []; };
+/** Destroy these cards and gain all their Power. */
+const devour = (g: Game, c: Card, cs: Card[]) => { for (const x of cs) { const n = g.power(x); if (g.destroy(x, c)) g.buff(c, n); } };
+/** Do it to every one of them, and get back the ones it worked on. */
+const discardAll = (g: Game, cs: Card[]) => cs.filter((x) => g.discard(x));
+const destroyAll = (g: Game, cs: Card[], c: Card) => cs.filter((x) => g.destroy(x, c));
+/** Each card arrives in a random room other than this one, while there's space for it. */
+const scatter = (g: Game, c: Card, cs: Card[]) => cs.filter((x) => {
+  const r = g.pick(g.otherRooms(g.spot(c)).filter((i) => g.hasSpace(i, c.owner)));
+  return r !== undefined && g.arrive(c.owner, x, r);
+});
 const mine = (g: Game, c: Card) => g.at(g.spot(c), c.owner);
 const isDisplay = (g: Game, c: Card) => !!g.def(c).display;
+/** Burn the candles that are left this hour. They count as spent. */
+const burn = (g: Game, c: Card): number => {
+  const p = g.player(c.owner), n = p.candles;
+  p.candles = 0;
+  if (n) g.emit('candles', { side: c.owner, n: -n, when: 'now' });
+  g.spend(c.owner);
+  return n;
+};
+/** Take Power from a card. Whatever it doesn't lose isn't gained either. */
+const take = (g: Game, c: Card, from: Card, n: number) => { const was = g.raw(from); g.buff(from, -n, c); g.buff(c, Math.max(0, was - g.raw(from))); };
+/** The table as it would be when this card is turned over in a room, with your cards that go before it already face up. What their abilities do isn't known yet. */
+const soon = (g: Game, c: Card, room: number): Game => {
+  const t = g.clone(), x = t.find(c.uid)!;
+  for (const q of t.s.queue) {
+    if (q.uid === c.uid) break;
+    const a = q.side === c.owner && q.kind === 'play' ? t.find(q.uid) : undefined;
+    if (a && !a.veiled && a.room >= 0 && !t.isSketch(a) && !t.veiler(a, a.room)) a.revealed = true;
+  }
+  if (x.room >= 0 && !t.isSketch(x)) x.revealed = true; else if (room >= 0) t.summon(c.owner, x, room);
+  return t;
+};
+/** The last card you'll have played in a room by the time this one is turned over there. */
+const last = (g: Game, c: Card, room: number): Card | undefined => {
+  let x = g.s.rooms[room].line[c.owner].map((uid) => g.find(uid)).filter((a) => a && a.revealed && a.room === room && a.owner === c.owner).at(-1);
+  for (const q of g.s.queue) {
+    if (q.uid === c.uid) break;
+    const a = q.side === c.owner && q.kind === 'play' ? g.find(q.uid) : undefined;
+    if (a && !a.revealed && a.room === room && !g.isSketch(a) && !g.veiler(a, room)) x = a;
+  }
+  return x;
+};
 
 // ---- Cost 1 ---------------------------------------------------------------------------------------
 
-card('lamp-keeper', 'Lamp Keeper', 1, 1, ['Candlelight', 'Grand Works'], '**Unveil:** You have +1 candle next hour.', {
+card('lamp-keeper', 'Lamp Keeper', 1, 2, ['Candlelight', 'Grand Works'], '**Unveil:** You have +1 candle next hour.', {
   unveil: (g, c) => { g.candles(c.owner, 1); },
 });
-card('goose-girl', 'Goose Girl', 1, 1, ['Crowd'], '**Unveil:** Send a 1-Power Goose to another random room.', {
+card('goose-girl', 'Goose Girl', 1, 2, ['Crowd'], '**Unveil:** Send a 1-Power Goose to another random room.', {
   unveil: (g, c) => {
     const r = g.pick(g.otherRooms(g.spot(c)).filter((x) => g.hasSpace(x, c.owner)));
     if (r !== undefined) g.arrive(c.owner, 'goose', r);
   },
 });
 card('reverend-on-ice', 'Reverend on Ice', 1, 2, ['Wayfarers'], 'You can move this every hour.', { mobile: 'always' });
-card('street-urchin', 'Street Urchin', 1, 1, ['Crowd', 'Echo'], '**Unveil:** +1 Power for each other card you have here.', {
+card('street-urchin', 'Street Urchin', 1, 2, ['Crowd', 'Echo'], '**Unveil:** +1 Power for each other card you have here.', {
   unveil: (g, c) => g.buff(c, g.allies(c).length),
 });
-card('bubble-blower', 'Bubble Blower', 1, 5, ['Nocturne', 'Encore'], '**Hour’s end:** −1 Power.', { hour: (g, c) => g.buff(c, -1) });
-card('fifer', 'The Fifer', 1, 1, ['Crowd', 'Fixtures'], '**On Display:** Your other 1-Cost cards here have +1 Power.', {
+card('bubble-blower', 'Bubble Blower', 1, 7, ['Nocturne', 'Encore'], '**Hour’s end:** −1 Power.', { hour: (g, c) => g.buff(c, -1) });
+card('fifer', 'The Fifer', 1, 3, ['Crowd', 'Fixtures'], '**On Display:** Your other 1-Cost cards here have +1 Power.', {
   display: { power: (g, s, t) => (t.owner === s.owner && t.room === s.room && t.uid !== s.uid && g.price(t) === 1 ? 1 : 0) },
 });
-card('young-hare', 'Young Hare', 1, 1, ['Wayfarers'], 'When this moves, +2 Power.', { onMoved: (g, c) => g.buff(c, 2) });
-card('emperor-moth', 'Emperor Moth', 1, 1, ['Vanitas'], 'When this is discarded, it flies to a random room with +2 Power.', {
+card('young-hare', 'Young Hare', 1, 2, ['Wayfarers'], 'When this moves, +2 Power.', { onMoved: (g, c) => g.buff(c, 2) });
+card('emperor-moth', 'Emperor Moth', 1, 2, ['Vanitas'], 'When this is discarded, it flies to a random room with +3 Power.', {
   onDiscarded: (g, c) => {
     const r = g.pick([0, 1, 2].filter((x) => g.hasSpace(x, c.owner)));
-    if (r !== undefined && g.arrive(c.owner, c, r)) g.buff(c, 2);
+    if (r !== undefined && g.arrive(c.owner, c, r)) g.buff(c, 3);
   },
 });
-card('winter-crow', 'Winter Crow', 1, 2, ['Vanitas'], 'Whenever you discard a card, +1 Power.', { onAllyDiscarded: (g, c) => g.buff(c, 1) });
+card('winter-crow', 'Winter Crow', 1, 3, ['Vanitas'], 'Whenever you discard a card, +1 Power.', { onAllyDiscarded: (g, c) => g.buff(c, 1) });
 card('flea-wraith', 'Flea Wraith', 1, 1, ['Embers'], '**Unveil:** Destroy your weakest other card here. If you did, +4 Power.', {
-  unveil: (g, c) => { if (g.destroy(g.weakest(g.allies(c)), c)) g.buff(c, 4); },
+  unveil: (g, c) => { for (const _ of destroyAll(g, g.one(g.weakest(g.allies(c))), c)) g.buff(c, 4); },
 });
-card('ember-blower', 'Ember Blower', 1, 1, ['Embers', 'Candlelight'], 'When this is destroyed, you have +2 candles next hour.', {
+card('ember-blower', 'Ember Blower', 1, 2, ['Embers', 'Candlelight'], 'When this is destroyed, you have +2 candles next hour.', {
   onDestroyed: (g, c) => g.candles(c.owner, 2),
 });
-card('palm-reader', 'Palm Reader', 1, 1, ['Encore', 'Echo'], '**Unveil:** +3 Power if your opponent also plays a card here this hour.', {
-  unveil: (g, c) => { if (g.s.rooms[g.spot(c)].played[other(c.owner)]) g.buff(c, 3); },
+card('palm-reader', 'Palm Reader', 1, 1, ['Encore', 'Echo'], '**Unveil:** +4 Power if your opponent also plays a card here this hour.', {
+  unveil: (g, c) => { if (g.s.rooms[g.spot(c)].played[other(c.owner)]) g.buff(c, 4); },
 });
-card('milkmaid', 'Milkmaid', 1, 1, ['Patrons', 'Echo'], '**Unveil:** Give a random card in your hand +2 Power.', {
-  unveil: (g, c) => g.buff(g.pick(paintings(g, c)), 2),
+card('milkmaid', 'Milkmaid', 1, 1, ['Patrons', 'Echo'], '**Unveil:** Give a random card in your hand +3 Power.', {
+  unveil: (g, c) => g.buff(g.pick(paintings(g, c)), 3),
 });
-card('butterfly-hunter', 'Butterfly Hunter', 1, 1, ['Forgers', 'Crowd', 'Encore'], '**Unveil:** Add a random 1-Cost card to your hand.', {
+card('butterfly-hunter', 'Butterfly Hunter', 1, 2, ['Forgers', 'Crowd', 'Encore'], '**Unveil:** Add a random 1-Cost card to your hand.', {
   unveil: (g, c) => { g.give(c.owner, g.pick(COLLECTION.filter((d) => d.cost === 1 && d.id !== c.def))!.id); },
 });
-card('smiling-spider', 'Smiling Spider', 1, 1, ['Blight'], '**Unveil:** Send a −1-Power Crying Spider to your opponent’s side here.', {
+card('smiling-spider', 'Smiling Spider', 1, 3, ['Blight'], '**Unveil:** Send a −1-Power Crying Spider to your opponent’s side here.', {
   unveil: (g, c) => { g.arrive(other(c.owner), 'crying-spider', g.spot(c)); },
 });
-card('hooded-friar', 'Hooded Friar', 1, 1, ['Solitude', 'Fixtures'], '**On Display:** +3 Power if this is your only card here.', {
+card('hooded-friar', 'Hooded Friar', 1, 3, ['Solitude', 'Fixtures'], '**On Display:** +3 Power if this is your only card here.', {
   display: { power: (g, s, t) => (t.uid === s.uid && alone(g, s) ? 3 : 0) },
 });
-card('ape-forger', 'Ape Forger', 1, 1, ['Forgers'], '**Unveil:** Add a copy of a random card from your opponent’s deck to your hand.', {
+card('ape-forger', 'Ape Forger', 1, 2, ['Forgers'], '**Unveil:** Add a copy of a random card from your opponent’s deck to your hand.', {
   unveil: (g, c) => { const x = g.pick(g.player(other(c.owner)).deck); if (x) g.give(c.owner, g.copyOf(x, c.owner)); },
 });
-card('chained-goldfinch', 'Chained Goldfinch', 1, 3, ['Wardens', 'Fixtures'], 'Can’t be moved or returned to hand.', { anchored: true });
+card('chained-goldfinch', 'Chained Goldfinch', 1, 4, ['Wardens', 'Fixtures'], 'Can’t be moved or returned to hand.', { anchored: true });
 card('understudy', 'The Understudy', 1, 2, ['Encore'], 'When this returns to your hand, +3 Power.', { onReturned: (g, c) => g.buff(c, 3) });
 
 // ---- Cost 2 ---------------------------------------------------------------------------------------
@@ -168,51 +253,51 @@ card('cardsharp', 'Cardsharp', 2, 2, ['Gamblers', 'Fixtures'], '**On Display:** 
     thanks: (g, s) => (g.s.players[0].raised || g.s.players[1].raised ? undefined : g.active('ace-up-sleeve', s.owner)),
   },
 });
-card('court-fool', 'Court Fool', 2, 2, ['Nocturne', 'Gamblers'], '**Hour’s end:** +2 Power if you’re losing this room.', {
-  hour: (g, c) => { if (g.total(g.spot(c), c.owner) < g.total(g.spot(c), other(c.owner))) g.buff(c, 2); },
+card('court-fool', 'Court Fool', 2, 3, ['Nocturne', 'Gamblers'], '**Hour’s end:** +2 Power if you’re losing this room.', {
+  hour: (g, c) => { if (g.winning(g.spot(c)) === other(c.owner)) g.buff(c, 2); },
 });
-card('bookworm', 'Bookworm', 2, 1, ['Fixtures', 'Forgers'], '**On Display:** +1 Power for each card in your hand.', {
+card('bookworm', 'Bookworm', 2, 3, ['Fixtures', 'Forgers'], '**On Display:** +1 Power for each card in your hand.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? hand(g, s).length : 0) },
 });
-card('philtre-maker', 'Philtre Maker', 2, 2, ['Blight', 'Echo'], '**Unveil:** Give the strongest enemy card here −2 Power.', {
-  unveil: (g, c) => g.buff(g.strongest(g.enemies(c)), -2, c),
+card('philtre-maker', 'Philtre Maker', 2, 3, ['Blight', 'Echo'], '**Unveil:** Give the strongest enemy card here −3 Power.', {
+  unveil: (g, c) => g.buffEach(g.one(g.strongest(g.enemies(c))), -3, c),
 });
-card('blind-caller', 'The Blind Caller', 2, 4, ['Vanitas'], '**Unveil:** Discard your lowest-Cost card.', {
-  unveil: (g, c) => { g.discard(cheapest(g, c)); },
+card('blind-caller', 'The Blind Caller', 2, 5, ['Vanitas'], '**Unveil:** Discard your lowest-Cost card.', {
+  unveil: (g, c) => { discardAll(g, cheapest(g, c)); },
 });
-card('desperate-man', 'The Desperate Man', 2, 3, ['Vanitas'], '**Unveil:** Discard a random card. Gain Power equal to its Cost.', {
+card('desperate-man', 'The Desperate Man', 2, 4, ['Vanitas'], '**Unveil:** Discard a random card. Gain Power equal to its Cost.', {
   unveil: (g, c) => { const x = g.pick(hand(g, c)); if (x) { const n = x.cost; if (g.discard(x)) g.buff(c, n); } },
 });
-card('pomegranate-queen', 'Pomegranate Queen', 2, 2, ['Embers', 'Vanitas'], 'When this is destroyed or discarded, it returns to your hand with +2 Power.', {
-  onDestroyed: (g, c) => { if (g.give(c.owner, c)) g.buff(c, 2); },
-  onDiscarded: (g, c) => { if (g.give(c.owner, c)) g.buff(c, 2); },
+card('pomegranate-queen', 'Pomegranate Queen', 2, 3, ['Embers', 'Vanitas'], 'When this is destroyed or discarded, it returns to your hand with +3 Power.', {
+  onDestroyed: (g, c) => { if (g.give(c.owner, c)) g.buff(c, 3); },
+  onDiscarded: (g, c) => { if (g.give(c.owner, c)) g.buff(c, 3); },
 });
-card('ferryman', 'The Ferryman', 2, 2, ['Wayfarers'], '**Unveil:** Move your other cards here one room to the right.', {
+card('ferryman', 'The Ferryman', 2, 4, ['Wayfarers'], '**Unveil:** Move your other cards here one room to the right.', {
   unveil: (g, c) => { for (const a of g.allies(c)) g.move(a, a.room + 1, c); },
 });
 card('girl-on-the-swing', 'Girl on the Swing', 2, 5, ['Wayfarers', 'Nocturne'], '**Hour’s end:** Swings to another random room.', {
   hour: (g, c) => { g.moveRandom(c); },
 });
-card('astronomer', 'The Astronomer', 2, 1, ['Grand Works'], '**Unveil:** Draw your highest-Cost card.', {
-  unveil: (g, c) => { g.draw(c.owner, g.player(c.owner).deck.slice().sort((a, b) => b.cost - a.cost)[0]); },
+card('astronomer', 'The Astronomer', 2, 2, ['Grand Works'], '**Unveil:** Draw your highest-Cost card.', {
+  unveil: (g, c) => { for (const x of g.one(g.most(g.player(c.owner).deck, (d) => d.cost))) g.draw(c.owner, x); },
 });
-card('lute-player', 'Lute Player', 2, 4, ['Encore'], '**Unveil:** Return your weakest other card here to your hand. It costs 1 less.', {
-  unveil: (g, c) => { g.returnToHand(g.weakest(g.allies(c)), -1); },
+card('lute-player', 'Lute Player', 2, 5, ['Encore'], '**Unveil:** Return your weakest other card(s) here to your hand. They cost 1 less.', {
+  unveil: (g, c) => { for (const a of g.weakest(g.allies(c))) g.returnToHand(a, -1); },
 });
-card('smoking-skull', 'Smoking Skull', 2, 3, ['Embers'], 'Whenever another of your cards is destroyed, +2 Power.', { onAllyDestroyed: (g, c) => g.buff(c, 2) });
-card('lacemaker', 'The Lacemaker', 2, 1, ['Crowd', 'Fixtures'], '**On Display:** Your other cards here have +1 Power.', {
+card('smoking-skull', 'Smoking Skull', 2, 4, ['Embers'], 'Whenever another of your cards is destroyed, +2 Power.', { onAllyDestroyed: (g, c) => g.buff(c, 2) });
+card('lacemaker', 'The Lacemaker', 2, 3, ['Crowd', 'Fixtures'], '**On Display:** Your other cards here have +1 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.room === s.room && t.uid !== s.uid ? 1 : 0) },
 });
-card('pearl', 'The Pearl', 2, 1, ['Patrons', 'Echo'], '**Unveil:** Give each card in your hand +1 Power.', {
+card('pearl', 'The Pearl', 2, 3, ['Patrons', 'Echo'], '**Unveil:** Give each card in your hand +1 Power.', {
   unveil: (g, c) => { for (const x of hand(g, c)) g.buff(x, 1); },
 });
-card('laughing-cavalier', 'Laughing Cavalier', 2, 1, ['Gamblers', 'Echo'], '**Unveil:** +3 Power if you’re winning this room.', {
-  unveil: (g, c) => { if (g.total(g.spot(c), c.owner) > g.total(g.spot(c), other(c.owner))) g.buff(c, 3); },
+card('laughing-cavalier', 'Laughing Cavalier', 2, 1, ['Gamblers', 'Echo'], '**Unveil:** +4 Power if you’re winning this room.', {
+  unveil: (g, c) => { if (g.winning(g.spot(c)) === c.owner) g.buff(c, 4); },
 });
-card('owl-crone', 'Owl Crone', 2, 3, ['Blight', 'Forgers'], '**Unveil:** Add a Hex to your opponent’s hand. It weakens the cards around it.', {
+card('owl-crone', 'Owl Crone', 2, 4, ['Blight', 'Forgers'], '**Unveil:** Add a Hex to your opponent’s hand. It weakens the cards around it.', {
   unveil: (g, c) => { g.give(other(c.owner), 'hex'); },
 });
-card('conjurer', 'The Conjurer', 2, 3, ['Forgers'], '**Unveil:** Swap a random card in your hand with one in your opponent’s hand.', {
+card('conjurer', 'The Conjurer', 2, 5, ['Forgers'], '**Unveil:** Swap a random card in your hand with one in your opponent’s hand.', {
   unveil: (g, c) => {
     const mine = g.pick(hand(g, c)), theirs = g.pick(g.player(other(c.owner)).hand);
     if (!mine || !theirs) return;
@@ -223,18 +308,18 @@ card('conjurer', 'The Conjurer', 2, 3, ['Forgers'], '**Unveil:** Swap a random c
     g.give(other(c.owner), mine);
   },
 });
-card('drowning-dog', 'Drowning Dog', 2, 7, ['Solitude', 'Fixtures'], '**On Display:** −2 Power for each other card you have here.', {
+card('drowning-dog', 'Drowning Dog', 2, 9, ['Solitude', 'Fixtures'], '**On Display:** −2 Power for each other card you have here.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? -2 * g.allies(s).length : 0) },
 });
-card('narcissus', 'Narcissus', 2, 3, ['Solitude', 'Patrons', 'Fixtures'], '**On Display:** Double this card’s Power if it’s your only card here.', {
+card('narcissus', 'Narcissus', 2, 5, ['Solitude', 'Patrons', 'Fixtures'], '**On Display:** Double this card’s Power if it’s your only card here.', {
   display: { mult: (g, s) => (alone(g, s) ? 2 : 1) },
 });
-card('knight-errant', 'Knight-Errant', 2, 2, ['Wayfarers'], 'You can move this once. When it moves, your other cards in its new room gain +1 Power.', {
-  mobile: 'once', onMoved: (g, c) => { for (const a of g.allies(c)) g.buff(a, 1); },
+card('knight-errant', 'Knight-Errant', 2, 2, ['Wayfarers'], 'You can move this once. When it moves, your other cards in its new room gain +2 Power.', {
+  mobile: 'once', onMoved: (g, c) => { for (const a of g.allies(c)) g.buff(a, 2); },
 });
-card('threatened-swan', 'Threatened Swan', 2, 2, ['Wardens'], 'When your opponent plays a card here, +2 Power.', { onEnemyPlayed: (g, c) => g.buff(c, 2) });
-card('idle-philosopher', 'Idle Philosopher', 2, 2, ['Nocturne', 'Solitude'], '**Hour’s end:** +4 Power if you played no cards this hour.', {
-  hour: (g, c) => { if (!g.player(c.owner).playedThisHour) g.buff(c, 4); },
+card('threatened-swan', 'Threatened Swan', 2, 2, ['Wardens'], 'When your opponent plays a card here, +3 Power.', { onEnemyPlayed: (g, c) => g.buff(c, 3) });
+card('idle-philosopher', 'Idle Philosopher', 2, 2, ['Nocturne', 'Solitude'], '**Hour’s end:** +2 Power if you played no more than one card this hour.', {
+  hour: (g, c) => { if (g.player(c.owner).playedThisHour < 2) g.buff(c, 2); },
 });
 card('sower', 'The Sower', 2, 2, ['Candlelight', 'Grand Works'], '**Unveil:** You have +2 candles in the final hour.', {
   unveil: (g, c) => { g.player(c.owner).finale += 2; g.emit('candles', { side: c.owner, n: 2, when: 'last' }); },
@@ -245,7 +330,7 @@ card('sower', 'The Sower', 2, 2, ['Candlelight', 'Grand Works'], '**Unveil:** Yo
 card('orrery-master', 'Orrery Master', 3, 2, ['Candlelight', 'Grand Works'], '**Unveil:** You have +1 candle every hour for the rest of the game.', {
   unveil: (g, c) => { g.player(c.owner).bonus++; g.emit('candles', { side: c.owner, n: 1, when: 'always' }); },
 });
-card('anatomist', 'The Anatomist', 3, 7, ['Embers'], '**Unveil:** Repeat the Unveil abilities of your other cards here, then destroy them.', {
+card('anatomist', 'The Anatomist', 3, 8, ['Embers'], '**Unveil:** Repeat the Unveil abilities of your other cards here, then destroy them.', {
   unveil: (g, c) => {
     // Another Anatomist or a Gazer would only point back here, for ever.
     // One of them may well destroy the Anatomist. The lesson goes on without him.
@@ -253,185 +338,181 @@ card('anatomist', 'The Anatomist', 3, 7, ['Embers'], '**Unveil:** Repeat the Unv
     for (const a of g.allies(c)) g.destroy(a, c);
   },
 });
-card('bonfire-king', 'Bonfire King', 3, 5, ['Embers', 'Wardens'], '**Unveil:** Destroy the weakest other card on each side here.', {
-  unveil: (g, c) => { const e = g.weakest(g.enemies(c)); g.destroy(g.weakest(g.allies(c)), c); g.destroy(e, c); },
+card('bonfire-king', 'Bonfire King', 3, 4, ['Embers', 'Wardens'], '**Unveil:** Destroy the weakest other card on each side here.', {
+  unveil: (g, c) => { const foes = g.one(g.weakest(g.enemies(c))); destroyAll(g, g.one(g.weakest(g.allies(c))), c); destroyAll(g, foes, c); },
 });
-card('river-bride', 'River Bride', 3, 4, ['Embers'], 'When this is destroyed, give your other cards on the table +1 Power.', {
+card('river-bride', 'River Bride', 3, 7, ['Embers'], 'When this is destroyed, give your other cards on the table +1 Power.', {
   onDestroyed: (g, c) => { for (const a of g.table(c.owner)) g.buff(a, 1); },
 });
-card('the-librarian', 'The Librarian', 3, 3, ['Fixtures'], '**On Display:** Your other On Display cards have +1 Power.', {
+card('the-librarian', 'The Librarian', 3, 4, ['Fixtures'], '**On Display:** Your other On Display cards have +1 Power.', {
   display: { power: (g, s, t) => (t.owner === s.owner && t.uid !== s.uid && isDisplay(g, t) ? 1 : 0) },
 });
-card('two-ambassadors', 'Two Ambassadors', 3, 1, ['Fixtures', 'Solitude'], '**On Display:** You have +3 Power in each room where you have exactly two cards.', {
-  display: { room: (g, s, r) => (g.at(r, s.owner).length === 2 ? 3 : 0) },
+card('two-ambassadors', 'Two Ambassadors', 3, 2, ['Fixtures', 'Solitude'], '**On Display:** You have +3 Power in each room where you have two or three cards.', {
+  display: { room: (g, s, r) => ([2, 3].includes(g.at(r, s.owner).length) ? 3 : 0) },
 });
-card('snake-charmer', 'Snake Charmer', 3, 4, ['Wardens', 'Echo'], '**Unveil:** Lure the strongest enemy card here to another random room.', {
-  unveil: (g, c) => { const e = g.strongest(g.enemies(c)); if (e) g.moveRandom(e, c); },
+card('snake-charmer', 'Snake Charmer', 3, 7, ['Wardens', 'Echo'], '**Unveil:** Lure the strongest enemy card here to another random room.', {
+  unveil: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c)))) g.moveRandom(e, c); },
 });
-card('alchemist', 'The Alchemist', 3, 2, ['Echo', 'Crowd'], '**Unveil:** Set your weakest other card here to 6 Power if it has less.', {
-  unveil: (g, c) => { const a = g.weakest(g.allies(c)); if (a && g.raw(a) < 6) g.setPower(a, 6); },
+card('alchemist', 'The Alchemist', 3, 4, ['Echo', 'Crowd'], '**Unveil:** Set your weakest other card(s) here to 6 Power if they have less.', {
+  unveil: (g, c) => { for (const a of g.weakest(g.allies(c))) if (g.raw(a) < 6) g.setPower(a, 6); },
 });
-card('nightmare', 'The Nightmare', 3, 3, ['Blight', 'Wardens'], '**Unveil:** Your opponent’s cards cost 1 more next hour.', {
+card('nightmare', 'The Nightmare', 3, 5, ['Blight', 'Wardens'], '**Unveil:** Your opponent’s cards cost 1 more next hour.', {
   unveil: (g, c) => { g.player(other(c.owner)).taxHour = g.s.hour + 1; },
 });
-card('vacuum-philosopher', 'Vacuum Philosopher', 3, 5, ['Wardens', 'Fixtures'], '**On Display:** Enemy Unveil abilities don’t happen here.', { display: {} });
-card('priestess-of-fumes', 'Priestess of Fumes', 3, 3, ['Echo', 'Fixtures'], '**On Display:** Your first Unveil ability here each hour happens twice.', { display: {} });
-card('duelling-pierrot', 'Duelling Pierrot', 3, 2, ['Blight', 'Echo'], '**Unveil:** Give the strongest enemy card here −3 Power.', {
-  unveil: (g, c) => g.buff(g.strongest(g.enemies(c)), -3, c),
+card('vacuum-philosopher', 'Vacuum Philosopher', 3, 7, ['Wardens', 'Fixtures'], '**On Display:** Enemy Unveil abilities don’t happen here.', { display: {} });
+card('priestess-of-fumes', 'Priestess of Fumes', 3, 5, ['Echo', 'Fixtures'], '**On Display:** Your first Unveil ability here each hour happens twice.', { display: {} });
+card('duelling-pierrot', 'Duelling Pierrot', 3, 4, ['Duels', 'Blight', 'Echo'], '**Unveil:** Give the enemy card opposite −4 Power, then **duel** it.', {
+  unveil: (g, c) => { const foe = g.facing(c); if (foe) { g.buff(foe, -4, c); g.duel(c, foe); } }, outlook: (g, c, room) => facing(g, c, room, 4),
 });
-card('castaway', 'The Castaway', 3, 3, ['Solitude', 'Fixtures'], '**On Display:** +2 Power for each empty space on your side here.', {
+card('castaway', 'The Castaway', 3, 4, ['Solitude', 'Fixtures'], '**On Display:** +2 Power for each empty space on your side here.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * Math.max(0, g.spaces(s.room) - g.s.rooms[s.room].cards[s.owner].length) : 0) },
 });
-card('lady-adrift', 'The Lady Adrift', 3, 3, ['Wayfarers', 'Nocturne'], '**Hour’s end:** Drifts one room to the right. +2 Power whenever this moves.', {
+card('lady-adrift', 'The Lady Adrift', 3, 4, ['Wayfarers', 'Nocturne'], '**Hour’s end:** Drifts one room to the right. +2 Power whenever this moves.', {
   hour: (g, c) => { g.move(c, c.room + 1); }, onMoved: (g, c) => g.buff(c, 2),
 });
-card('rhinoceros', 'Armoured Rhinoceros', 3, 4, ['Wardens'], 'Can’t be destroyed or lose Power.', { steady: true });
-card('banner-stitcher', 'Banner Stitcher', 3, 1, ['Nocturne', 'Crowd'], '**Hour’s end:** Give your weakest card here +2 Power.', {
-  hour: (g, c) => g.buff(g.weakest(g.at(g.spot(c), c.owner)), 2),
+card('rhinoceros', 'Armoured Rhinoceros', 3, 7, ['Wardens'], 'Can’t be destroyed or lose Power.', { steady: true });
+card('banner-stitcher', 'Banner Stitcher', 3, 1, ['Nocturne', 'Crowd'], '**Hour’s end:** Give your weakest card(s) here +2 Power.', {
+  hour: (g, c) => g.buffEach(g.weakest(mine(g, c)), 2),
 });
-card('birds-of-joy-and-sorrow', 'Birds of Joy and Sorrow', 3, 3, ['Vanitas', 'Echo'], '**Unveil:** Draw two cards, then discard a random card.', {
+card('birds-of-joy-and-sorrow', 'Birds of Joy and Sorrow', 3, 4, ['Vanitas', 'Echo'], '**Unveil:** Draw two cards, then discard a random card.', {
   unveil: (g, c) => { g.draw(c.owner); g.draw(c.owner); g.discard(g.pick(hand(g, c))); },
 });
-card('poor-poet', 'The Poor Poet', 3, 4, ['Vanitas'], 'When this is discarded, give your weakest card in each room +3 Power.', {
-  onDiscarded: (g, c) => { for (const r of [0, 1, 2]) g.buff(g.weakest(g.at(r, c.owner)), 3); },
+card('poor-poet', 'The Poor Poet', 3, 4, ['Vanitas'], 'When this is discarded, give your weakest card(s) in each room +3 Power.', {
+  onDiscarded: (g, c) => { for (const r of [0, 1, 2]) g.buffEach(g.weakest(g.at(r, c.owner)), 3); },
 });
-card('wounded-angel', 'Wounded Angel', 3, 4, ['Wardens', 'Blight'], 'If this would lose Power, it gains that much instead.', { defiant: true });
-card('wanderer', 'Wanderer Above the Fog', 3, 3, ['Wayfarers', 'Solitude'], 'You can move this every hour. When it moves, +2 Power.', {
+card('wounded-angel', 'Wounded Angel', 3, 7, ['Wardens', 'Blight'], 'If this would lose Power, it gains that much instead.', { defiant: true });
+card('wanderer', 'Wanderer Above the Fog', 3, 5, ['Wayfarers', 'Solitude'], 'You can move this every hour. When it moves, +2 Power.', {
   mobile: 'always', onMoved: (g, c) => g.buff(c, 2),
 });
-card('gale-maiden', 'Gale Maiden', 3, 3, ['Wayfarers', 'Echo'], '**Unveil:** Pull your weakest card in each other room to here.', {
-  unveil: (g, c) => { for (const r of g.otherRooms(g.spot(c))) { const a = g.weakest(g.at(r, c.owner)); if (a) g.move(a, g.spot(c), c); } },
+card('gale-maiden', 'Gale Maiden', 3, 5, ['Wayfarers', 'Echo'], '**Unveil:** Pull your weakest card(s) in each other room to here.', {
+  unveil: (g, c) => { for (const r of g.otherRooms(g.spot(c))) for (const a of g.weakest(g.at(r, c.owner))) g.move(a, g.spot(c), c); },
 });
-card('flying-carpet', 'Flying Carpet', 3, 3, ['Wayfarers', 'Fixtures'], '**On Display:** You can move your other cards from here, once each per hour.', { display: {} });
-card('prima-ballerina', 'Prima Ballerina', 3, 4, ['Encore', 'Echo'], '**Unveil:** +3 Power for each time your cards returned to your hand this game.', {
+card('flying-carpet', 'Flying Carpet', 3, 6, ['Wayfarers', 'Fixtures'], '**On Display:** You can move your other cards from here, once each per hour.', { display: {} });
+card('prima-ballerina', 'Prima Ballerina', 3, 5, ['Encore', 'Echo'], '**Unveil:** +3 Power for each time your cards returned to your hand this game.', {
   unveil: (g, c) => g.buff(c, 3 * g.player(c.owner).stats.returned),
 });
-card('ballet-master', 'Ballet Master', 3, 5, ['Encore'], '**Unveil:** Return your other cards here to your hand. They cost 1 less.', {
+card('ballet-master', 'Ballet Master', 3, 6, ['Encore'], '**Unveil:** Return your other cards here to your hand. They cost 1 less.', {
   unveil: (g, c) => { for (const a of g.allies(c)) g.returnToHand(a, -1); },
 });
-card('moneylender', 'The Moneylender', 3, 3, ['Patrons', 'Echo'], '**Unveil:** Give the strongest card in your hand +4 Power.', {
-  unveil: (g, c) => g.buff(g.strongest(paintings(g, c)), 4),
+card('moneylender', 'The Moneylender', 3, 4, ['Patrons', 'Echo'], '**Unveil:** Give the strongest card in your hand +4 Power.', {
+  unveil: (g, c) => g.buffEach(g.one(g.strongest(paintings(g, c))), 4),
 });
-card('copyist', 'The Copyist', 3, 2, ['Forgers', 'Echo'], '**Unveil:** Add a copy of another random card you have here to your hand. It costs 1 less.', {
+card('copyist', 'The Copyist', 3, 5, ['Forgers', 'Echo'], '**Unveil:** Add a copy of another random card you have here to your hand. It costs 1 less.', {
   unveil: (g, c) => { const a = g.pick(g.allies(c)); if (a) { const n = g.copyOf(a, c.owner); n.costMod--; g.give(c.owner, n); } },
 });
-card('connoisseur', 'The Connoisseur', 3, 2, ['Forgers', 'Fixtures'], '**On Display:** Your cards that didn’t start in your deck have +2 Power.', {
+card('connoisseur', 'The Connoisseur', 3, 3, ['Forgers', 'Fixtures'], '**On Display:** Your cards that didn’t start in your deck have +2 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.created ? 2 : 0) },
 });
-card('collector', 'The Collector', 3, 2, ['Grand Works', 'Fixtures'], '**On Display:** Your cards that cost 5 or more have +2 Power.', {
-  display: { power: (g, s, t) => (t.owner === s.owner && g.price(t) >= 5 ? 2 : 0) },
+card('collector', 'The Collector', 3, 3, ['Grand Works', 'Fixtures'], '**On Display:** Your cards that cost 5 or more have +3 Power.', {
+  display: { power: (g, s, t) => (t.owner === s.owner && g.price(t) >= 5 ? 3 : 0) },
 });
-card('madame-in-black', 'Madame in Black', 3, 8, ['Solitude'], 'You can only play this in a room where you have no cards.', { needsEmpty: true });
+card('madame-in-black', 'Madame in Black', 3, 10, ['Solitude'], 'You can only play this in a room where you have no cards.', { needsEmpty: true });
 
 // ---- Cost 4 ---------------------------------------------------------------------------------------
 
-card('gravedigger', 'The Gravedigger', 4, 3, ['Vanitas', 'Embers', 'Echo'], '**Unveil:** Return your strongest discarded or destroyed card that costs 4 or less to another random room.', {
-  unveil: (g, c) => {
-    const p = g.player(c.owner);
-    const x = g.strongest([...p.discard, ...p.destroyed].filter((d) => d.cost <= 4 && !g.isSketch(d)));
-    const r = g.pick(g.otherRooms(g.spot(c)).filter((i) => g.hasSpace(i, c.owner)));
-    if (x && r !== undefined) g.arrive(c.owner, x, r);
-  },
+card('gravedigger', 'The Gravedigger', 4, 5, ['Vanitas', 'Embers', 'Echo'], '**Unveil:** **Exhume** your strongest lost card that costs 4 or less, in another random room.', {
+  digs: true, outlook: (g, c) => (c.revealed ? undefined : grave(best(g, c, (x) => x.cost <= 4))),
+  unveil: (g, c) => { const [x] = g.one(best(g, c, (d) => d.cost <= 4)), r = g.pick(g.otherRooms(g.spot(c)).filter((i) => g.hasSpace(i, c.owner))); if (r !== undefined) g.exhume(x, r); },
 });
-card('carnival-crowd', 'Carnival Crowd', 4, 2, ['Crowd', 'Embers', 'Echo'], '**Unveil:** Fill your side here with 2-Power Revellers.', {
+card('carnival-crowd', 'Carnival Crowd', 4, 4, ['Crowd', 'Embers', 'Echo'], '**Unveil:** Fill your side here with 3-Power Revellers.', {
   unveil: (g, c) => { while (g.arrive(c.owner, 'reveller', g.spot(c))); },
 });
-card('golden-helmet', 'The Golden Helmet', 4, 3, ['Fixtures', 'Crowd'], '**On Display:** Your cards in other rooms have +1 Power.', {
+card('golden-helmet', 'The Golden Helmet', 4, 4, ['Fixtures', 'Crowd'], '**On Display:** Your cards in other rooms have +1 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.room !== s.room ? 1 : 0) },
 });
-card('mad-meg', 'Mad Meg', 4, 5, ['Embers', 'Echo'], '**Unveil:** +2 Power for each card destroyed this game.', {
+card('mad-meg', 'Mad Meg', 4, 6, ['Embers', 'Echo'], '**Unveil:** +2 Power for each card destroyed this game.', {
   unveil: (g, c) => g.buff(c, 2 * (g.s.players[0].stats.destroyed + g.s.players[1].stats.destroyed)),
 });
-card('magic-circle', 'The Magic Circle', 4, 6, ['Wardens', 'Echo'], '**Unveil:** Your opponent can’t play cards here next hour.', {
+card('magic-circle', 'The Magic Circle', 4, 8, ['Wardens', 'Echo'], '**Unveil:** Your opponent can’t play cards here next hour.', {
   unveil: (g, c) => { g.s.rooms[g.spot(c)].lock[other(c.owner)] = g.s.hour + 1; g.emit('room', { room: g.spot(c) }); },
 });
-card('pestilence', 'Pestilence', 4, 5, ['Blight', 'Fixtures'], '**On Display:** Enemy cards here have −1 Power.', {
+card('pestilence', 'Pestilence', 4, 6, ['Blight', 'Fixtures'], '**On Display:** Enemy cards here have −1 Power.', {
   display: { power: (_, s, t) => (t.owner !== s.owner && t.room === s.room ? -1 : 0) },
 });
-card('the-widow', 'The Widow', 4, 4, ['Wardens', 'Echo'], '**Unveil:** Destroy the strongest enemy card here with 4 or less Power.', {
-  unveil: (g, c) => { g.destroy(g.strongest(g.enemies(c).filter((e) => g.power(e) <= 4)), c); },
+card('the-widow', 'The Widow', 4, 6, ['Wardens', 'Echo'], '**Unveil:** Destroy the strongest enemy card here with 4 or less Power.', {
+  unveil: (g, c) => { destroyAll(g, g.one(g.strongest(g.enemies(c).filter((e) => g.power(e) <= 4))), c); },
 });
-card('candle-snuffer', 'Candle Snuffer', 4, 6, ['Wardens'], '**Unveil:** Put out enemy On Display abilities here for the rest of the game.', {
+card('candle-snuffer', 'Candle Snuffer', 4, 9, ['Wardens'], '**Unveil:** Put out enemy On Display abilities here for the rest of the game.', {
   unveil: (g, c) => { for (const e of g.enemies(c)) if (isDisplay(g, e) && !e.snuffed) { e.snuffed = true; g.emit('snuff', { uid: e.uid }); } },
 });
-card('crystal-gazer', 'Crystal Gazer', 4, 5, ['Echo'], '**Unveil:** Repeat the last other Unveil ability you triggered.', {
+card('crystal-gazer', 'Crystal Gazer', 4, 6, ['Echo'], '**Unveil:** Repeat the last other Unveil ability you triggered.', {
   unveil: (g, c) => { CARDS[g.player(c.owner).history.at(-1) ?? '']?.unveil?.(g, c); },
 });
-card('the-double', 'The Double', 4, 1, ['Forgers', 'Echo'], '**Unveil:** Match the Power of the strongest enemy card here.', {
-  unveil: (g, c) => { const e = g.strongest(g.enemies(c)); if (e && g.power(e) > g.raw(c)) g.setPower(c, g.power(e)); },
+card('the-double', 'The Double', 4, 1, ['Forgers', 'Echo'], '**Unveil:** Match the Power of the strongest enemy card here, then gain +2 Power.', {
+  unveil: (g, c) => { const [e] = g.strongest(g.enemies(c)); if (e && g.power(e) > g.raw(c)) g.setPower(c, g.power(e)); g.buff(c, 2); },
 });
 card('sorceress', 'Sorceress with a Cup', 4, 3, ['Wardens', 'Blight', 'Echo'], '**Unveil:** Turn the strongest enemy card here into a 3-Power Pig.', {
-  unveil: (g, c) => { const e = g.strongest(g.enemies(c)); if (e && g.power(e) > 3) g.transform(e, 'pig', c, 'nothing'); },
+  unveil: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c)))) if (g.power(e) > 3) g.transform(e, 'pig', c, 'nothing'); },
 });
-card('cantina-dancer', 'Cantina Dancer', 4, 2, ['Echo', 'Encore', 'Fixtures'], '**On Display:** +1 Power for each Unveil ability you’ve triggered this game.', {
-  display: { power: (g, s, t) => (t.uid === s.uid ? g.player(s.owner).stats.unveils : 0) },
+card('cantina-dancer', 'Cantina Dancer', 4, 2, ['Echo', 'Encore', 'Fixtures'], '**On Display:** +2 Power for each Unveil ability you’ve triggered this game.', {
+  display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(s.owner).stats.unveils : 0) },
 });
-card('allegory-of-painting', 'Allegory of Painting', 4, 3, ['Patrons', 'Echo'], '**Unveil:** Double the Power of the strongest card in your hand.', {
-  unveil: (g, c) => { const x = g.strongest(paintings(g, c)); if (x) g.buff(x, Math.max(0, g.raw(x))); },
+card('allegory-of-painting', 'Allegory of Painting', 4, 5, ['Patrons', 'Echo'], '**Unveil:** Double the Power of the strongest card in your hand.', {
+  unveil: (g, c) => { for (const x of g.one(g.strongest(paintings(g, c)))) g.buff(x, Math.max(0, g.raw(x))); },
 });
-card('golden-procession', 'Golden Procession', 4, 3, ['Patrons', 'Echo'], '**Unveil:** Give every card in your hand and deck +2 Power.', {
+card('golden-procession', 'Golden Procession', 4, 4, ['Patrons', 'Echo'], '**Unveil:** Give every card in your hand and deck +2 Power.', {
   unveil: (g, c) => { for (const x of g.player(c.owner).deck) if (!g.isSketch(x)) x.mod += 2; for (const x of hand(g, c)) g.buff(x, 2); },
 });
-card('insolent-letter', 'The Insolent Letter', 4, 4, ['Gamblers', 'Fixtures'], '**On Display:** +5 Power if you’ve raised the stakes.', {
+card('insolent-letter', 'The Insolent Letter', 4, 5, ['Gamblers', 'Fixtures'], '**On Display:** +5 Power if you’ve raised the stakes.', {
   display: {
     power: (g, s, t) => (t.uid === s.uid && g.staked(s.owner) ? 5 : 0),
     thanks: (g, s) => (g.player(s.owner).raised ? undefined : g.active('ace-up-sleeve', s.owner)),
   },
 });
-card('memento-mori', 'Memento Mori', 4, 4, ['Vanitas', 'Fixtures'], '**On Display:** +2 Power for each card you’ve discarded this game.', {
+card('memento-mori', 'Memento Mori', 4, 6, ['Vanitas', 'Fixtures'], '**On Display:** +2 Power for each card you’ve discarded this game.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(s.owner).stats.discarded : 0) },
 });
-card('morning-star', 'The Morning Star', 4, 9, ['Grand Works', 'Solitude'], '**Unveil:** You have 2 fewer candles next hour.', {
+card('morning-star', 'The Morning Star', 4, 12, ['Grand Works', 'Solitude'], '**Unveil:** You have 2 fewer candles next hour.', {
   unveil: (g, c) => { g.candles(c.owner, -2); },
 });
-card('monarch-of-the-glen', 'Monarch of the Glen', 4, 6, ['Solitude', 'Patrons', 'Fixtures'], '**On Display:** +3 Power while no other card here has more Power, not counting bonuses.', {
+card('monarch-of-the-glen', 'Monarch of the Glen', 4, 8, ['Solitude', 'Patrons', 'Fixtures'], '**On Display:** +3 Power while no other card here has more Power, not counting bonuses.', {
   display: { power: (g, s, t) => (t.uid === s.uid && [...g.at(s.room, 0), ...g.at(s.room, 1)].every((x) => g.raw(x) <= g.raw(s)) ? 3 : 0) },
 });
 
 // ---- Cost 5 ---------------------------------------------------------------------------------------
 
-card('harvest-king', 'Harvest King', 5, 2, ['Fixtures', 'Crowd'], '**On Display:** +2 Power for each different Cost among your cards on the table.', {
+card('harvest-king', 'Harvest King', 5, 4, ['Fixtures', 'Crowd'], '**On Display:** +2 Power for each different Cost among your cards on the table.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * new Set(g.table(s.owner).map((x) => g.price(x))).size : 0) },
 });
-card('night-watch', 'The Night Watch', 5, 6, ['Wardens', 'Fixtures'], '**On Display:** Your opponent can’t destroy, move, weaken, steal or change your cards.', { display: {} });
-card('great-wave', 'The Great Wave', 5, 6, ['Wayfarers', 'Wardens', 'Echo'], '**Unveil:** Sweep every other card here into random rooms.', {
+card('night-watch', 'The Night Watch', 5, 9, ['Wardens', 'Fixtures'], '**On Display:** Your opponent can’t destroy, move, weaken, steal or change your cards.', { display: {} });
+card('great-wave', 'The Great Wave', 5, 9, ['Wayfarers', 'Wardens', 'Echo'], '**Unveil:** Sweep every other card here into random rooms.', {
   unveil: (g, c) => { for (const x of [...g.allies(c), ...g.enemies(c)]) g.moveRandom(x, c); },
 });
-card('general-at-the-pass', 'General at the Pass', 5, 3, ['Wayfarers', 'Fixtures'], '**On Display:** Your cards that have moved this game have +3 Power.', {
-  display: { power: (_, s, t) => (t.owner === s.owner && t.moves > 0 ? 3 : 0) },
+card('general-at-the-pass', 'General at the Pass', 5, 5, ['Wayfarers', 'Fixtures'], '**On Display:** Your cards that have moved this game have +4 Power.', {
+  display: { power: (_, s, t) => (t.owner === s.owner && t.moves > 0 ? 4 : 0) },
 });
-card('the-infanta', 'The Infanta', 5, 2, ['Crowd', 'Fixtures', 'Caprichos'], '**On Display:** Your 1-Cost cards have +2 Power.', {
+card('the-infanta', 'The Infanta', 5, 4, ['Crowd', 'Fixtures', 'Caprichos'], '**On Display:** Your 1-Cost cards have +2 Power.', {
   display: { power: (g, s, t) => (t.owner === s.owner && g.price(t) === 1 ? 2 : 0) },
 });
-card('grey-eyed-strategist', 'Grey-Eyed Strategist', 5, 4, ['Fixtures'], '**On Display:** +2 Power for each other On Display card you have on the table.', {
+card('grey-eyed-strategist', 'Grey-Eyed Strategist', 5, 5, ['Fixtures'], '**On Display:** +2 Power for each other On Display card you have on the table.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.table(s.owner).filter((x) => x.uid !== s.uid && isDisplay(g, x)).length : 0) },
 });
-card('seated-demon', 'The Seated Demon', 5, 9, ['Vanitas', 'Echo'], '**Unveil:** Discard your hand. +1 Power for each card.', {
+card('seated-demon', 'The Seated Demon', 5, 11, ['Vanitas', 'Echo'], '**Unveil:** Discard your hand. +1 Power for each card.', {
   unveil: (g, c) => { for (const x of hand(g, c).slice()) if (g.discard(x)) g.buff(c, 1); },
 });
-card('three-riders', 'Three Riders', 5, 3, ['Echo', 'Solitude'], '**Unveil:** Give your strongest card in each other room +4 Power.', {
-  unveil: (g, c) => { for (const r of g.otherRooms(g.spot(c))) g.buff(g.strongest(g.at(r, c.owner)), 4); },
+card('three-riders', 'Three Riders', 5, 3, ['Echo', 'Solitude'], '**Unveil:** Give your strongest card(s) in each other room +4 Power.', {
+  unveil: (g, c) => { for (const r of g.otherRooms(g.spot(c))) g.buffEach(g.strongest(g.at(r, c.owner)), 4); },
 });
-card('wheel-of-fortune', 'Wheel of Fortune', 5, 3, ['Gamblers', 'Crowd', 'Echo'], '**Unveil:** Give each of your cards here 0 to 4 Power at random. If you’ve raised the stakes, always 4.', {
+card('wheel-of-fortune', 'Wheel of Fortune', 5, 4, ['Gamblers', 'Crowd', 'Echo'], '**Unveil:** Give each of your cards here 0 to 4 Power at random. If you’ve raised the stakes, always 4.', {
   unveil: (g, c) => { const sure = g.bluff(c); for (const a of g.at(g.spot(c), c.owner)) g.buff(a, sure ? 4 : g.int(5)); },
 });
 card('the-beguiler', 'The Beguiler', 5, 4, ['Wardens', 'Forgers', 'Echo'], '**Unveil:** Take your opponent’s weakest card here.', {
-  unveil: (g, c) => { const e = g.weakest(g.enemies(c)); if (e) g.steal(e, c); },
+  unveil: (g, c) => { for (const e of g.one(g.weakest(g.enemies(c)))) g.steal(e, c); },
 });
-card('gate-angel', 'The Gate Angel', 5, 8, ['Wardens', 'Fixtures'], '**On Display:** Your opponent can’t play cards that cost 2 or less here.', { display: {} });
-card('father-time', 'Father Time', 5, 6, ['Nocturne', 'Echo'], '**Unveil:** Trigger all your Hour’s end abilities.', {
+card('gate-angel', 'The Gate Angel', 5, 11, ['Wardens', 'Fixtures'], '**On Display:** Your opponent can’t play cards that cost 2 or less here.', { display: {} });
+card('father-time', 'Father Time', 5, 9, ['Nocturne', 'Echo'], '**Unveil:** Trigger all your Hour’s end abilities.', {
   unveil: (g, c) => { for (const a of g.table(c.owner)) g.tick(a); },
 });
 
 // ---- Cost 6 ---------------------------------------------------------------------------------------
 
-card('cloud-dragon', 'Cloud Dragon', 6, 8, ['Wayfarers'], 'Costs 1 less for each time your cards moved this game.', {
+card('cloud-dragon', 'Cloud Dragon', 6, 10, ['Wayfarers'], 'Costs 1 less for each time your cards moved this game.', {
   costShift: (g, c) => -g.player(c.owner).stats.moved,
 });
-card('red-dragon', 'The Red Dragon', 6, 14, ['Embers', 'Grand Works', 'Echo'], '**Unveil:** Destroy your other cards here.', {
+card('red-dragon', 'The Red Dragon', 5, 14, ['Embers', 'Grand Works', 'Echo'], '**Unveil:** Destroy your other cards here.', {
   unveil: (g, c) => { for (const x of g.allies(c)) g.destroy(x, c); },
 });
-card('bone-spectre', 'The Bone Spectre', 6, 6, ['Vanitas', 'Embers', 'Echo'], '**Unveil:** Raise a 3-Power Skeleton in a random room for each card you’ve discarded or had destroyed.', {
+card('bone-spectre', 'The Bone Spectre', 6, 8, ['Vanitas', 'Embers', 'Echo'], '**Unveil:** Raise a 4-Power Skeleton in a random room for each card you’ve discarded or had destroyed.', {
   unveil: (g, c) => {
     const { discarded, destroyed } = g.player(c.owner).stats;
     for (let i = 0; i < discarded + destroyed; i++) {
@@ -441,10 +522,10 @@ card('bone-spectre', 'The Bone Spectre', 6, 6, ['Vanitas', 'Embers', 'Echo'], '*
     }
   },
 });
-card('pale-horse', 'Death on a Pale Horse', 6, 6, ['Embers', 'Echo'], '**Unveil:** +3 Power for each of your cards destroyed this game.', {
-  unveil: (g, c) => g.buff(c, 3 * g.player(c.owner).stats.destroyed),
+card('pale-horse', 'Death on a Pale Horse', 6, 8, ['Embers', 'Echo'], '**Unveil:** +4 Power for each of your cards destroyed this game.', {
+  unveil: (g, c) => g.buff(c, 4 * g.player(c.owner).stats.destroyed),
 });
-card('the-colossus', 'The Colossus', 6, 8, ['Grand Works', 'Blight', 'Fixtures'], '**On Display:** Enemy cards in the other rooms have −1 Power.', {
+card('the-colossus', 'The Colossus', 5, 8, ['Grand Works', 'Blight', 'Fixtures'], '**On Display:** Enemy cards in the other rooms have −1 Power.', {
   display: { power: (_, s, t) => (t.owner !== s.owner && t.room !== s.room ? -1 : 0) },
 });
 
@@ -453,55 +534,52 @@ card('the-colossus', 'The Colossus', 6, 8, ['Grand Works', 'Blight', 'Fixtures']
 card('young-listener', 'Wide-Eyed Boy', 1, 1, ['Meddlers', 'Patrons'], '**Touch:** The next card you play gains +3 Power.', {
   touch: (g, c) => g.vow(c, '3', c.mark + 3),
 });
-card('spanish-singer', 'Street Singer', 2, 2, ['Meddlers', 'Crowd'], '**Touch:** Give your other cards here +2 Power.', {
+card('spanish-singer', 'Street Singer', 2, 3, ['Meddlers', 'Crowd'], '**Touch:** Give your other cards here +2 Power.', {
   touch: (g, c) => { for (const a of g.allies(c)) g.buff(a, 2); },
 });
-card('lantern-girls', 'Lantern Girls', 2, 2, ['Meddlers', 'Candlelight'], '**Touch:** You have +2 candles next hour.', {
+card('lantern-girls', 'Lantern Girls', 2, 3, ['Meddlers', 'Candlelight'], '**Touch:** You have +2 candles next hour.', {
   touch: (g, c) => { g.candles(c.owner, 2); },
 });
 card('card-players', 'The Card Players', 2, 2, ['Meddlers', 'Gamblers'], '**Touch:** Gain 1 to 6 Power at random. If you’ve raised the stakes, always 6.', {
   touch: (g, c) => g.buff(c, g.bluff(c) ? 6 : 1 + g.int(6)),
 });
-card('storm-tiger', 'Tiger in the Storm', 3, 3, ['Meddlers', 'Wayfarers', 'Wardens'], '**Touch:** Leap to another random room and give the strongest enemy card there −4 Power.', {
-  touch: (g, c) => { if (g.moveRandom(c)) g.buff(g.strongest(g.enemies(c)), -4, c); },
+card('storm-tiger', 'Tiger in the Storm', 3, 4, ['Meddlers', 'Wayfarers', 'Wardens'], '**Touch:** Leap to another random room and give the strongest enemy card there −4 Power.', {
+  touch: (g, c) => { if (g.moveRandom(c)) g.buffEach(g.one(g.strongest(g.enemies(c))), -4, c); },
 });
-card('thumbs-down', 'Thumbs Down', 3, 3, ['Meddlers', 'Wardens', 'Embers'], '**Touch:** Destroy the weakest other card here, whoever owns it.', {
-  touch: (g, c) => { g.destroy(g.weakest([...g.enemies(c), ...g.allies(c)]), c); },
+card('thumbs-down', 'Thumbs Down', 3, 4, ['Meddlers', 'Wardens', 'Embers'], '**Touch:** Destroy the weakest other card here, whoever owns it.', {
+  touch: (g, c) => { destroyAll(g, g.one(g.weakest([...g.enemies(c), ...g.allies(c)])), c); },
 });
-card('map-maker', 'The Map-Maker', 3, 3, ['Meddlers', 'Wayfarers'], '**Touch:** Send your other cards here to other random rooms with +2 Power each.', {
-  touch: (g, c) => { for (const a of g.allies(c)) if (g.moveRandom(a, c)) g.buff(a, 2); },
+card('map-maker', 'The Map-Maker', 3, 4, ['Meddlers', 'Wayfarers'], '**Touch:** Send your other cards here to other random rooms with +3 Power each.', {
+  touch: (g, c) => { for (const a of g.allies(c)) if (g.moveRandom(a, c)) g.buff(a, 3); },
 });
-card('sleeper', 'Desert Sleeper', 4, 4, ['Meddlers', 'Patrons'], '**Touch:** Double this card’s Power.', {
+card('sleeper', 'Desert Sleeper', 4, 6, ['Meddlers', 'Patrons'], '**Touch:** Double this card’s Power.', {
   touch: (g, c) => g.buff(c, Math.max(0, g.raw(c))),
 });
-card('stolen-seascape', 'The Stolen Seascape', 4, 4, ['Meddlers', 'Forgers'], '**Touch:** Add a copy of the strongest enemy card here to your hand. It costs 3 less.', {
-  touch: (g, c) => { const e = g.strongest(g.enemies(c)); if (e) { const n = g.copyOf(e, c.owner); n.costMod -= 3; g.give(c.owner, n); } },
+card('stolen-seascape', 'The Stolen Seascape', 4, 7, ['Meddlers', 'Forgers'], '**Touch:** Add copies of the strongest enemy card(s) here to your hand. They cost 3 less.', {
+  touch: (g, c) => { for (const e of g.strongest(g.enemies(c))) { const n = g.copyOf(e, c.owner); n.costMod -= 3; g.give(c.owner, n); } },
 });
-card('music-master', 'The Music Master', 4, 5, ['Meddlers', 'Echo'], '**Unveil:** You can use your other Touch abilities again.', {
+card('music-master', 'The Music Master', 4, 8, ['Meddlers', 'Echo'], '**Unveil:** You can use your other Touch abilities again.', {
   unveil: (g, c) => { for (const a of g.table(c.owner)) if (a.touched) { a.touched = false; g.emit('ready', { uid: a.uid }); } },
 });
-card('accolade', 'The Accolade', 5, 5, ['Meddlers', 'Fixtures'], '**On Display:** Your cards that have been touched have +3 Power.', {
+card('accolade', 'The Accolade', 5, 6, ['Meddlers', 'Fixtures'], '**On Display:** Your cards that have been touched have +3 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.touched ? 3 : 0) },
 });
-card('raft', 'The Raft', 5, 6, ['Meddlers', 'Solitude'], '**Touch:** +4 Power for each room you’re losing.', {
-  touch: (g, c) => g.buff(c, 4 * [0, 1, 2].filter((r) => g.total(r, c.owner) < g.total(r, other(c.owner))).length),
+card('raft', 'The Raft', 5, 7, ['Meddlers', 'Solitude'], '**Touch:** +5 Power for each room you’re losing.', {
+  touch: (g, c) => g.buff(c, 5 * [0, 1, 2].filter((r) => g.winning(r) === other(c.owner)).length),
 });
 
 // ---- Commissions: reach the goal while the card is on the table ------------------------------------
 
 card('gleaners', 'The Gleaners', 1, 2, ['Commissions', 'Vanitas', 'Embers'], '**Commission:** Have 2 of your cards discarded or destroyed. **Reward:** Your strongest discarded or destroyed card goes back to your hand. It costs 2 less.', {
-  commission: { goal: 2, count: (_, __, w) => (w.kind === 'discard' || w.kind === 'destroy' ? 1 : 0), reward: (g, c) => {
-    const p = g.player(c.owner), x = [...p.discard, ...p.destroyed].reduce<Card | undefined>((a, b) => (!a || g.raw(b) > g.raw(a) ? b : a), undefined);
-    if (x && g.give(c.owner, x)) g.recost(x, -2);
-  } },
+  commission: { goal: 2, count: (_, __, w) => (w.kind === 'discard' || w.kind === 'destroy' ? 1 : 0), reward: (g, c) => { for (const x of g.one(g.strongest(lost(g, c)))) if (g.give(c.owner, x)) g.recost(x, -2); } },
 });
 card('single-sculler', 'The Lone Sculler', 2, 2, ['Commissions', 'Wayfarers'], '**Commission:** Move your other cards 3 times. **Reward:** +7 Power.', {
   commission: { goal: 3, count: (_, __, w) => (w.kind === 'move' ? 1 : 0), reward: (g, c) => g.buff(c, 7) },
 });
-card('floor-scrapers', 'The Floor Scrapers', 2, 2, ['Commissions', 'Crowd'], '**Commission:** Play 2 more cards here. **Reward:** Give your cards here +2 Power.', {
+card('floor-scrapers', 'The Floor Scrapers', 2, 3, ['Commissions', 'Crowd'], '**Commission:** Play 2 more cards here. **Reward:** Give your cards here +2 Power.', {
   commission: { goal: 2, count: (_, c, w) => (w.kind === 'play' && w.room === c.room ? 1 : 0), reward: (g, c) => { for (const a of g.at(g.spot(c), c.owner)) g.buff(a, 2); } },
 });
-card('sailing-party', 'The Sailing Party', 2, 2, ['Commissions', 'Candlelight'], '**Commission:** Play a card in all 3 rooms. **Reward:** You have +3 candles next hour.', {
+card('sailing-party', 'The Sailing Party', 2, 3, ['Commissions', 'Candlelight'], '**Commission:** Play a card in all 3 rooms. **Reward:** You have +3 candles next hour.', {
   commission: {
     goal: 3,
     count: (_, c, w) => {
@@ -513,15 +591,15 @@ card('sailing-party', 'The Sailing Party', 2, 2, ['Commissions', 'Candlelight'],
     reward: (g, c) => { g.candles(c.owner, 3); },
   },
 });
-card('barge-haulers', 'The Barge Haulers', 3, 3, ['Commissions', 'Crowd'], '**Commission:** Spend 9 candles. **Reward:** Give all your cards on the table +2 Power.', {
-  commission: { goal: 9, count: (_, __, w) => (w.kind === 'play' ? w.n : 0), reward: (g, c) => { for (const a of g.table(c.owner)) g.buff(a, 2); } },
+card('barge-haulers', 'The Barge Haulers', 3, 3, ['Commissions', 'Crowd'], '**Commission:** Spend 8 candles. **Reward:** Give all your cards on the table +2 Power.', {
+  commission: { goal: 8, count: (_, __, w) => (w.kind === 'play' ? w.n : 0), reward: (g, c) => { for (const a of g.table(c.owner)) g.buff(a, 2); } },
 });
-card('patient-knight', 'The Patient Knight', 3, 3, ['Commissions', 'Patrons'], '**Commission:** Your other cards gain Power 5 times. **Reward:** +9 Power.', {
-  commission: { goal: 5, count: (_, __, w) => (w.kind === 'grow' ? 1 : 0), reward: (g, c) => g.buff(c, 9) },
+card('patient-knight', 'The Patient Knight', 3, 4, ['Commissions', 'Patrons'], '**Commission:** Your other cards gain Power 4 times. **Reward:** +9 Power.', {
+  commission: { goal: 4, count: (_, __, w) => (w.kind === 'grow' ? 1 : 0), reward: (g, c) => g.buff(c, 9) },
 });
-card('painter-at-work', 'Painter at Work', 4, 4, ['Commissions', 'Echo'], '**Commission:** Trigger 3 Unveil abilities. **Reward:** A random 5-Cost card joins you in another random room.', {
+card('painter-at-work', 'Painter at Work', 4, 5, ['Commissions', 'Echo'], '**Commission:** Trigger an Unveil ability. **Reward:** A random 5-Cost card joins you in another random room.', {
   commission: {
-    goal: 3, count: (_, __, w) => (w.kind === 'unveil' ? 1 : 0),
+    goal: 1, count: (_, __, w) => (w.kind === 'unveil' ? 1 : 0),
     reward: (g, c) => {
       const r = g.pick(g.otherRooms(g.spot(c)).filter((x) => g.hasSpace(x, c.owner)));
       if (r !== undefined) g.arrive(c.owner, g.pick(PAINTINGS.filter((d) => d.cost === 5))!.id, r);
@@ -530,84 +608,85 @@ card('painter-at-work', 'Painter at Work', 4, 4, ['Commissions', 'Echo'], '**Com
 });
 card('dragon-slayer', 'The Dragon Slayer', 4, 6, ['Commissions', 'Wardens'], '**Commission:** Be winning this room at the end of 2 hours. **Reward:** Destroy the strongest enemy card here.', {
   commission: {
-    goal: 2, count: (g, c, w) => (w.kind === 'hour' && g.total(c.room, c.owner) > g.total(c.room, other(c.owner)) ? 1 : 0),
-    reward: (g, c) => { g.destroy(g.strongest(g.enemies(c)), c); },
+    goal: 2, count: (g, c, w) => (w.kind === 'hour' && g.winning(c.room) === c.owner ? 1 : 0),
+    reward: (g, c) => { destroyAll(g, g.one(g.strongest(g.enemies(c))), c); },
   },
 });
-card('siren-flock', 'Flock of Sirens', 5, 7, ['Commissions', 'Wardens'], '**Commission:** Play 2 more cards. **Reward:** Lure the strongest enemy card in each other room to here.', {
+card('siren-flock', 'Flock of Sirens', 5, 10, ['Commissions', 'Wardens'], '**Commission:** Play another card. **Reward:** Lure the strongest enemy card in each other room to here.', {
   commission: {
-    goal: 2, count: (_, __, w) => (w.kind === 'play' ? 1 : 0),
-    reward: (g, c) => { for (const r of g.otherRooms(g.spot(c))) { const e = g.strongest(g.at(r, other(c.owner))); if (e) g.move(e, g.spot(c), c); } },
+    goal: 1, count: (_, __, w) => (w.kind === 'play' ? 1 : 0),
+    reward: (g, c) => { for (const r of g.otherRooms(g.spot(c))) for (const e of g.one(g.strongest(g.at(r, other(c.owner))))) g.move(e, g.spot(c), c); },
   },
 });
 
 // ---- Hour's end -----------------------------------------------------------------------------------
 
-card('evening-prayer', 'Evening Bell', 2, 2, ['Nocturne', 'Solitude'], '**Hour’s end:** +1 Power for each candle you didn’t spend.', {
+card('evening-prayer', 'Evening Bell', 2, 4, ['Nocturne', 'Solitude'], '**Hour’s end:** +1 Power for each candle you didn’t spend.', {
   hour: (g, c) => g.buff(c, g.player(c.owner).candles),
 });
-card('potato-supper', 'Potato Supper', 3, 2, ['Nocturne', 'Crowd'], '**Hour’s end:** If your side here is full, give your cards here +1 Power.', {
+card('potato-supper', 'Potato Supper', 3, 3, ['Nocturne', 'Crowd'], '**Hour’s end:** If your side here is full, give your cards here +1 Power.', {
   hour: (g, c) => { if (!g.hasSpace(g.spot(c), c.owner)) for (const a of g.at(g.spot(c), c.owner)) g.buff(a, 1); },
 });
-card('mother-bear', 'Morning Bear', 3, 3, ['Nocturne', 'Crowd'], '**Hour’s end:** A 1-Power Cub arrives here if there’s space.', {
-  hour: (g, c) => { g.arrive(c.owner, 'cub', g.spot(c)); },
+card('mother-bear', 'Morning Bear', 3, 5, ['Nocturne', 'Crowd'], '**Hour’s end:** A 1-Power Cub arrives here. If there’s no space, +1 Power.', {
+  hour: (g, c) => { if (!g.arrive(c.owner, 'cub', g.spot(c))) g.buff(c, 1); },
 });
-card('twin-ladies', 'The Twin Ladies', 3, 3, ['Crowd', 'Echo', 'Forgers'], '**Unveil:** A copy of this arrives in another random room. The copy doesn’t bring another.', {
+card('twin-ladies', 'The Twin Ladies', 3, 4, ['Crowd', 'Echo', 'Forgers'], '**Unveil:** A copy of this arrives in another random room. The copy doesn’t bring another.', {
   unveil: (g, c) => { const r = g.pick(g.otherRooms(g.spot(c)).filter((x) => g.hasSpace(x, c.owner))); if (r !== undefined) g.arrive(c.owner, g.copyOf(c, c.owner), r); },
 });
-card('rose-banquet', 'Banquet of Roses', 4, 4, ['Nocturne', 'Blight'], '**Hour’s end:** Give a random enemy card here −2 Power.', {
-  hour: (g, c) => g.buff(g.pick(g.enemies(c)), -2, c),
+card('rose-banquet', 'Banquet of Roses', 4, 4, ['Nocturne', 'Blight'], '**Hour’s end:** Give a random enemy card here −3 Power.', {
+  hour: (g, c) => g.buff(g.pick(g.enemies(c)), -3, c),
 });
 card('writing-on-the-wall', 'Writing on the Wall', 5, 6, ['Nocturne', 'Blight'], '**Hour’s end:** Give the strongest enemy card in each room −1 Power.', {
-  hour: (g, c) => { for (const r of [0, 1, 2]) g.buff(g.strongest(g.at(r, other(c.owner))), -1, c); },
+  hour: (g, c) => { for (const r of [0, 1, 2]) g.buffEach(g.one(g.strongest(g.at(r, other(c.owner)))), -1, c); },
 });
 
 // ---- Still Lifes: cards with no abilities, and the cards that love them -----------------------------
 
-card('wild-strawberries', 'Wild Strawberries', 1, 2, ['Still Lifes'], 'Picked this morning.');
-card('old-shoes', 'Old Shoes', 1, 2, ['Still Lifes'], 'They have walked enough.');
-card('lemons-and-rose', 'Lemons and a Rose', 2, 4, ['Still Lifes'], 'Arranged, and never touched again.');
-card('hanging-quince', 'The Hanging Quince', 3, 6, ['Still Lifes'], 'It has been about to fall since 1602.');
-card('sunflowers', 'Sunflowers', 4, 7, ['Still Lifes'], 'Yellow, and proud of it.');
-card('drinking-horn', 'Lobster and Drinking Horn', 5, 10, ['Still Lifes'], 'Dinner is served. Nobody came.');
-card('great-bouquet', 'The Great Bouquet', 6, 13, ['Still Lifes', 'Grand Works'], 'No two of these bloom in the same month.');
-card('fruit-boy', 'Boy with a Basket', 2, 1, ['Still Lifes', 'Patrons'], '**Unveil:** Give each card with no abilities in your hand +2 Power.', {
+card('wild-strawberries', 'Wild Strawberries', 1, 3, ['Still Lifes'], 'Picked this morning.');
+card('old-shoes', 'Old Shoes', 1, 3, ['Still Lifes'], 'They have walked enough.');
+card('lemons-and-rose', 'Lemons and a Rose', 2, 5, ['Still Lifes'], 'Arranged, and never touched again.');
+card('hanging-quince', 'The Hanging Quince', 3, 7, ['Still Lifes'], 'It has been about to fall since 1602.');
+card('sunflowers', 'Sunflowers', 4, 9, ['Still Lifes'], 'Yellow, and proud of it.');
+card('drinking-horn', 'Lobster and Drinking Horn', 5, 12, ['Still Lifes'], 'Dinner is served. Nobody came.');
+card('great-bouquet', 'The Great Bouquet', 6, 15, ['Still Lifes', 'Grand Works'], 'No two of these bloom in the same month.');
+card('fruit-boy', 'Boy with a Basket', 2, 3, ['Still Lifes', 'Patrons'], '**Unveil:** Give each card with no abilities in your hand +2 Power.', {
   unveil: (g, c) => { for (const x of hand(g, c)) if (g.def(x).plain) g.buff(x, 2); },
 });
-card('liberty', 'Liberty at the Barricade', 3, 1, ['Still Lifes', 'Crowd', 'Fixtures'], '**On Display:** Your cards with no abilities have +2 Power.', {
+card('liberty', 'Liberty at the Barricade', 3, 2, ['Still Lifes', 'Crowd', 'Fixtures'], '**On Display:** Your cards with no abilities have +2 Power.', {
   display: { power: (g, s, t) => (t.owner === s.owner && g.def(t).plain ? 2 : 0) },
 });
-card('young-bacchus', 'Young Bacchus', 4, 5, ['Still Lifes', 'Forgers'], '**Unveil:** Add two random cards with no abilities to your hand. They cost 1 less.', {
+card('young-bacchus', 'Young Bacchus', 4, 7, ['Still Lifes', 'Forgers'], '**Unveil:** Add two random cards with no abilities to your hand. They cost 1 less.', {
   unveil: (g, c) => { for (let i = 0; i < 2; i++) { const n = g.make(c.owner, g.pick(PAINTINGS.filter((d) => d.plain && d.cost <= 6))!.id); n.costMod--; g.give(c.owner, n); } },
 });
-card('medusa', 'The Gorgon', 4, 6, ['Wardens', 'Blight', 'Still Lifes'], '**Unveil:** Turn the strongest enemy card here to stone. It loses its abilities.', {
-  unveil: (g, c) => { g.petrify(g.strongest(g.enemies(c).filter((e) => !g.def(e).plain)), c); },
+card('medusa', 'The Gorgon', 4, 8, ['Wardens', 'Blight', 'Still Lifes'], '**Unveil:** Turn the strongest enemy card with abilities here to stone. It loses its abilities.', {
+  unveil: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c).filter((x) => !g.def(x).plain)))) g.petrify(e, c); },
 });
 
 // ---- The Wild Hunt: one rider that grows every time you Gather ---------------------------------------
 
-card('hunt-hounds', 'Hounds on the Leash', 1, 1, ['Wild Hunt'], '**Unveil:** **Gather 2.**', { unveil: (g, c) => g.gather(c.owner, 2) });
-card('danse-macabre', 'Dance of the Dead', 2, 3, ['Wild Hunt', 'Embers', 'Vanitas'], 'Whenever another of your cards is discarded or destroyed, **Gather 2.**', {
+card('hunt-hounds', 'Hounds on the Leash', 1, 2, ['Wild Hunt'], '**Unveil:** **Gather 2.**', { unveil: (g, c) => g.gather(c.owner, 2) });
+card('danse-macabre', 'Dance of the Dead', 2, 4, ['Wild Hunt', 'Embers', 'Vanitas'], 'Whenever another of your cards is discarded or destroyed, **Gather 2.**', {
   onAllyDestroyed: (g, c) => g.gather(c.owner, 2), onAllyDiscarded: (g, c) => g.gather(c.owner, 2),
 });
-card('wolf-rider', 'The Wolf Rider', 2, 1, ['Wild Hunt', 'Crowd'], 'After you play another card here, **Gather 2.**', {
+card('wolf-rider', 'The Wolf Rider', 2, 3, ['Wild Hunt', 'Crowd'], 'After you play another card here, **Gather 2.**', {
   onAllyPlayed: (g, c, _, room) => { if (room === c.room) g.gather(c.owner, 2); },
 });
-card('headless-horseman', 'The Headless Horseman', 3, 3, ['Wild Hunt'], '**Unveil:** **Gather 2** for each room you’re losing.', {
-  unveil: (g, c) => { for (const r of [0, 1, 2]) if (g.total(r, c.owner) < g.total(r, other(c.owner))) g.gather(c.owner, 2); },
+card('headless-horseman', 'The Headless Horseman', 3, 4, ['Wild Hunt'], '**Unveil:** **Gather 2** for each room you’re losing.', {
+  unveil: (g, c) => { for (const r of [0, 1, 2]) if (g.winning(r) === other(c.owner)) g.gather(c.owner, 2); },
 });
 card('night-rider', 'Night on Her Black Horse', 2, 2, ['Wild Hunt', 'Nocturne'], '**Hour’s end:** **Gather 2.**', { hour: (g, c) => g.gather(c.owner, 2) });
-card('triumph-of-death', 'The Triumph of Death', 4, 4, ['Wild Hunt', 'Echo'], '**Unveil:** **Gather 1** for each enemy card on the table.', {
+card('triumph-of-death', 'The Triumph of Death', 4, 5, ['Wild Hunt', 'Echo'], '**Unveil:** **Gather 1** for each enemy card on the table.', {
   unveil: (g, c) => g.gather(c.owner, g.table(other(c.owner)).length),
 });
-card('hunt-leader', 'Leader of the Hunt', 6, 5, ['Wild Hunt', 'Echo'], '**Unveil:** Gain Power equal to all your Wild Hunts, on the table and in your hand.', {
-  unveil: (g, c) => { g.buff(c, theHunts(g, c.owner).reduce((n, h) => n + g.raw(h), 0)); },
+card('hunt-leader', 'Leader of the Hunt', 6, 6, ['Wild Hunt', 'Echo'], '**Unveil:** **Gather 2.** Then gain Power equal to all your Wild Hunts, on the table and in your hand.', {
+  unveil: (g, c) => { g.gather(c.owner, 2); g.buff(c, theHunts(g, c.owner).reduce((n, h) => n + g.raw(h), 0)); },
 });
-card('erlking', 'The Erlking', 5, 1, ['Wild Hunt', 'Forgers', 'Echo'], '**Unveil:** **Gather 2.** Then a copy of your strongest Wild Hunt arrives in another random room.', {
+card('erlking', 'The Erlking', 5, 1, ['Wild Hunt', 'Forgers', 'Echo'], '**Unveil:** **Gather 2.** Then 1 copy of your strongest Wild Hunt arrives in another random room.', {
   unveil: (g, c) => {
     g.gather(c.owner, 2);
-    const h = g.strongest(theHunts(g, c.owner)), r = g.pick(g.otherRooms(g.spot(c)).filter((x) => g.hasSpace(x, c.owner)));
-    if (h && r !== undefined) g.arrive(c.owner, g.copyOf(h, c.owner), r);
+    // Only ever one, even if several are just as strong. It has gathered like the one it's copied from, so it can move next hour too.
+    const h = g.pick(g.strongest(theHunts(g, c.owner)));
+    if (h) scatter(g, c, [Object.assign(g.copyOf(h, c.owner), { mark: h.mark })]);
   },
 });
 
@@ -616,212 +695,217 @@ card('erlking', 'The Erlking', 5, 1, ['Wild Hunt', 'Forgers', 'Echo'], '**Unveil
 card('night-vigil', 'Night Vigil', 2, 2, ['Candlelight', 'Nocturne'], '**Hour’s end:** Candles you didn’t spend are kept for the next hour.', {
   hour: (g, c) => { const n = g.player(c.owner).candles; if (n) g.candles(c.owner, n); },
 });
-card('fire-thief', 'The Fire Thief', 2, 3, ['Candlelight'], '**Unveil:** You have +2 candles next hour. Your opponent has +1.', {
+card('fire-thief', 'The Fire Thief', 2, 4, ['Candlelight'], '**Unveil:** You have +2 candles next hour. Your opponent has +1.', {
   unveil: (g, c) => { g.candles(c.owner, 2); g.candles(other(c.owner), 1); },
 });
-card('firebird', 'The Firebird', 2, 1, ['Candlelight'], '**Hour’s start:** +2 Power if you have more candles than the number of the hour.', {
+card('firebird', 'The Firebird', 2, 2, ['Candlelight'], '**Hour’s start:** +2 Power if you have more candles than the number of the hour.', {
   start: (g, c) => { if (g.player(c.owner).purse > g.s.hour) g.buff(c, 2); },
 });
-card('night-market', 'Market by Candlelight', 4, 3, ['Candlelight', 'Echo'], '**Unveil:** +1 Power for each candle you began this hour with.', {
+card('night-market', 'Market by Candlelight', 4, 4, ['Candlelight', 'Echo'], '**Unveil:** +1 Power for each candle you began this hour with.', {
   unveil: (g, c) => g.buff(c, g.player(c.owner).purse),
 });
-card('mammon', 'Mammon', 4, 4, ['Candlelight', 'Solitude'], '**Unveil:** Burn the candles you have left. +2 Power for each.', {
-  unveil: (g, c) => { const p = g.player(c.owner), n = p.candles; p.candles = 0; if (n) { g.emit('candles', { side: c.owner, n: -n, when: 'now' }); g.buff(c, 2 * n); } },
+card('mammon', 'Mammon', 4, 7, ['Candlelight', 'Solitude'], '**Unveil:** Burn the candles you have left. +3 Power for each.', {
+  unveil: (g, c) => g.buff(c, 3 * burn(g, c)),
 });
-card('sun-chariot', 'Chariot of the Sun', 7, 16, ['Candlelight', 'Grand Works', 'Still Lifes'], 'Seven candles is a lot to ask. It knows.');
-card('olympian', 'The Olympian', 8, 9, ['Candlelight', 'Grand Works', 'Fixtures'], '**On Display:** You have +5 Power in each other room.', {
-  display: { room: (_, s, r) => (r !== s.room ? 5 : 0) },
+card('sun-chariot', 'Chariot of the Sun', 7, 18, ['Candlelight', 'Grand Works', 'Still Lifes'], 'Seven candles is a lot to ask. It knows.');
+card('olympian', 'The Olympian', 8, 9, ['Candlelight', 'Grand Works', 'Fixtures'], '**On Display:** You have +6 Power in each other room.', {
+  display: { room: (_, s, r) => (r !== s.room ? 6 : 0) },
 });
 
 // ---- Sketchbook: cards that care about Sketches -------------------------------------------------------
 
-card('schoolboy', 'Boy with a Drawing', 1, 1, ['Sketchbook', 'Echo'], '**Unveil:** Add a random Sketch to your hand.', {
+card('schoolboy', 'Boy with a Drawing', 1, 3, ['Sketchbook', 'Echo'], '**Unveil:** Add a random Sketch to your hand.', {
   unveil: (g, c) => { g.give(c.owner, g.pick(SKETCHES)!.id); },
 });
 card('rune-wanderer', 'The One-Eyed Wanderer', 2, 2, ['Sketchbook'], '**Hour’s start:** Add a random Rune to your hand.', {
   start: (g, c) => { g.give(c.owner, g.pick(RUNES)!); },
 });
-card('saint-luke', 'The Painter’s Sitting', 2, 1, ['Sketchbook'], 'After you play a Sketch, +2 Power.', {
-  onAllyPlayed: (g, c, x) => { if (g.isSketch(x)) g.buff(c, 2); },
+card('saint-luke', 'The Painter’s Sitting', 2, 1, ['Sketchbook'], 'After you play a Sketch, +3 Power.', {
+  onAllyPlayed: (g, c, x) => { if (g.isSketch(x)) g.buff(c, 3); },
 });
-card('draughtsman', 'The Young Draughtsman', 3, 3, ['Sketchbook', 'Fixtures', 'Echo'], '**On Display:** Your first Sketch each hour happens twice.', { display: {} });
-card('cup-enchantress', 'The Jealous Enchantress', 3, 2, ['Sketchbook'], '**Hour’s start:** Add a random Sketch to your hand. It costs nothing this hour.', {
+card('draughtsman', 'The Young Draughtsman', 3, 4, ['Sketchbook', 'Fixtures', 'Echo'], '**On Display:** Your first Sketch each hour happens twice.', { display: {} });
+card('cup-enchantress', 'The Jealous Enchantress', 3, 4, ['Sketchbook'], '**Hour’s start:** Add a random Sketch to your hand. It costs nothing this hour.', {
   start: (g, c) => { const n = g.make(c.owner, g.pick(SKETCHES)!.id); n.free = g.s.hour; g.give(c.owner, n); },
 });
 card('print-collector', 'The Print Collector', 4, 2, ['Sketchbook', 'Fixtures'], '**On Display:** +2 Power for each Sketch you’ve played this game.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(s.owner).stats.sketches : 0) },
 });
-card('royal-conjurer', 'The Royal Conjurer', 5, 6, ['Sketchbook', 'Encore'], '**Unveil:** Return your last two banished Sketches to your hand. They cost 1 less.', {
+card('royal-conjurer', 'The Royal Conjurer', 5, 8, ['Sketchbook', 'Encore'], '**Unveil:** Return your last two banished Sketches to your hand. They cost 1 less.', {
   unveil: (g, c) => { for (const x of g.player(c.owner).banished.slice(-2)) { x.costMod--; g.give(c.owner, x); } },
 });
 
 // ---- Sketches: used once, take no space, then banished. One for every strategy --------------------------
 
-sketch('scholars-vision', 'The Scholar’s Vision', 1, [], 'Repeat the last other Sketch you used, in this room.', (g, c) => {
+sketch('scholars-vision', 'The Scholar’s Vision', 1, [], 'Repeat the last other Sketch you used, in this room. Then give your weakest card here +2 Power.', (g, c) => {
   const last = g.player(c.owner).banished.filter((x) => x.def !== 'scholars-vision').at(-1);
   if (last) { g.emit('sketch', { uid: c.uid, def: last.def }); CARDS[last.def].sketch!(g, c); }
+  g.buffEach(g.one(g.weakest(mine(g, c))), 2);
 });
-sketch('strike-a-light', 'Study by Candlelight', 1, ['Candlelight'], 'You have +2 candles next hour.', (g, c) => g.candles(c.owner, 2));
+sketch('strike-a-light', 'Study by Candlelight', 1, ['Candlelight'], 'You have +3 candles next hour.', (g, c) => g.candles(c.owner, 3));
 sketch('call-the-hounds', 'The Hunter’s Vision', 1, ['Wild Hunt'], '**Gather 3.**', (g, c) => g.gather(c.owner, 3));
-sketch('sleep-of-reason', 'The Sleep of Reason', 2, ['Blight'], 'Give each enemy card here −1 Power.', (g, c) => { for (const e of g.enemies(c)) g.buff(e, -1, c); });
-sketch('way-of-flying', 'A Way of Flying', 1, ['Wayfarers'], 'Move your weakest card here to another random room and give it +2 Power.', (g, c) => {
-  const a = g.weakest(mine(g, c)); if (a && g.moveRandom(a, c)) g.buff(a, 2);
+sketch('sleep-of-reason', 'The Sleep of Reason', 2, ['Blight'], 'Give each enemy card here −2 Power.', (g, c) => { for (const e of g.enemies(c)) g.buff(e, -2, c); });
+sketch('way-of-flying', 'A Way of Flying', 1, ['Wayfarers'], 'Move your weakest card here to another random room and give it +3 Power.', (g, c) => {
+  for (const a of g.one(g.weakest(mine(g, c)))) if (g.moveRandom(a, c)) g.buff(a, 3);
 }, { shifts: true });
-sketch('piece-of-turf', 'A Piece of Turf', 1, ['Crowd'], 'Give your cards here +1 Power.', (g, c) => { for (const a of mine(g, c)) g.buff(a, 1); });
-sketch('lone-shell', 'The Lone Shell', 1, ['Solitude'], 'If you have exactly one card here, give it +4 Power.', (g, c) => { const a = mine(g, c); if (a.length === 1) g.buff(a[0], 4); });
+sketch('piece-of-turf', 'A Piece of Turf', 1, ['Crowd'], 'Give your cards here +1 Power, and your weakest card here 1 more.', (g, c) => {
+  const low = g.one(g.weakest(mine(g, c))); for (const a of mine(g, c)) g.buff(a, low.includes(a) ? 2 : 1);
+});
+sketch('lone-shell', 'The Lone Shell', 1, ['Solitude'], 'If you have exactly one card here, give it +5 Power.', (g, c) => { const a = mine(g, c); if (a.length === 1) g.buff(a[0], 5); });
 sketch('abduction', 'The Abduction', 2, ['Wardens'], 'Return the weakest enemy card here to its owner’s hand. It costs 1 more.', (g, c) => {
-  g.returnToHand(g.weakest(g.enemies(c)), 1, c);
+  for (const e of g.one(g.weakest(g.enemies(c)))) g.returnToHand(e, 1, c);
 }, { shifts: true });
-sketch('watching-eye', 'The Watching Eye', 2, ['Wardens'], 'Your opponent can’t play cards here next hour.', (g, c) => {
+sketch('watching-eye', 'The Watching Eye', 1, ['Wardens'], 'Your opponent can’t play cards here next hour. Give your weakest card(s) here +3 Power.', (g, c) => {
   g.s.rooms[g.spot(c)].lock[other(c.owner)] = g.s.hour + 1; g.emit('room', { room: g.spot(c) });
+  g.buffEach(g.weakest(mine(g, c)), 3);
 });
-sketch('last-sword', 'The Last Sword', 1, ['Vanitas'], 'Discard your lowest-Cost card. If you did, give the strongest enemy card here −4 Power.', (g, c) => {
-  if (g.discard(cheapest(g, c))) g.buff(g.strongest(g.enemies(c)), -4, c);
+sketch('last-sword', 'The Last Sword', 1, ['Vanitas'], 'Discard your lowest-Cost card. If you did, give the strongest enemy card here −6 Power.', (g, c) => {
+  if (discardAll(g, cheapest(g, c)).length) g.buffEach(g.one(g.strongest(g.enemies(c))), -6, c);
 });
-sketch('calavera', 'Calavera', 1, ['Embers'], 'Destroy your weakest card here, then give your other cards here +2 Power.', (g, c) => {
-  if (g.destroy(g.weakest(mine(g, c)), c)) for (const a of mine(g, c)) g.buff(a, 2);
+sketch('calavera', 'Calavera', 1, ['Embers'], 'Destroy your weakest card here. If you did, give your other cards here +2 Power.', (g, c) => {
+  for (const _ of destroyAll(g, g.one(g.weakest(mine(g, c))), c)) g.buffEach(mine(g, c), 2);
 }, { shifts: true });
 sketch('curtain-call', 'Curtain Call', 1, ['Encore'], 'Return your weakest card here to your hand with +2 Power. It costs 1 less.', (g, c) => {
-  const a = g.weakest(mine(g, c)); if (g.returnToHand(a, -1, c)) g.buff(a, 2);
+  for (const a of g.one(g.weakest(mine(g, c)))) if (g.returnToHand(a, -1, c)) g.buff(a, 2);
 }, { shifts: true });
-sketch('proportions', 'Study in Proportion', 2, ['Forgers'], 'A copy of your weakest card here arrives in another random room.', (g, c) => {
-  const a = g.weakest(mine(g, c)), r = g.pick(g.otherRooms(g.spot(c)).filter((x) => g.hasSpace(x, c.owner)));
-  if (a && r !== undefined) g.arrive(c.owner, g.copyOf(a, c.owner), r);
+sketch('proportions', 'Study in Proportion', 2, ['Forgers'], 'Copies of your weakest card(s) here arrive in other random rooms with +1 Power.', (g, c) => {
+  scatter(g, c, g.weakest(mine(g, c)).map((a) => { const n = g.copyOf(a, c.owner); n.mod++; return n; }));
 });
-sketch('nemesis', 'Nemesis', 1, ['Gamblers'], 'Give a random card you have here 1 to 4 Power at random. If you’ve raised the stakes, always 4.', (g, c) => {
-  const a = g.pick(mine(g, c)); if (a) g.buff(a, g.bluff(c) ? 4 : 1 + g.int(4));
+sketch('nemesis', 'Nemesis', 1, ['Gamblers'], 'Give a random card you have here 3 to 5 Power at random. If you’ve raised the stakes, always 5.', (g, c) => {
+  const a = g.pick(mine(g, c)); if (a) g.buff(a, g.bluff(c) ? 5 : 3 + g.int(3));
 });
-sketch('black-cat', 'The Black Cat', 1, ['Nocturne'], 'Trigger the Hour’s end abilities of your cards here.', (g, c) => { for (const a of mine(g, c)) g.tick(a); });
-sketch('praying-hands', 'Study of Two Hands', 1, ['Meddlers'], 'You can use the Touch abilities of your cards here again.', (g, c) => {
-  for (const a of mine(g, c)) if (a.touched) { a.touched = false; g.emit('ready', { uid: a.uid }); }
+sketch('black-cat', 'The Black Cat', 1, ['Nocturne'], 'Trigger the Hour’s end abilities of your cards here and give those cards +1 Power.', (g, c) => {
+  for (const a of mine(g, c)) if (g.def(a).hour) { g.tick(a); g.buff(a, 1); }
 });
-sketch('giant-crossbow', 'Plan for a Giant Crossbow', 1, ['Commissions'], 'Each Commission you have on the table moves 1 step closer.', (g, c) => { for (const a of g.table(c.owner)) g.advance(a); });
-sketch('the-scream', 'The Scream', 2, ['Echo'], 'Repeat the Unveil ability of a random card you have here.', (g, c) => { const a = g.pick(mine(g, c).filter((x) => g.def(x).unveil)); if (a) g.trigger(a); });
-sketch('melencolia', 'Melencolia', 1, ['Patrons'], 'Give a random card in your hand +3 Power.', (g, c) => g.buff(g.pick(paintings(g, c)), 3));
-sketch('cenotaph', 'The Great Sphere', 1, ['Grand Works'], 'The highest-Cost card in your hand costs 2 less.', (g, c) => g.recost(hand(g, c).slice().sort((a, b) => g.costOf(b) - g.costOf(a))[0], -2));
-sketch('point-of-view', 'Point of View', 1, ['Fixtures'], 'Give your On Display cards here +2 Power.', (g, c) => { for (const a of mine(g, c)) if (isDisplay(g, a)) g.buff(a, 2); });
+sketch('praying-hands', 'Study of Two Hands', 1, ['Meddlers'], 'You can use the Touch abilities of all your cards on the table again. Each card this readies gains +2 Power.', (g, c) => {
+  for (const a of g.table(c.owner)) if (a.touched) { a.touched = false; g.emit('ready', { uid: a.uid }); g.buff(a, 2); }
+});
+sketch('giant-crossbow', 'Plan for a Giant Crossbow', 1, ['Commissions'], 'Each Commission you have on the table moves 2 steps closer.', (g, c) => { for (const a of g.table(c.owner)) { g.advance(a); g.advance(a); } });
+sketch('the-scream', 'The Scream', 1, ['Echo'], 'Repeat the Unveil ability of a random card you have here and give that card +2 Power.', (g, c) => {
+  const a = g.pick(mine(g, c).filter((x) => g.def(x).unveil)); if (a) { g.trigger(a); g.buff(a, 2); }
+});
+sketch('melencolia', 'Melencolia', 1, ['Patrons'], 'Give a random card in your hand +4 Power.', (g, c) => g.buff(g.pick(paintings(g, c)), 4));
+sketch('cenotaph', 'The Great Sphere', 1, ['Grand Works'], 'The highest-Cost card in your hand costs 2 less.', (g, c) => { for (const x of dearest(g, c)) g.recost(x, -2); });
+sketch('point-of-view', 'Point of View', 1, ['Fixtures'], 'Give your On Display cards here +3 Power.', (g, c) => { for (const a of mine(g, c)) if (isDisplay(g, a)) g.buff(a, 3); });
 sketch('stone-hercules', 'The Stone Hero', 1, ['Still Lifes'], 'Turn your weakest card here to stone. It loses its abilities and gains +4 Power.', (g, c) => {
-  const a = g.weakest(mine(g, c)); if (a) { g.petrify(a, c); g.buff(a, 4); }
+  for (const a of g.one(g.weakest(mine(g, c)))) { g.petrify(a, c); g.buff(a, 4); }
 });
 
 // ---- Creatures and legends, for every strategy ---------------------------------------------------------
 
-card('phoenix', 'The Phoenix', 3, 5, ['Embers'], 'When this is destroyed, it rises in another random room with +3 Power.', {
-  onDestroyed: (g, c, room) => { const r = g.pick(g.otherRooms(room).filter((x) => g.hasSpace(x, c.owner))); if (r !== undefined && g.arrive(c.owner, c, r)) g.buff(c, 3); },
+card('phoenix', 'The Phoenix', 2, 4, ['Embers'], 'When this is destroyed, it rises in a random room with +3 Power.', {
+  // It's already off the table, so the space it leaves counts too.
+  onDestroyed: (g, c) => { const r = g.pick([0, 1, 2].filter((x) => g.hasSpace(x, c.owner))); if (r !== undefined && g.arrive(c.owner, c, r)) g.buff(c, 3); },
 });
 card('hydra', 'The Hydra', 3, 4, ['Embers', 'Crowd'], 'When this is destroyed, two copies of it arrive in random rooms. They keep its Power changes.', {
   onDestroyed: (g, c) => {
     for (let i = 0; i < 2; i++) { const r = g.pick([0, 1, 2].filter((x) => g.hasSpace(x, c.owner))); if (r !== undefined) g.arrive(c.owner, g.copyOf(c, c.owner), r); }
   },
 });
-card('broken-pitcher', 'The Broken Pitcher', 1, 3, ['Vanitas'], '**Unveil:** Discard a random card.', {
+card('broken-pitcher', 'The Broken Pitcher', 1, 5, ['Vanitas'], '**Unveil:** Discard a random card.', {
   unveil: (g, c) => { g.discard(g.pick(hand(g, c))); },
 });
 card('ragpicker', 'The Ragpicker', 2, 3, ['Vanitas', 'Forgers'], '**Unveil:** Discard your lowest-Cost card. If you did, add a random card that costs 1 more than it to your hand.', {
-  unveil: (g, c) => {
-    const x = cheapest(g, c), n = Math.min(6, (x?.cost ?? 0) + 1);
-    if (g.discard(x)) g.give(c.owner, g.pick(PAINTINGS.filter((d) => d.cost === n))!.id);
-  },
+  unveil: (g, c) => { for (const x of discardAll(g, cheapest(g, c))) g.give(c.owner, g.pick(STRAYS.filter((d) => d.cost === Math.min(6, g.price(x) + 1)))!.id); },
 });
-card('miser', 'The Miser', 3, 5, ['Vanitas', 'Meddlers', 'Candlelight'], '**Touch:** Discard your lowest-Cost card. If you did, you have +2 candles next hour.', {
-  touch: (g, c) => { if (g.discard(cheapest(g, c))) g.candles(c.owner, 2); },
+card('miser', 'The Miser', 3, 6, ['Vanitas', 'Meddlers', 'Candlelight'], '**Touch:** Discard your lowest-Cost card. If you did, you have +2 candles next hour.', {
+  touch: (g, c) => { const n = discardAll(g, cheapest(g, c)).length; if (n) g.candles(c.owner, 2 * n); },
 });
 card('vulcan', 'Vulcan', 2, 3, ['Embers', 'Patrons'], '**Unveil:** Destroy your weakest other card here. If you did, cards in your hand gain +1 Power.', {
-  unveil: (g, c) => { if (g.destroy(g.weakest(g.allies(c)), c)) for (const x of paintings(g, c)) g.buff(x, 1); },
+  unveil: (g, c) => { const n = destroyAll(g, g.one(g.weakest(g.allies(c))), c).length; g.buffEach(paintings(g, c), n); },
 });
-card('hungry-lion', 'The Hungry Lion', 4, 3, ['Embers', 'Solitude'], '**Unveil:** Destroy your other cards here and gain all their Power.', {
-  unveil: (g, c) => { for (const x of g.allies(c)) { const n = g.power(x); if (g.destroy(x, c)) g.buff(c, n); } },
+card('hungry-lion', 'The Hungry Lion', 4, 4, ['Embers', 'Solitude'], '**Unveil:** Destroy your other cards here and gain all their Power.', {
+  unveil: (g, c) => devour(g, c, g.allies(c)),
 });
 card('david', 'David', 3, 2, ['Embers', 'Solitude'], '**Unveil:** Destroy your highest-Cost other card here and gain its Power.', {
-  unveil: (g, c) => { const x = g.costliest(g.allies(c)), n = x ? g.power(x) : 0; if (g.destroy(x, c)) g.buff(c, n); },
+  unveil: (g, c) => devour(g, c, g.one(g.most(g.allies(c), (x) => g.price(x)))),
 });
-card('ogre', 'The Ogre', 3, 4, ['Embers', 'Wardens'], '**Unveil:** Destroy every other 1-Cost card here, on both sides.', {
+card('ogre', 'The Ogre', 3, 6, ['Embers', 'Wardens'], '**Unveil:** Destroy every other 1-Cost card here, on both sides.', {
   unveil: (g, c) => { for (const x of [...g.allies(c), ...g.enemies(c)]) if (g.price(x) === 1) g.destroy(x, c); },
 });
-card('sardanapalus', 'Sardanapalus', 4, 5, ['Embers', 'Echo'], '**Unveil:** Destroy all your other cards that do something when they’re destroyed, in every room.', {
+card('sardanapalus', 'Sardanapalus', 4, 7, ['Embers', 'Echo'], '**Unveil:** Destroy all your other cards that do something when they’re destroyed, in every room.', {
   unveil: (g, c) => { for (const x of g.table(c.owner)) if (x.uid !== c.uid && (g.def(x).onDestroyed || g.def(x).slips)) g.destroy(x, c); },
 });
-sketch('reaper', 'The Reaper', 1, ['Embers', 'Candlelight'], 'Destroy your weakest card in each room. You have +1 candle next hour for each one.', (g, c) => {
-  const n = [0, 1, 2].filter((r) => g.destroy(g.weakest(g.at(r, c.owner)), c)).length;
-  if (n) g.candles(c.owner, n);
+sketch('reaper', 'The Reaper', 1, ['Embers', 'Candlelight'], 'Destroy your weakest card in each room. You have +2 candles next hour for each.', (g, c) => {
+  const n = destroyAll(g, [0, 1, 2].flatMap((r) => g.one(g.weakest(g.at(r, c.owner)))), c).length;
+  if (n) g.candles(c.owner, 2 * n);
 });
-card('falling-icarus', 'The Fall of Icarus', 3, 8, ['Vanitas'], '**Unveil:** Discard your highest-Cost card.', {
-  unveil: (g, c) => { g.discard(hand(g, c).slice().sort((a, b) => g.costOf(b) - g.costOf(a))[0]); },
+card('falling-icarus', 'The Fall of Icarus', 3, 10, ['Vanitas'], '**Unveil:** Discard your highest-Cost card.', {
+  unveil: (g, c) => { discardAll(g, dearest(g, c)); },
 });
-card('ship-of-fools', 'Ship of Fools', 4, 5, ['Vanitas', 'Nocturne'], '**Hour’s end:** Discard a random card. If you did, +3 Power.', {
+card('ship-of-fools', 'Ship of Fools', 4, 6, ['Vanitas', 'Nocturne'], '**Hour’s end:** Discard a random card. If you did, +3 Power.', {
   hour: (g, c) => { if (g.discard(g.pick(hand(g, c)))) g.buff(c, 3); },
 });
-card('centaur-forge', 'Centaur at the Forge', 3, 3, ['Wayfarers'], 'Whenever another of your cards moves, it gains +1 Power.', { onAllyMoved: (g, _, x) => g.buff(x, 1) });
-card('flying-dutchman', 'The Flying Dutchman', 4, 6, ['Wayfarers', 'Nocturne'], '**Hour’s end:** Sails to the room where you’re furthest behind.', {
+card('centaur-forge', 'Centaur at the Forge', 3, 5, ['Wayfarers'], 'Whenever another of your cards moves, it gains +1 Power.', { onAllyMoved: (g, _, x) => g.buff(x, 1) });
+card('flying-dutchman', 'The Flying Dutchman', 4, 8, ['Wayfarers', 'Nocturne'], '**Hour’s end:** Sails to the room where you’re furthest behind.', {
   hour: (g, c) => {
     const to = g.behind(c.owner, [0, 1, 2].filter((r) => r === g.spot(c) || g.hasSpace(r, c.owner)))!;
     if (to !== c.room) g.move(c, to);
   },
 });
-card('sphinx', 'The Riddling Sphinx', 4, 5, ['Fixtures', 'Solitude'], '**On Display:** +5 Power while both sides have the same number of cards here.', {
+card('sphinx', 'The Riddling Sphinx', 4, 7, ['Fixtures', 'Solitude'], '**On Display:** +5 Power while both sides have the same number of cards here.', {
   display: { power: (g, s, t) => (t.uid === s.uid && g.at(s.room, 0).length === g.at(s.room, 1).length ? 5 : 0) },
 });
-card('fairy-court', 'Midsummer Court', 4, 3, ['Crowd', 'Echo'], '**Unveil:** A 2-Power Fairy arrives in each room.', {
+card('fairy-court', 'Midsummer Court', 4, 4, ['Crowd', 'Echo'], '**Unveil:** A 2-Power Fairy arrives in each room.', {
   unveil: (g, c) => { for (const r of [0, 1, 2]) g.arrive(c.owner, 'fairy', r); },
 });
-card('old-troll', 'The Forest Troll', 3, 2, ['Crowd', 'Echo'], '**Unveil:** +1 Power for each other card you have on the table.', { unveil: (g, c) => g.buff(c, g.table(c.owner).length - 1) });
+card('old-troll', 'The Forest Troll', 3, 3, ['Crowd', 'Echo'], '**Unveil:** +1 Power for each other card you have on the table.', { unveil: (g, c) => g.buff(c, g.table(c.owner).length - 1) });
 card('valkyrie', 'The Valkyrie', 2, 3, ['Crowd', 'Encore', 'Sketchbook'], 'After you play another card here, +1 Power.', {
   onAllyPlayed: (g, c, _, room) => { if (room === c.room) g.buff(c, 1); },
 });
-card('echo-nymph', 'The Nymph Echo', 3, 3, ['Encore', 'Fixtures'], '**On Display:** Your cards that have been back to your hand have +2 Power.', {
+card('echo-nymph', 'The Nymph Echo', 3, 5, ['Encore', 'Fixtures'], '**On Display:** Your cards that have been back to your hand have +2 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.returns > 0 ? 2 : 0) },
 });
 card('wisp', 'Will-o’-the-Wisp', 1, 2, ['Encore'], '**Hour’s start:** Returns to your hand with +1 Power.', { start: (g, c) => { if (g.returnToHand(c)) g.buff(c, 1); } });
-card('hesperides', 'Keepers of the Apples', 2, 2, ['Patrons', 'Nocturne'], '**Hour’s end:** Give a random card in your hand +1 Power.', { hour: (g, c) => g.buff(g.pick(paintings(g, c)), 1) });
-card('flora', 'Flora', 3, 3, ['Patrons', 'Fixtures', 'Nocturne'], '**On Display:** Whenever another of your cards on the table gains Power, it gains 1 more.', { display: { grow: 1 } });
+card('hesperides', 'Keepers of the Apples', 2, 3, ['Patrons', 'Nocturne'], '**Hour’s end:** Give a random card in your hand +1 Power.', { hour: (g, c) => g.buff(g.pick(paintings(g, c)), 1) });
+card('flora', 'Flora', 3, 4, ['Patrons', 'Fixtures', 'Nocturne'], '**On Display:** Whenever another of your cards on the table gains Power, it gains 1 more.', { display: { grow: 1 } });
 card('changeling', 'The Changeling', 3, 0, ['Forgers', 'Blight', 'Echo'], '**Unveil:** Trade places with the weakest enemy card here.', {
-  unveil: (g, c) => { const e = g.weakest(g.enemies(c)); if (e) g.trade(c, e); },
+  unveil: (g, c) => { for (const e of g.one(g.weakest(g.enemies(c)))) g.trade(c, e); },
 });
-card('masked-lady', 'The Lady with the Mask', 3, 2, ['Fixtures', 'Forgers'], '**Unveil:** Becomes a copy of the last On Display card you played, but keeps its own Power.', {
+card('masked-lady', 'The Lady with the Mask', 3, 4, ['Fixtures', 'Forgers'], '**Unveil:** Becomes a copy of the last On Display card you played, but keeps its own Power.', {
   unveil: (g, c) => { const id = g.player(c.owner).lastDisplay; if (id && id !== c.def) g.transform(c, id, undefined, 'all'); },
 });
-card('nokken', 'The Water Spirit', 3, 3, ['Blight', 'Wardens'], 'When your opponent plays a card here, give it −2 Power.', { onEnemyPlayed: (g, c, x) => { if (x.room === c.room) g.buff(x, -2, c); } });
-card('thunder-god', 'The Thunder God', 5, 6, ['Blight', 'Echo'], '**Unveil:** Give each enemy card here −2 Power.', { unveil: (g, c) => { for (const e of g.enemies(c)) g.buff(e, -2, c); } });
-card('typhoeus', 'Typhoeus', 6, 10, ['Grand Works'], 'Costs 1 less for each card you have on the table that costs 4 or more.', {
+card('nokken', 'The Water Spirit', 3, 5, ['Blight', 'Wardens'], 'When your opponent plays a card here, give it −2 Power.', { onEnemyPlayed: (g, c, x) => { if (x.room === c.room) g.buff(x, -2, c); } });
+card('thunder-god', 'The Thunder God', 5, 7, ['Blight', 'Echo'], '**Unveil:** Give each enemy card here −2 Power.', { unveil: (g, c) => { for (const e of g.enemies(c)) g.buff(e, -2, c); } });
+card('typhoeus', 'Typhoeus', 6, 11, ['Grand Works'], 'Costs 1 less for each card you have on the table that costs 4 or more.', {
   costShift: (g, c) => -g.table(c.owner).filter((x) => g.price(x) >= 4).length,
 });
-card('rocs-egg', 'The Roc’s Egg', 3, 3, ['Grand Works', 'Commissions'], '**Commission:** Play a card that costs 5 or more. **Reward:** Hatches into a 10-Power Roc that keeps its Power changes.', {
+card('rocs-egg', 'The Roc’s Egg', 3, 4, ['Grand Works', 'Commissions'], '**Commission:** Play a card that costs 5 or more. **Reward:** Hatches into a 10-Power Roc that keeps its Power changes.', {
   commission: { goal: 1, count: (_, __, w) => (w.kind === 'play' && w.card!.cost >= 5 ? 1 : 0), reward: (g, c) => { g.transform(c, 'roc'); } },
 });
-card('minotaur', 'The Minotaur', 4, 10, ['Solitude', 'Embers'], '**Hour’s end:** Destroys your weakest other card here.', { hour: (g, c) => { g.destroy(g.weakest(g.allies(c)), c); } });
-card('unicorn', 'The Captive Unicorn', 3, 3, ['Solitude', 'Nocturne'], '**Hour’s end:** +2 Power if this is your only card here.', { hour: (g, c) => { if (alone(g, c)) g.buff(c, 2); } });
-card('night-witch', 'The Witch in the Mortar', 3, 3, ['Nocturne', 'Blight'], '**Hour’s end:** Take 1 Power from the strongest enemy card here.', {
-  hour: (g, c) => { const e = g.strongest(g.enemies(c)); if (!e) return; const was = g.raw(e); g.buff(e, -1, c); if (g.raw(e) < was) g.buff(c, 1); },
+card('minotaur', 'The Minotaur', 4, 11, ['Solitude', 'Embers'], '**Hour’s end:** Destroys your weakest other card here. If it did, +2 Power.', {
+  hour: (g, c) => { for (const _ of destroyAll(g, g.one(g.weakest(g.allies(c))), c)) g.buff(c, 2); },
 });
-card('orpheus', 'Orpheus', 4, 6, ['Echo', 'Crowd'], '**Unveil:** Repeat the Unveil abilities of your 1-Cost cards here.', { unveil: (g, c) => { for (const a of g.allies(c)) if (g.price(a) === 1) g.trigger(a); } });
-card('golden-stairs', 'The Golden Stairs', 6, 6, ['Echo', 'Fixtures', 'Meddlers', 'Nocturne'],
-  '**Unveil:** In each room, give +2 Power to one of your other cards with Unveil, one with On Display, one with Touch and one with Hour’s end.', {
+card('unicorn', 'The Captive Unicorn', 3, 5, ['Solitude', 'Nocturne'], '**Hour’s end:** +2 Power if this is your only card here.', { hour: (g, c) => { if (alone(g, c)) g.buff(c, 2); } });
+card('night-witch', 'The Witch in the Mortar', 3, 3, ['Nocturne', 'Blight', 'Sanguine'], '**Hour’s end:** **Drink 1**.', { hour: (g, c) => { g.drink(c, 1); } });
+card('orpheus', 'Orpheus', 4, 8, ['Echo', 'Crowd'], '**Unveil:** Repeat the Unveil abilities of your 1-Cost cards here.', { unveil: (g, c) => { for (const a of g.allies(c)) if (g.price(a) === 1) g.trigger(a); } });
+card('golden-stairs', 'The Golden Stairs', 5, 6, ['Echo', 'Fixtures', 'Meddlers', 'Nocturne'],
+  '**Unveil:** In each room, give +3 Power to one of your other cards with Unveil, one with On Display, one with Touch and one with Hour’s end.', {
     unveil: (g, c) => {
-      for (const r of [0, 1, 2]) for (const k of ['unveil', 'display', 'touch', 'hour'] as const) g.buff(g.pick(g.at(r, c.owner).filter((x) => x.uid !== c.uid && g.def(x)[k])), 2);
+      for (const r of [0, 1, 2]) for (const k of ['unveil', 'display', 'touch', 'hour'] as const) g.buff(g.pick(g.at(r, c.owner).filter((x) => x.uid !== c.uid && g.def(x)[k])), 3);
     },
   });
 card('genie', 'The Genie', 4, 2, ['Gamblers', 'Echo'], '**Unveil:** Grants a wish at random: +4 Power, +2 candles next hour, or −4 Power to the strongest enemy card here. If you’ve raised the stakes, two different wishes.', {
   unveil: (g, c) => {
     // He never grants candles nobody will light, or a curse with nobody to take it.
-    const foe = g.strongest(g.enemies(c)), wishes = [() => g.buff(c, 4)];
+    const foes = g.one(g.strongest(g.enemies(c))), wishes = [() => g.buff(c, 4)];
     if (g.s.hour < HOURS) wishes.push(() => g.candles(c.owner, 2));
-    if (foe) wishes.push(() => g.buff(foe, -4, c));
+    if (foes.length) wishes.push(() => g.buffEach(foes, -4, c));
     for (const w of g.shuffle(wishes).slice(0, g.bluff(c) ? 2 : 1)) w();
   },
 });
-card('ace-up-sleeve', 'Ace up the Sleeve', 3, 3, ['Gamblers', 'Fixtures'], '**On Display:** Your cards act as if you’ve raised the stakes.', {
+card('ace-up-sleeve', 'Ace up the Sleeve', 3, 6, ['Gamblers', 'Fixtures'], '**On Display:** Your cards act as if you’ve raised the stakes.', {
   display: {},
 });
-card('cerberus', 'Cerberus', 3, 6, ['Wardens', 'Fixtures'], '**On Display:** Your opponent’s Sketches do nothing.', { display: {} });
-card('pandora', 'Pandora', 4, 6, ['Meddlers', 'Gamblers'], '**Touch:** Each other card here, on both sides, gains or loses 3 Power at random.', {
+card('cerberus', 'Cerberus', 3, 7, ['Wardens', 'Fixtures'], '**On Display:** Your opponent’s Sketches do nothing.', { display: {} });
+card('pandora', 'Pandora', 4, 9, ['Meddlers', 'Gamblers'], '**Touch:** Each other card here, on both sides, gains or loses 3 Power at random.', {
   touch: (g, c) => { for (const x of [...g.allies(c), ...g.enemies(c)]) g.buff(x, g.rnd() < 0.5 ? 3 : -3, c); },
 });
-card('galatea', 'Galatea', 3, 4, ['Meddlers', 'Echo'], '**Touch:** Use the Touch abilities of your other cards here without spending them.', {
+card('galatea', 'Galatea', 3, 5, ['Meddlers', 'Echo'], '**Touch:** Use the Touch abilities of your other cards here without spending them.', {
   touch: (g, c) => { for (const a of g.allies(c)) if (g.acts(a) !== 'galatea') g.borrowTouch(a); },
 });
-card('hercules', 'The Labours', 4, 4, ['Commissions', 'Grand Works'], '**Commission:** Play cards with 4 different Costs. **Reward:** +10 Power.', {
+card('hercules', 'The Labours', 4, 4, ['Commissions', 'Grand Works'], '**Commission:** Play cards with 2 different Costs. **Reward:** +10 Power.', {
   commission: {
-    goal: 4,
+    goal: 2,
     count: (_, c, w) => { const bit = 1 << (w.card?.cost ?? 0); if (w.kind !== 'play' || c.mark & bit) return 0; c.mark |= bit; return 1; },
     reward: (g, c) => g.buff(c, 10),
   },
@@ -837,31 +921,33 @@ const theHunts = (g: Game, side: Side) => [...g.player(side).hand, ...g.table(si
 // ---- Pentimento: paint a card over, and a costlier one looks out ------------------------------------------
 
 card('caterpillar', 'Merian’s Caterpillar', 1, 1, ['Pentimento'], '**Hour’s start:** **Repaint** this twice.', { start: (g, c) => { g.repaint(c); g.repaint(c); } });
-card('daphne', 'Daphne', 2, 3, ['Pentimento', 'Embers'], 'If this would be destroyed, **Repaint** it instead.', { slips: true });
-card('fox-wife', 'The Fox Wife', 2, 2, ['Pentimento', 'Echo'], '**Unveil:** **Repaint** the lowest-Cost card in your hand. It still costs the same.', {
-  unveil: (g, c) => { g.repaint(paintings(g, c).sort((a, b) => g.costOf(a) - g.costOf(b))[0], true); },
+card('daphne', 'Daphne', 2, 5, ['Pentimento', 'Embers'], 'If this would be destroyed, **Repaint** it instead.', { slips: true });
+card('fox-wife', 'The Fox Wife', 2, 3, ['Pentimento', 'Echo'], '**Unveil:** **Repaint** the lowest-Cost card in your hand. It still costs the same.', {
+  unveil: (g, c) => { for (const x of g.one(g.least(paintings(g, c), (a) => g.costOf(a)))) g.repaint(x, true); },
 });
-card('ovid', 'Ovid among the Scythians', 3, 3, ['Pentimento', 'Fixtures'], '**On Display:** Your cards that have been repainted have +2 Power.', {
+card('ovid', 'Ovid among the Scythians', 3, 4, ['Pentimento', 'Fixtures'], '**On Display:** Your cards that have been repainted have +2 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.repaints ? 2 : 0) },
 });
-card('proteus', 'Proteus', 3, 3, ['Pentimento', 'Crowd'], 'After you play another card here, **Repaint** it.', {
+card('proteus', 'Proteus', 3, 5, ['Pentimento', 'Crowd'], 'After you play another card here, **Repaint** it.', {
   onAllyPlayed: (g, c, played, room) => { if (room === c.room && played.room === room) g.repaint(played); },
 });
-card('puck', 'Puck', 4, 5, ['Pentimento', 'Nocturne'], '**Hour’s end:** **Repaint** your weakest other card here.', { hour: (g, c) => { g.repaint(g.weakest(g.allies(c))); } });
-card('medea', 'Medea', 5, 6, ['Pentimento', 'Echo', 'Crowd'], '**Unveil:** **Repaint** your other cards here.', { unveil: (g, c) => { for (const a of g.allies(c)) if (a.room === g.spot(c)) g.repaint(a); } });
-card('white-bull', 'The White Bull', 5, 4, ['Pentimento', 'Fixtures'], '**On Display:** +2 Power for each time your cards have been repainted this game.', {
+card('puck', 'Puck', 4, 5, ['Pentimento', 'Nocturne'], '**Hour’s end:** **Repaint** your weakest other card here.', {
+  hour: (g, c) => { for (const a of g.one(g.weakest(g.allies(c)))) if (a.room === g.spot(c)) g.repaint(a); },
+});
+card('medea', 'Medea', 5, 8, ['Pentimento', 'Echo', 'Crowd'], '**Unveil:** **Repaint** your other cards here and give them +1 Power.', { unveil: (g, c) => { for (const a of g.allies(c)) if (a.room === g.spot(c)) { g.repaint(a); g.buff(a, 1); } } });
+card('white-bull', 'The White Bull', 5, 6, ['Pentimento', 'Fixtures'], '**On Display:** +2 Power for each time your cards have been repainted this game.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(s.owner).stats.repaints : 0) },
 });
-sketch('second-thoughts', 'Second Thoughts', 1, ['Pentimento'], '**Repaint** your weakest card here.', (g, c) => { g.repaint(g.weakest(mine(g, c))); });
+sketch('second-thoughts', 'Second Thoughts', 1, ['Pentimento'], '**Repaint** your weakest card(s) here.', (g, c) => { for (const a of g.weakest(mine(g, c))) if (a.room === g.spot(c)) g.repaint(a); });
 
 // ---- Silence, dreams and tarot ---------------------------------------------------------------------------
 
-card('silence', 'Silence', 1, 3, ['Still Lifes', 'Solitude'], '**Unveil:** The next card you play loses its abilities.', {
+card('silence', 'Silence', 1, 4, ['Still Lifes', 'Solitude'], '**Unveil:** The next card you play loses its abilities.', {
   hushes: true,
   unveil: (g, c) => g.vow(c, 'stone'),
 });
-card('night-and-sleep', 'Night and Sleep', 3, 3, ['Pentimento', 'Forgers'], '**Unveil:** Each card in your hand swaps its abilities for those of a random card with the same Cost.', {
-  unveil: (g, c) => { for (const x of paintings(g, c)) g.dream(x); },
+card('night-and-sleep', 'Night and Sleep', 3, 5, ['Pentimento', 'Forgers'], '**Unveil:** Each card in your hand swaps its abilities for those of a random card with the same Cost and gains +1 Power.', {
+  unveil: (g, c) => { for (const x of paintings(g, c)) { g.dream(x); g.buff(x, 1); } },
 });
 
 export interface Arcanum { name: string; text: string; cast(g: Game, side: Side, played: Card, room: number): void }
@@ -869,7 +955,7 @@ export interface Arcanum { name: string; text: string; cast(g: Game, side: Side,
 export const ARCANA: Record<string, Arcanum> = {
   magician: { name: 'The Magician', text: 'trigger its Unveil again.', cast: (g, _, p) => g.trigger(p, true) },
   chariot: { name: 'The Chariot', text: 'move it to another random room and give it +3 Power.', cast: (g, _, p) => { if (p.room >= 0) g.moveRandom(p); g.buff(p, 3); } },
-  justice: { name: 'Justice', text: 'give the strongest enemy card there −4 Power.', cast: (g, side, p, room) => g.buff(g.strongest(g.at(room, other(side))), -4, p) },
+  justice: { name: 'Justice', text: 'give the strongest enemy card there −4 Power.', cast: (g, side, p, room) => g.buffEach(g.one(g.strongest(g.at(room, other(side)))), -4, p) },
   wheel: { name: 'The Wheel of Fortune', text: '**Repaint** it.', cast: (g, _, p) => { g.repaint(p); } },
   strength: { name: 'Strength', text: 'give it +4 Power.', cast: (g, _, p) => g.buff(p, 4) },
   hanged: { name: 'The Hanged Man', text: 'return it to your hand. It costs 2 less.', cast: (g, _, p) => { g.returnToHand(p, -2); } },
@@ -886,70 +972,72 @@ card('card-reader', 'The Card Reader', 1, 2, ['Echo', 'Pentimento', 'Encore'], '
 
 /** Cards still in the deck that could hang on a wall. */
 const spare = (g: Game, c: Card) => g.player(c.owner).deck.filter((x) => !g.isSketch(x));
-const costing = (min: number, max = min) => PAINTINGS.filter((d) => d.cost >= min && d.cost <= max).map((d) => d.id);
+const costing = (min: number, max = min) => STRAYS.filter((d) => d.cost >= min && d.cost <= max).map((d) => d.id);
 
 card('stonebreaker', 'The Stonebreaker', 1, 2, ['Blight'], '**Unveil:** Shuffle a Rubble into your opponent’s deck.', {
   unveil: (g, c) => { g.stow(other(c.owner), 'rubble'); },
 });
-card('koschei', 'Koschei the Deathless', 1, 2, ['Embers'], 'When this is destroyed, it returns to your hand with double its Power.', {
+card('koschei', 'Koschei the Deathless', 1, 3, ['Embers'], 'When this is destroyed, it returns to your hand with double its Power.', {
   onDestroyed: (g, c) => { if (g.give(c.owner, c)) g.buff(c, Math.max(0, g.raw(c))); },
 });
-card('polyphemus', 'Polyphemus', 2, 3, ['Embers'], '**Unveil:** Destroy your other cards here. +2 Power for each.', {
+card('polyphemus', 'Polyphemus', 2, 4, ['Embers'], '**Unveil:** Destroy your other cards here. +2 Power for each.', {
   unveil: (g, c) => { for (const a of g.allies(c)) if (g.destroy(a, c)) g.buff(c, 2); },
 });
-card('picture-dealer', 'The Picture Dealer', 2, 3, ['Blight'], '**Unveil:** Put two Unsold Canvases in your opponent’s hand.', {
+card('picture-dealer', 'The Picture Dealer', 2, 4, ['Blight'], '**Unveil:** Put two Unsold Canvases in your opponent’s hand.', {
   unveil: (g, c) => { for (let i = 0; i < 2; i++) g.give(other(c.owner), 'unsold-canvas'); },
 });
-card('morgan-le-fay', 'Morgan le Fay', 2, 4, ['Wardens', 'Echo'], '**Unveil:** Turn this room into a different one, at random.', { unveil: (g, c) => g.redecorate(g.spot(c)) });
-card('unknown-woman', 'The Unknown Woman', 2, 2, ['Forgers', 'Grand Works'], '**Unveil:** Add a random 6-Cost card to your hand. It costs 2 less and has −2 Power.', {
-  unveil: (g, c) => { const x = g.make(c.owner, g.pick(costing(6))!); x.costMod = -2; x.mod = -2; g.give(c.owner, x); },
+card('morgan-le-fay', 'Morgan le Fay', 2, 6, ['Wardens', 'Echo'], '**Unveil:** Turn this room into a different one, at random.', { unveil: (g, c) => g.redecorate(g.spot(c)) });
+card('unknown-woman', 'The Unknown Woman', 2, 3, ['Forgers', 'Grand Works'], '**Unveil:** Add a random 6-Cost card to your hand. It costs 2 less.', {
+  unveil: (g, c) => { const x = g.make(c.owner, g.pick(costing(6))!); x.costMod = -2; g.give(c.owner, x); },
 });
-card('standard-bearer', 'The Standard-Bearer', 2, 2, ['Forgers', 'Commissions', 'Grand Works'],
+card('standard-bearer', 'The Standard-Bearer', 2, 3, ['Forgers', 'Commissions', 'Grand Works'],
   '**Unveil:** Add a random card that costs 4, 5 or 6 to your hand. **Commission:** Be winning this room at the end of 2 hours. **Reward:** That card costs 4 less.', {
     unveil: (g, c) => { const x = g.give(c.owner, g.pick(costing(4, 6))!); if (x) c.mark = x.uid; },
     commission: {
-      goal: 2, count: (g, c, w) => (w.kind === 'hour' && g.total(c.room, c.owner) > g.total(c.room, other(c.owner)) ? 1 : 0),
+      goal: 2, count: (g, c, w) => (w.kind === 'hour' && g.winning(c.room) === c.owner ? 1 : 0),
       reward: (g, c) => g.recost(hand(g, c).find((x) => x.uid === c.mark), -4),
     },
   });
-card('merchant', 'The Merchant of Danzig', 2, 2, ['Forgers', 'Fixtures', 'Candlelight'], '**On Display:** Cards in your hand that didn’t start in your deck cost 1 less, down to 1.', {
+card('merchant', 'The Merchant of Danzig', 2, 4, ['Forgers', 'Fixtures', 'Candlelight'], '**On Display:** Cards in your hand that didn’t start in your deck cost 1 less, down to 1.', {
   display: { cost: (_, __, t) => (t.created ? -1 : 0) },
 });
-card('three-fates', 'The Three Fates', 3, 3, ['Echo', 'Crowd'], '**Unveil:** Give your other cards on the table that cost 3 +2 Power.', {
+card('three-fates', 'The Three Fates', 3, 4, ['Echo', 'Crowd'], '**Unveil:** Give your other cards on the table that cost 3 +2 Power.', {
   unveil: (g, c) => { for (const a of g.table(c.owner)) if (a.uid !== c.uid && g.price(a) === 3) g.buff(a, 2); },
 });
-card('lightning-catcher', 'The Lightning Catcher', 3, 2, ['Candlelight', 'Grand Works', 'Fixtures'], '**Unveil:** You have +2 candles every hour for the rest of the game. **On Display:** You can only play one card each hour.', {
+card('lightning-catcher', 'The Lightning Catcher', 3, 3, ['Candlelight', 'Grand Works', 'Fixtures'], '**Unveil:** You have +2 candles every hour for the rest of the game. **On Display:** You can only play one card each hour.', {
   display: {},
   unveil: (g, c) => { g.player(c.owner).bonus += 2; g.emit('candles', { side: c.owner, n: 2, when: 'always' }); },
 });
-card('tax-gatherers', 'The Tax Gatherers', 3, 3, ['Candlelight', 'Wardens', 'Grand Works'], '**Unveil:** Next hour, every card in both players’ hands costs 4.', {
+card('tax-gatherers', 'The Tax Gatherers', 3, 4, ['Candlelight', 'Wardens', 'Grand Works'], '**Unveil:** Next hour, every card in both players’ hands costs 4.', {
   unveil: (g) => { for (const p of g.s.players) p.flatHour = g.s.hour + 1; },
 });
-card('samson', 'Samson', 3, 3, ['Blight', 'Wardens'], '**Unveil:** Rubble falls on both sides of each other room.', {
+card('samson', 'Samson', 3, 5, ['Blight', 'Wardens'], '**Unveil:** Rubble falls on both sides of each other room.', {
   unveil: (g, c) => { for (const r of g.otherRooms(g.spot(c))) for (const side of [other(c.owner), c.owner]) g.arrive(side, 'rubble', r); },
 });
-card('anubis', 'Anubis', 3, 5, ['Wardens', 'Blight', 'Echo'], '**Unveil:** Weigh every other card here, on both sides. Each goes back to the Power printed on it.', {
+card('anubis', 'Anubis', 3, 6, ['Wardens', 'Blight', 'Echo'], '**Unveil:** Weigh every other card here, on both sides. Each goes back to the Power printed on it.', {
   unveil: (g, c) => { for (const x of [...g.enemies(c), ...g.allies(c)]) g.buff(x, CARDS[x.def].power - g.raw(x), c); },
 });
-card('tanuki', 'The Tanuki', 3, 1, ['Forgers', 'Echo'], '**Unveil:** Becomes a copy of a random card in your opponent’s hand, and uses its Unveil.', {
+card('tanuki', 'The Tanuki', 3, 1, ['Forgers', 'Echo'], '**Unveil:** Becomes a copy of a random card in your opponent’s hand, with +2 Power, and uses its Unveil.', {
   unveil: (g, c) => {
     const x = g.pick(g.player(other(c.owner)).hand.filter((h) => !g.isSketch(h) && h.def !== c.def));
-    if (x) g.pose(c, g.guess(x)); else g.emit('resist', { uid: c.uid });
+    if (x) { g.pose(c, g.guess(x)); g.buff(c, 2); } else g.emit('resist', { uid: c.uid });
   },
 });
-card('rokurokubi', 'The Rokurokubi', 3, 3, ['Fixtures', 'Crowd'], '**On Display:** You have +2 Power in each room next to this one.', {
+card('rokurokubi', 'The Rokurokubi', 3, 5, ['Fixtures', 'Crowd'], '**On Display:** You have +2 Power in each room next to this one.', {
   display: { room: (_, s, r) => (Math.abs(s.room - r) === 1 ? 2 : 0) },
 });
-card('prizefighter', 'The Prizefighter', 3, 6, ['Wardens', 'Echo'], '**Unveil:** A random card from your opponent’s deck steps out on their side here. If it has less Power than this, destroy it.', {
+card('prizefighter', 'The Prizefighter', 3, 8, ['Duels', 'Wardens'], '**Unveil:** A random card from your opponent’s deck steps out on their side here with −3 Power, and they **duel**. If this wins, destroy it.', {
   unveil: (g, c) => {
     const x = g.pick(g.player(other(c.owner)).deck.filter((d) => !g.isSketch(d))), foe = x && g.arrive(other(c.owner), x, g.spot(c));
-    if (foe && foe.room >= 0 && g.power(foe) < g.power(c)) g.destroy(foe, c);
+    if (!foe || foe.room < 0) return;
+    g.buff(foe, -3, c);
+    if (g.duel(c, foe) > 0) g.destroy(foe, c);
   },
 });
-card('pied-piper', 'The Pied Piper', 4, 3, ['Echo', 'Grand Works'], '**Unveil:** A random card from your deck follows him here.', {
+card('pied-piper', 'The Pied Piper', 4, 4, ['Echo', 'Grand Works'], '**Unveil:** A random card from your deck follows him here.', {
   unveil: (g, c) => { const x = g.pick(spare(g, c)); if (x) g.arrive(c.owner, x, g.spot(c)); },
 });
-card('sleeping-king', 'Arthur Asleep', 4, 7, ['Commissions', 'Crowd'], '**Commission:** Have two cards in every room. **Reward:** Wakes as King Arthur, who swaps your weakest other card for one from your deck.', {
+card('sleeping-king', 'Arthur Asleep', 4, 7, ['Commissions', 'Crowd'], '**Commission:** Have two cards in every room. **Reward:** Wakes as King Arthur, who swaps your weakest other card for a random one from your deck.', {
   commission: {
     goal: 6,
     // It keeps count of the places you've filled right now, so losing a card sets it back.
@@ -957,55 +1045,58 @@ card('sleeping-king', 'Arthur Asleep', 4, 7, ['Commissions', 'Crowd'], '**Commis
     reward: (g, c) => g.pose(c, 'king-arthur'),
   },
 });
-card('ruin-gazer', 'The Ruin Gazer', 4, 1, ['Blight', 'Fixtures'], '**On Display:** +2 Power for each card left in your opponent’s deck.', {
+card('ruin-gazer', 'The Ruin Gazer', 4, 2, ['Blight', 'Fixtures'], '**On Display:** +2 Power for each card left in your opponent’s deck.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(other(s.owner)).deck.length : 0) },
 });
-card('sisyphus', 'Sisyphus', 4, 6, ['Blight'], '**Unveil:** Shuffle two Rubbles into your opponent’s deck.', {
+card('sisyphus', 'Sisyphus', 4, 7, ['Blight'], '**Unveil:** Shuffle two Rubbles into your opponent’s deck.', {
   unveil: (g, c) => { for (let i = 0; i < 2; i++) g.stow(other(c.owner), 'rubble'); },
 });
-card('monkey-painter', 'The Monkey Painter', 4, 3, ['Fixtures', 'Forgers'], '**On Display:** Has the On Display abilities of every enemy card.', { display: { apes: true } });
-card('apprentice', 'The Sorcerer’s Apprentice', 4, 5, ['Echo', 'Pentimento'], '**Unveil:** Learns the abilities of the next card in your deck that has any, and uses its Unveil.', {
+card('monkey-painter', 'The Monkey Painter', 4, 6, ['Fixtures', 'Forgers'], '**On Display:** Has the On Display abilities of every enemy card.', { display: { apes: true } });
+card('apprentice', 'The Sorcerer’s Apprentice', 4, 8, ['Echo', 'Pentimento'], '**Unveil:** Learns the abilities of the next card in your deck that has any, and uses its Unveil.', {
   unveil: (g, c) => {
     const x = spare(g, c).find((d) => !g.def(d).plain && !g.def(d).brings && g.acts(d) !== 'apprentice');
     if (x) g.learn(c, g.acts(x)); else g.emit('resist', { uid: c.uid });
   },
 });
-card('neptune', 'Neptune', 5, 5, ['Echo', 'Grand Works'], '**Unveil:** The tide carries a random card from your hand to here.', {
+card('neptune', 'Neptune', 5, 6, ['Echo', 'Grand Works'], '**Unveil:** The tide carries a random card from your hand to here.', {
   unveil: (g, c) => { const x = g.pick(paintings(g, c)); if (x) g.arrive(c.owner, x, g.spot(c)); },
 });
-card('fairy-godmother', 'The Fairy Godmother', 5, 6, ['Echo', 'Grand Works'], '**Unveil:** Swap the last other card you played for a random one from your deck that costs more.', {
+card('fairy-godmother', 'The Fairy Godmother', 5, 7, ['Echo', 'Grand Works'], '**Unveil:** Swap the last other card you played for a random one from your deck that costs more.', {
   unveil: (g, c) => {
     const old = g.table(c.owner).find((x) => x.uid === g.player(c.owner).last && x.uid !== c.uid), by = old && g.pick(spare(g, c).filter((x) => x.cost > old.cost));
     if (old && by) g.replace(old, by); else g.emit('resist', { uid: c.uid });
   },
 });
-card('noah', 'Noah’s Ark', 5, 5, ['Forgers', 'Nocturne'], '**Hour’s end:** A random card in your hand that didn’t start in your deck comes aboard here.', {
+card('noah', 'Noah’s Ark', 5, 7, ['Forgers', 'Nocturne'], '**Hour’s end:** A random card in your hand that didn’t start in your deck comes aboard here.', {
   hour: (g, c) => { const x = g.pick(paintings(g, c).filter((h) => h.created)); if (x) g.arrive(c.owner, x, g.spot(c)); },
 });
-card('sun-king', 'The Sun King', 5, 0, ['Fixtures', 'Solitude', 'Grand Works'], '**On Display:** Your total Power here is doubled.', { display: { times: (_, s, r) => (s.room === r ? 2 : 1) } });
-card('hope', 'Hope', 4, 4, ['Fixtures', 'Candlelight'], '**On Display:** Cards in your hand cost 1 less, down to 1.', { display: { cost: () => -1 } });
-card('grand-gallery', 'The Grand Gallery', 6, 7, ['Fixtures', 'Grand Works'], '**On Display:** Your other On Display abilities here count twice.', { display: {} });
-card('king-solomon', 'King Solomon', 6, 2, ['Embers', 'Forgers', 'Echo'], '**Unveil:** Destroy your strongest other card here. If you did, a copy of it arrives in each other room.', {
+card('sun-king', 'The Sun King', 5, 1, ['Fixtures', 'Solitude', 'Grand Works'], '**On Display:** Your total Power here is doubled.', { display: { times: (_, s, r) => (s.room === r ? 2 : 1) } });
+card('hope', 'Hope', 4, 6, ['Fixtures', 'Candlelight'], '**On Display:** Cards in your hand cost 1 less, down to 1.', { display: { cost: () => -1 } });
+card('grand-gallery', 'The Grand Gallery', 5, 8, ['Fixtures', 'Grand Works'], '**On Display:** Your other On Display abilities here count twice.', { display: {} });
+card('king-solomon', 'King Solomon', 6, 1, ['Embers', 'Forgers', 'Echo'], '**Unveil:** Destroy your strongest other card here. A copy of it, with +1 Power, arrives in each other room.', {
   unveil: (g, c) => {
-    const a = g.strongest(g.allies(c)), as = a && { ...a };
-    if (as && g.destroy(a, c)) for (const r of g.otherRooms(g.spot(c))) if (g.hasSpace(r, c.owner)) g.arrive(c.owner, g.copyOf(as, c.owner), r);
+    for (const a of g.one(g.strongest(g.allies(c)))) {
+      const as = { ...a, mod: a.mod + 1 };
+      if (g.destroy(a, c)) for (const r of g.otherRooms(g.spot(c))) if (g.hasSpace(r, c.owner)) g.arrive(c.owner, g.copyOf(as, c.owner), r);
+    }
   },
 });
-card('angel-of-death', 'The Angel of Death', 8, 11, ['Embers', 'Grand Works'], 'Costs 1 less for each card destroyed this game, on either side.', {
+card('angel-of-death', 'The Angel of Death', 8, 14, ['Embers', 'Grand Works'], 'Costs 1 less for each card destroyed this game, on either side.', {
   costShift: (g) => -(g.s.players[0].stats.destroyed + g.s.players[1].stats.destroyed),
 });
 token('rubble', 'Rubble', 1, 0, 'Somebody will have to sweep that up.');
 token('unsold-canvas', 'Unsold Canvas', 2, 2, 'It has faced the wall for years.');
 token('king-arthur', 'King Arthur', 4, 9, '**Unveil:** Swap your weakest other card on the table for a random one from your deck.', {
   unveil: (g, c) => {
-    const old = g.weakest(g.table(c.owner).filter((x) => x.uid !== c.uid)), by = g.pick(spare(g, c));
-    if (old && by) g.replace(old, by); else g.emit('resist', { uid: c.uid });
+    const old = g.one(g.weakest(g.table(c.owner).filter((x) => x.uid !== c.uid))), fresh = spare(g, c);
+    if (!old.length || !fresh.length) g.emit('resist', { uid: c.uid });
+    for (const x of old) { const by = g.pick(fresh.filter((d) => g.player(c.owner).deck.includes(d))); if (by && x.room >= 0) g.replace(x, by); }
   },
 });
 
 // ---- Heirs, copies and what the sand leaves behind ---------------------------------------------------------
 
-card('four-seasons', 'The Four Seasons', 2, 2, ['Grand Works', 'Candlelight'], '**Unveil:** Each 4-Cost card in your hand and deck costs 1 less.', {
+card('four-seasons', 'The Four Seasons', 2, 3, ['Grand Works', 'Candlelight'], '**Unveil:** Each 4-Cost card in your hand and deck costs 1 less.', {
   unveil: (g, c) => {
     const four = (x: Card) => x.cost === 4, deck = g.player(c.owner).deck.filter(four);
     for (const x of hand(g, c).filter(four)) g.recost(x, -1);
@@ -1013,125 +1104,361 @@ card('four-seasons', 'The Four Seasons', 2, 2, ['Grand Works', 'Candlelight'], '
     if (deck.length) g.emit('cost', { side: c.owner, n: -1 });
   },
 });
-card('magpie', 'The Magpie', 2, 2, ['Forgers', 'Encore', 'Sketchbook'], 'Whenever a card joins your hand from anywhere but your deck, +1 Power.', { onAllyGiven: (g, c) => g.buff(c, 1) });
-card('elijah', 'Elijah’s Chariot', 3, 4, ['Embers', 'Grand Works'], 'When this is destroyed, a random 4-Cost card from your hand or deck takes its place.', {
+card('magpie', 'The Magpie', 2, 3, ['Forgers', 'Encore', 'Sketchbook'], 'Whenever a card joins your hand from anywhere but your deck, +1 Power.', { onAllyGiven: (g, c) => g.buff(c, 1) });
+card('elijah', 'Elijah’s Chariot', 3, 6, ['Embers', 'Grand Works'], 'When this is destroyed, a random 4-Cost card from your hand or deck takes its place.', {
   onDestroyed: (g, c, room) => {
     const p = g.player(c.owner), x = g.pick([...p.hand, ...p.deck].filter((d) => d.cost === 4 && !g.isSketch(d)));
     if (x) g.arrive(c.owner, x, room);
   },
 });
-card('alcestis', 'The Rescue of Alcestis', 4, 5, ['Embers', 'Vanitas', 'Echo'], '**Unveil:** Bring your strongest discarded or destroyed 3-Cost card back here.', {
-  unveil: (g, c) => {
-    const p = g.player(c.owner), x = g.strongest([...p.discard, ...p.destroyed].filter((d) => d.cost === 3 && !g.isSketch(d)));
-    if (x) g.arrive(c.owner, x, g.spot(c));
-  },
+card('alcestis', 'The Rescue of Alcestis', 4, 7, ['Embers', 'Vanitas', 'Echo'], '**Unveil:** **Exhume** your strongest lost 3-Cost card, here.', {
+  digs: true, outlook: (g, c) => (c.revealed ? undefined : grave(best(g, c, (x) => x.cost === 3))),
+  unveil: (g, c) => { g.exhume(g.one(best(g, c, (d) => d.cost === 3))[0], g.spot(c)); },
 });
-card('whistlers-mother', 'Whistler’s Mother', 4, 4, ['Forgers', 'Patrons', 'Echo'], '**Unveil:** Copy the leftmost card in your hand. The copy costs 1 less and has +2 Power.', {
+card('whistlers-mother', 'Whistler’s Mother', 4, 5, ['Forgers', 'Patrons', 'Echo'], '**Unveil:** Copy the leftmost card in your hand. The copy costs 1 less and has +4 Power.', {
   unveil: (g, c) => {
     const x = hand(g, c)[0];
     if (!x) return;
     const n = g.copyOf(x, c.owner);
     n.costMod--;
-    if (!g.isSketch(n)) n.mod += 2;
+    if (!g.isSketch(n)) n.mod += 4;
     g.give(c.owner, n);
   },
 });
-card('mona-lisa', 'Mona Lisa', 4, 4, ['Crowd', 'Blight', 'Fixtures'], '**On Display:** Everyone is here to see her. +1 Power for each other card here, on both sides.', {
+card('mona-lisa', 'Mona Lisa', 4, 5, ['Crowd', 'Blight', 'Fixtures'], '**On Display:** Everyone is here to see her. +1 Power for each other card here, on both sides.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? g.allies(s).length + g.enemies(s).length : 0) },
 });
-sketch('simoom', 'The Simoom', 2, ['Crowd', 'Blight'], 'Add two Rubbles to your hand. They have +1 Power for each card you have here.', (g, c) => {
-  for (let i = 0, n = mine(g, c).length; i < 2; i++) { const x = g.make(c.owner, 'rubble'); x.mod = n; g.give(c.owner, x); }
+sketch('simoom', 'The Simoom', 2, ['Crowd', 'Blight'], 'Add two Rubbles to your hand. They have +2 Power, and 1 more for each card you have here.', (g, c) => {
+  for (let i = 0, n = mine(g, c).length + 2; i < 2; i++) { const x = g.make(c.owner, 'rubble'); x.mod = n; g.give(c.owner, x); }
 });
-card('king-of-kings', 'King of Kings', 5, 7, ['Blight', 'Crowd', 'Fixtures'], '**On Display:** Your Rubble has +3 Power, and your opponent’s has −1.', {
+card('king-of-kings', 'King of Kings', 5, 8, ['Blight', 'Crowd', 'Fixtures'], '**On Display:** Your Rubble has +3 Power, and your opponent’s has −1.', {
   display: { power: (_, s, t) => (t.def !== 'rubble' ? 0 : t.owner === s.owner ? 3 : -1) },
 });
 
 // ---- Caprichos: the Spanish masters, who bend a card until its Cost and Power trade places -------------------
 
-sketch('upside-down', 'The World Upside Down', 1, ['Caprichos'], '**Distort** your weakest card here.', (g, c) => { g.distort(g.weakest(mine(g, c)), c); });
-card('boy-in-red', 'The Boy in Red', 2, 2, ['Caprichos', 'Fixtures'], '**On Display:** +1 Power for each time your cards have been **Distorted** this game.', {
+sketch('upside-down', 'The World Upside Down', 1, ['Caprichos'], '**Distort** your weakest card(s) here and give them +3 Power.', (g, c) => { for (const a of g.weakest(mine(g, c))) { g.distort(a, c); g.buff(a, 3); } });
+card('boy-in-red', 'The Boy in Red', 2, 3, ['Caprichos', 'Fixtures'], '**On Display:** +1 Power for each time your cards have been **Distorted** this game.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? g.player(s.owner).stats.distorts : 0) },
 });
 card('blind-guitarist', 'The Blind Guitarist', 2, 2, ['Caprichos', 'Echo'], '**Unveil:** **Distort** the weakest card in your hand.', {
-  unveil: (g, c) => { g.distort(g.weakest(paintings(g, c)), c); },
+  unveil: (g, c) => { for (const x of g.one(g.weakest(paintings(g, c)))) g.distort(x, c); },
 });
 card('bewitched-man', 'The Bewitched Man', 1, -3, ['Caprichos', 'Embers', 'Echo'], '**Unveil:** Add a 6-Power Lamp Demon to your hand.', { unveil: (g, c) => { g.give(c.owner, 'lamp-demon'); } });
-card('straw-manikin', 'The Straw Manikin', 2, 6, ['Caprichos', 'Nocturne'], '**Hour’s end:** **Distort** this.', { hour: (g, c) => { g.distort(c, c); } });
+card('straw-manikin', 'The Straw Manikin', 2, 7, ['Caprichos', 'Nocturne'], '**Hour’s end:** **Distort** this.', { hour: (g, c) => { g.distort(c, c); } });
 card('white-duchess', 'The White Duchess', 3, 3, ['Caprichos', 'Wardens', 'Blight'], '**Unveil:** **Distort** the strongest enemy card here.', {
-  unveil: (g, c) => { g.distort(g.strongest(g.enemies(c)), c); },
+  unveil: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c)))) g.distort(e, c); },
 });
-card('picasso', 'Portrait of Picasso', 3, 3, ['Caprichos', 'Fixtures'], '**On Display:** Your **Distorted** cards have +2 Power.', {
+card('picasso', 'Portrait of Picasso', 3, 2, ['Caprichos', 'Fixtures'], '**On Display:** Your **Distorted** cards have +2 Power.', {
   display: { power: (_, s, t) => (t.owner === s.owner && t.distorts ? 2 : 0) },
 });
 card('fifth-seal', 'The Fifth Seal', 3, 2, ['Caprichos'], 'Whenever you draw a card, **Distort** it.', { onAllyDrawn: (g, c, x) => { g.distort(x, c); } });
-card('burial-of-the-sardine', 'The Burial of the Sardine', 4, 3, ['Caprichos', 'Echo'], '**Unveil:** **Distort** every card in your hand that would gain Power from it.', {
+card('burial-of-the-sardine', 'The Burial of the Sardine', 4, 1, ['Caprichos', 'Echo'], '**Unveil:** **Distort** every card in your hand that would gain Power from it.', {
   unveil: (g, c) => { for (const x of paintings(g, c)) if (g.gain(x) > 0) g.distort(x, c); },
 });
-card('saturn', 'Saturn', 3, 1, ['Caprichos', 'Embers'], '**Unveil:** Destroy the last other card you played here. Gain Power equal to its Cost or its Power, whichever is higher.', {
-  unveil: (g, c) => { const x = g.latest(c), n = x ? Math.max(g.price(x), g.power(x)) : 0; if (g.destroy(x, c)) g.buff(c, n); },
+card('saturn', 'Saturn', 3, 1, ['Caprichos', 'Embers'], '**Unveil:** Destroy the last other card you played here. Gain twice its Cost or its Power, whichever is higher.', {
+  unveil: (g, c) => { const x = g.latest(c), n = x ? Math.max(g.price(x), g.power(x)) : 0; if (g.destroy(x, c)) g.buff(c, 2 * n); },
 });
 card('women-at-the-window', 'Two Women at a Window', 5, 1, ['Caprichos', 'Patrons'], 'At the end of every hour, **Distort** this if it’s in your hand.', { handHour: (g, c) => { g.distort(c, c); } });
-card('three-musicians', 'Three Musicians', 5, 4, ['Caprichos', 'Crowd', 'Echo'], '**Unveil:** In each room, **Distort** your other card that would gain the most Power from it.', {
+card('three-musicians', 'Three Musicians', 5, 4, ['Caprichos', 'Crowd', 'Echo'], '**Unveil:** In each room, **Distort** your other card that would gain the most Power from it, and give it +2 Power.', {
   unveil: (g, c) => {
-    for (const r of [0, 1, 2]) {
-      const [x] = g.at(r, c.owner).filter((a) => a.uid !== c.uid && g.gain(a) > 0).sort((a, b) => g.gain(b) - g.gain(a));
-      g.distort(x, c);
-    }
+    for (const r of [0, 1, 2]) for (const x of g.one(g.most(g.at(r, c.owner).filter((a) => a.uid !== c.uid && g.gain(a) > 0), (a) => g.gain(a)))) { g.distort(x, c); g.buff(x, 2); }
   },
 });
-card('las-meninas', 'Las Meninas', 6, 3, ['Caprichos', 'Fixtures', 'Crowd'], '**On Display:** Your other cards on the table have +1 Power.', {
-  display: { power: (_, s, t) => (t.owner === s.owner && t.uid !== s.uid ? 1 : 0) },
+card('las-meninas', 'Las Meninas', 6, 3, ['Caprichos', 'Fixtures', 'Crowd'], '**On Display:** Your other cards on the table have +1 Power, or +2 if they’re **Distorted**.', {
+  display: { power: (_, s, t) => (t.owner === s.owner && t.uid !== s.uid ? (t.distorts ? 2 : 1) : 0) },
 });
-card('figs-and-bread', 'Figs and Bread', 6, 1, ['Caprichos', 'Still Lifes'], 'Yesterday’s bread. It might look better the other way up.');
+card('figs-and-bread', 'Figs and Bread', 7, 1, ['Caprichos', 'Still Lifes'], 'Yesterday’s bread. It might look better the other way up.');
+
+// ---- Duels: two cards compare Power, and the higher one wins ----------------------------------------------
+
+/** Who this card would duel here, and how that stands. `less` is what the other card loses first. */
+const facing = (g: Game, c: Card, room: number, less = 0) => {
+  const d = g.def(c);
+  if (room < 0 || (c.revealed && !d.hour && (!d.touch || c.touched))) return undefined;
+  const t = soon(g, c, room), foe = t.facing(t.find(c.uid)!, room);
+  if (!foe) return { text: tr('Nobody to duel here yet') };
+  const a = t.power(t.find(c.uid)!) + t.arms(c.owner), b = t.power(foe) + t.arms(foe.owner) - (t.def(foe).steady || t.guarded(foe.owner) ? 0 : less);
+  return { text: tr('Faces {card}, {a} against {b}', { card: CARDS[foe.def].name, a, b }), good: a > b, at: foe.uid };
+};
+/** The enemy card opposite, if this one beats it. */
+const beat = (g: Game, c: Card) => { const foe = g.facing(c); return foe && g.duel(c, foe) > 0 ? foe : undefined; };
+
+card('second', 'The Second', 1, 3, ['Duels', 'Fixtures'], '**On Display:** Your cards **duel** as if they had 3 more Power.', { display: { duel: 3 } });
+sketch('fencing-book', 'The Fencing Book', 1, ['Duels'], 'Each of your cards here **duels** the enemy card opposite. Your winners gain +3 Power.', (g, c) => {
+  for (const a of mine(g, c)) if (g.facing(a) && g.duel(a) > 0) g.buff(a, 3);
+}, { outlook: (g, c, room) => {
+  if (room < 0) return undefined;
+  const t = soon(g, c, room), all = t.at(room, c.owner), wins = all.filter((a) => { const foe = t.facing(a); return foe && t.power(a) + t.arms(a.owner) > t.power(foe) + t.arms(foe.owner); }).length;
+  return { text: tr('Would win here: {n} of {total}', { n: wins, total: all.length }), good: wins > 0 };
+} });
+card('antaeus', 'Antaeus', 2, 3, ['Duels'], '**Unveil:** **Duel** the enemy card opposite. Whenever this loses a duel, +3 Power.', {
+  unveil: (g, c) => { g.duel(c); }, onDuel: (g, c, won) => { if (!won) g.buff(c, 3); }, outlook: facing,
+});
+card('cudgels', 'Fight with Cudgels', 2, 5, ['Duels', 'Blight'], '**Unveil:** This and the enemy card opposite both lose 3 Power, then they **duel**.', {
+  unveil: (g, c) => { const foe = g.facing(c); if (!foe) return; g.buff(c, -3); g.buff(foe, -3, c); g.duel(c, foe); }, outlook: facing,
+});
+card('both-members', 'Both Members of This Club', 3, 4, ['Duels', 'Echo'], '**Unveil:** **Duel** the enemy card opposite. If this wins, +4 Power.', {
+  unveil: (g, c) => { if (beat(g, c)) g.buff(c, 4); }, outlook: facing,
+});
+card('wrestlers', 'The Wrestlers', 3, 7, ['Duels', 'Meddlers'], '**Touch:** **Duel** the enemy card opposite. The loser is thrown into another random room.', {
+  touch: (g, c) => { const foe = g.facing(c), n = foe ? g.duel(c, foe) : 0; if (n) g.moveRandom(n > 0 ? foe! : c, c); }, shifts: true, outlook: facing,
+});
+card('judith', 'Judith', 4, 7, ['Duels', 'Wardens'], '**Unveil:** **Duel** the enemy card opposite. If this wins, destroy it.', {
+  unveil: (g, c) => { g.destroy(beat(g, c), c); }, shifts: true, outlook: facing,
+});
+card('jacob', 'Jacob and the Angel', 4, 5, ['Duels', 'Nocturne'], '**Hour’s end:** **Duel** the enemy card opposite. If this wins, take 3 Power from it.', {
+  hour: (g, c) => { const foe = beat(g, c); if (foe) take(g, c, foe, 3); }, outlook: facing,
+});
+card('horatii', 'Oath of the Horatii', 4, 5, ['Duels', 'Fixtures'], '**On Display:** +2 Power for each **duel** your cards have won this match.', {
+  display: { power: (g, s, t) => (t.uid === s.uid ? 2 * g.player(s.owner).stats.duels : 0) }, outlook: (g, c) => { const n = g.player(c.owner).stats.duels; return c.revealed ? undefined : { text: trn(n, '{n} duel won so far', '{n} duels won so far'), good: n > 0 }; },
+});
+card('perseus', 'Perseus at the Wedding', 5, 8, ['Duels', 'Echo'], '**Unveil:** **Duel** every enemy card here, one after another. +2 Power for each win.', {
+  unveil: (g, c) => { for (const foe of g.enemies(c)) if (foe.room >= 0 && g.duel(c, foe) > 0) g.buff(c, 2); },
+  outlook: (g, c, room) => {
+    if (room < 0 || c.revealed) return undefined;
+    const t = soon(g, c, room), foes = t.at(room, other(c.owner));
+    let v = t.power(t.find(c.uid)!) + t.arms(c.owner), wins = 0;
+    for (const foe of foes) if (v > t.power(foe) + t.arms(foe.owner)) { wins++; v += 2; }
+    return { text: foes.length ? trn(foes.length, 'Would win {wins} of {n} duel here', 'Would win {wins} of {n} duels here', { wins }) : tr('Nobody to duel here yet'), good: wins > 0 };
+  },
+});
+
+// ---- Processions: spend every candle, every hour ------------------------------------------------------------
+
+/** How many hours count so far, for a card that isn't on the table yet. */
+const spent = (g: Game, c: Card) => { const n = g.player(c.owner).stats.full; return c.revealed ? undefined : { text: trn(n, 'Every candle spent in {n} hour so far', 'Every candle spent in {n} hours so far'), good: n > 0 }; };
+
+card('mercury', 'Mercury', 1, 3, ['Procession'], 'This is always in your opening hand.', { opens: true });
+card('postman', 'The Postman', 2, 4, ['Procession'], 'This is always the card you get in hour 2.', { due: 2 });
+sketch('foxfires', 'Fox Fires', 1, ['Procession'], 'Burn the candles you have left. The last card you played here gains +1 Power, and 2 more for each candle.', (g, c) => {
+  const n = burn(g, c);
+  g.buff(g.latest(c), 1 + 2 * n);
+}, { outlook: (g, c, room) => {
+  const n = g.player(c.owner).candles - (c.room < 0 ? g.costOf(c) : 0), x = room < 0 ? undefined : last(g, c, room);
+  return n < 0 || room < 0 ? undefined : x ? { text: tr('Would give {card} +{n}', { card: CARDS[x.def].name, n: 1 + 2 * n }), good: true } : { text: tr('You haven’t played a card here for it') };
+} });
+card('blind-leading', 'The Blind Leading the Blind', 2, 2, ['Procession', 'Nocturne'], '**Hour’s end:** +2 Power if you’ve spent every candle this hour.', {
+  hour: (g, c) => { if (g.player(c.owner).fullHour === g.s.hour) g.buff(c, 2); },
+});
+card('derby', 'The Derby at Epsom', 3, 4, ['Procession', 'Fixtures'], '**On Display:** +1 Power for each hour in which you’ve spent every candle.', {
+  display: { power: (g, s, t) => (t.uid === s.uid ? g.player(s.owner).stats.full : 0) }, thrift: true, outlook: spent,
+});
+card('magi', 'Journey of the Magi', 4, 6, ['Procession', 'Candlelight'], '**Unveil:** If you’ve spent every candle in every hour so far, you have +2 candles every hour for the rest of the game.', {
+  unveil: (g, c) => { if (!g.spotless(c.owner)) return; g.player(c.owner).bonus += 2; g.emit('candles', { side: c.owner, n: 2, when: 'always' }); },
+  outlook: (g, c) => {
+    if (c.revealed) return undefined;
+    const missed = g.s.hour - 1 - g.player(c.owner).stats.full, left = g.player(c.owner).candles - (c.room < 0 ? g.costOf(c) : 0);
+    return missed > 0 ? { text: tr('You’ve had candles left over, so its Unveil will do nothing') } : { text: left > 0 ? trn(left, 'Spend the other {n} candle too', 'Spend the other {n} candles too') : tr('Every candle spent so far'), good: left <= 0 };
+  },
+});
+card('venice', 'Procession in Venice', 5, 5, ['Procession', 'Crowd'], '**Unveil:** For each hour in which you’ve spent every candle, give a random card of yours on the table +2 Power.', {
+  unveil: (g, c) => { for (let i = g.player(c.owner).stats.full; i > 0; i--) g.buff(g.pick(g.table(c.owner)), 2); }, outlook: spent,
+});
+
+// ---- The Golden Ratio: exact numbers ------------------------------------------------------------------------
+
+card('balance', 'Woman with a Balance', 2, 4, ['Golden Ratio', 'Patrons'], '**Unveil:** If you’re behind here, gain just enough Power to make it even, up to +6.', {
+  unveil: (g, c) => { const r = g.spot(c), n = g.total(r, other(c.owner)) - g.total(r, c.owner); if (n > 0) g.buff(c, Math.min(6, n)); },
+  outlook: (g, c, room) => { if (room < 0 || c.revealed) return undefined; const t = soon(g, c, room), n = t.total(room, other(c.owner)) - t.total(room, c.owner); return { text: n > 0 ? tr('Would gain +{n} here', { n: Math.min(6, n) }) : tr('You’re not behind here'), good: n > 0 }; },
+});
+sketch('newton', 'Newton’s Compasses', 1, ['Golden Ratio'], 'If you have 4 to 9 Power here, the last card you played here gains just enough to make it exactly 10.', (g, c) => {
+  const n = 10 - g.total(g.spot(c), c.owner);
+  if (n > 0 && n <= 6) g.buff(g.latest(c), n);
+}, { outlook: (g, c, room) => { if (room < 0) return undefined; const n = 10 - soon(g, c, room).total(room, c.owner); return { text: tr('You have {n} here', { n: 10 - n }), good: n > 0 && n <= 6 && !!last(g, c, room) }; } });
+card('pacioli', 'Luca Pacioli', 3, 5, ['Golden Ratio', 'Echo'], '**Unveil:** +7 Power if you have exactly 10 or exactly 20 Power here, counting this.', {
+  unveil: (g, c) => { if ([10, 20].includes(g.total(g.spot(c), c.owner))) g.buff(c, 7); },
+  outlook: (g, c, room) => { if (room < 0 || c.revealed) return undefined; const n = soon(g, c, room).total(room, c.owner); return { text: tr('You’d have {n} here', { n }), good: n === 10 || n === 20 }; },
+});
+card('three-graces', 'The Three Graces', 3, 3, ['Golden Ratio', 'Fixtures', 'Crowd'], '**On Display:** While you have exactly three cards here, each of them has +3 Power.', {
+  display: { power: (g, s, t) => (t.room === s.room && t.owner === s.owner && g.at(s.room, s.owner).length === 3 ? 3 : 0) },
+});
+card('pythagoreans', 'The Pythagoreans', 4, 6, ['Golden Ratio', 'Grand Works'], '**Unveil:** Set the next card in your deck to 10 Power. If your cards on the table cost exactly 10 in total, it arrives here.', {
+  unveil: (g, c) => {
+    const x = g.player(c.owner).deck.find((d) => !g.isSketch(d));
+    if (!x) return;
+    g.setPower(x, 10);
+    if (g.table(c.owner).reduce((n, a) => n + g.price(a), 0) === 10) g.arrive(c.owner, x, g.spot(c));
+  },
+  outlook: (g, c) => {
+    if (c.revealed) return undefined;
+    const n = [...soon(g, c, -1).table(c.owner).filter((x) => x.uid !== c.uid), c].reduce((a, x) => a + g.price(x), 0);
+    return { text: tr('Your cards would cost {n} in total', { n }), good: n === 10 };
+  },
+});
+card('geometer', 'The Geometer', 5, 8, ['Golden Ratio', 'Wardens'], '**Unveil:** Every other card here gains or loses Power until it has 5 of its own, on both sides.', {
+  unveil: (g, c) => { for (const x of [...g.allies(c), ...g.enemies(c)]) g.buff(x, 5 - g.raw(x), c); },
+});
+
+// ---- Cracks in the paint --------------------------------------------------------------------------------------
+
+card('sebastian', 'Saint Sebastian', 4, 5, ['Blight', 'Echo', 'Sanguine'], '**Unveil:** Take 1 Power from every other card here, on both sides.', {
+  unveil: (g, c) => { for (const x of [...g.enemies(c), ...g.allies(c)]) take(g, c, x, 1); },
+});
+card('job', 'Job', 3, 4, ['Wardens', 'Echo'], '**Unveil:** Each of your other cards on the table that has lost Power gets back twice what it lost.', {
+  unveil: (g, c) => { for (const x of g.table(c.owner)) if (x.uid !== c.uid) g.buff(x, Math.max(0, -2 * x.mod)); },
+});
+
+// ---- Revenants: bury your cards, then dig them up ---------------------------------------------------------------
+
+card('koheiji', 'Koheiji', 1, 2, ['Revenants', 'Blight'], '**Hour’s end:** If this is in your lost pile, give a random enemy card −1 Power.', {
+  lostHour: (g, c) => g.buff(g.pick(g.table(other(c.owner))), -1, c),
+});
+sketch('premature-burial', 'The Premature Burial', 1, ['Revenants', 'Embers', 'Sanguine'], 'Destroy the last card you played here, then **Exhume** it.', (g, c) => {
+  const x = g.latest(c), r = g.spot(c);
+  if (x && g.destroy(x, c)) g.exhume(x, r);
+}, { shifts: true });
+card('nada', 'Nada', 2, 3, ['Revenants', 'Vanitas'], '**Unveil:** **Bury 2**.', { unveil: (g, c) => { for (let i = 0; i < 2; i++) g.bury(c.owner); } });
+card('pesta', 'Pesta on the Stairs', 2, 3, ['Revenants', 'Blight'], 'After you **Exhume** a card, give each enemy card in its room −2 Power.', {
+  onAllyExhumed: (g, c, x) => { if (x.room >= 0) g.buffEach(g.enemies(x), -2, c); },
+});
+card('dead-man', 'The Dead Man Restored', 3, 5, ['Revenants', 'Meddlers'], '**Touch:** **Exhume** the last card you lost, here.', {
+  digs: true, touch: (g, c) => { g.exhume(g.graves(c.owner)[0], g.spot(c)); }, outlook: (g, c) => (c.touched ? undefined : grave(g.graves(c.owner).slice(0, 1))),
+});
+card('ictu-oculi', 'In Ictu Oculi', 3, 5, ['Revenants', 'Grand Works'], '**Unveil:** **Bury** the highest-Cost card in your deck.', {
+  unveil: (g, c) => { const { deck } = g.player(c.owner); if (deck.length) g.bury(c.owner, g.one(g.most(deck, (x) => x.cost))[0]); },
+});
+card('emperor-returns', 'The Emperor Returns', 3, 5, ['Revenants'], 'When this is **Exhumed**, it gains +6 Power.', { onExhumed: (g, c) => g.buff(c, 6) });
+card('pickled-herring', 'The Pickled Herring', 3, 6, ['Revenants', 'Duels'], '**Unveil:** **Duel** the enemy card opposite. If this wins, **Exhume** your strongest lost card, here.', {
+  digs: true, unveil: (g, c) => { if (beat(g, c)) g.exhume(g.one(best(g, c))[0], g.spot(c)); }, outlook: facing,
+});
+card('skeleton-painter', 'The Skeleton Painter', 3, 6, ['Revenants', 'Pentimento'], 'After you **Exhume** a card, **Repaint** it twice.', {
+  onAllyExhumed: (g, _, x) => { for (let i = 0; i < 2; i++) g.repaint(x); },
+});
+card('pope-formosus', 'Pope Formosus', 4, 6, ['Revenants', 'Fixtures'], '**On Display:** Your **Exhumed** cards have +3 Power.', {
+  display: { power: (_, s, t) => (t.owner === s.owner && t.risen ? 3 : 0) },
+});
+card('last-judgment', 'The Last Judgment', 6, 7, ['Revenants', 'Echo'], '**Unveil:** **Exhume** all your lost cards in random rooms, the newest first, for as long as there’s space.', {
+  digs: true, unveil: (g, c) => {
+    for (const x of g.graves(c.owner)) if (x.uid !== c.uid) {
+      const r = g.pick([0, 1, 2].filter((i) => g.hasSpace(i, c.owner)));
+      if (r === undefined) return;
+      g.exhume(x, r);
+    }
+  },
+  outlook: (g, c) => { const n = g.graves(c.owner).length; return c.revealed ? undefined : { text: trn(n, '{n} lost card to exhume', '{n} lost cards to exhume'), good: n > 0 }; },
+});
+
+// ---- Sanguine: take Power from enemy cards and keep it --------------------------------------------------------------
+
+card('consequences', 'The Consequences', 1, 2, ['Sanguine', 'Echo'], '**Unveil:** **Drink 1**.', { unveil: (g, c) => { g.drink(c, 1); } });
+card('lamia', 'Lamia', 2, 2, ['Sanguine', 'Blight'], 'Whenever one of your cards makes an enemy card lose Power, this gains +1 Power.', { onEnemyWeakened: (g, c) => g.buff(c, 1) });
+card('love-and-pain', 'Love and Pain', 3, 3, ['Sanguine', 'Echo'], '**Unveil:** **Drink 3**.', { unveil: (g, c) => { g.drink(c, 3); } });
+card('vampire', 'The Vampire', 3, 7, ['Sanguine', 'Embers'], '**Hour’s end:** **Drink 1**. If there’s no enemy card here, this is destroyed.', { hour: (g, c) => { if (!g.drink(c, 1)) g.destroy(c, c); } });
+card('carmilla', 'Carmilla', 3, 5, ['Sanguine', 'Revenants'], 'When this is **Exhumed**, **Drink 4**.', { onExhumed: (g, c) => { g.drink(c, 4); } });
+card('dante-and-virgil', 'Dante and Virgil', 3, 4, ['Sanguine', 'Revenants'], '**Unveil:** **Drink 2**. When this is **Exhumed**, your other cards **Drink 1**.', {
+  unveil: (g, c) => { g.drink(c, 2); },
+  onExhumed: (g, c) => { for (const a of g.table(c.owner)) if (a.uid !== c.uid && a.room >= 0) g.drink(a, 1); },
+});
+card('drowned-ghost', 'The Drowned Man’s Ghost', 4, 4, ['Sanguine', 'Revenants'], 'At the end of the match, if this is in your lost pile, **Exhume** it in a random room. When this is **Exhumed**, **Drink 5**.', {
+  lostEnd: (g, c) => { const r = g.pick([0, 1, 2].filter((i) => g.hasSpace(i, c.owner))); if (r !== undefined) g.exhume(c, r); },
+  onExhumed: (g, c) => { g.drink(c, 5); },
+});
+card('lady-lilith', 'Lady Lilith', 4, 6, ['Sanguine', 'Fixtures'], '**On Display:** Your other cards **Drink** 1 more.', { display: { drink: 1 } });
+card('voivode', 'The Voivode', 6, 6, ['Sanguine', 'Echo'], '**Unveil:** +1 Power for each Power your cards have made enemy cards lose this match.', {
+  unveil: (g, c) => g.buff(c, g.player(c.owner).stats.drained),
+  outlook: (g, c) => { const n = g.player(c.owner).stats.drained; return c.revealed ? undefined : { text: tr('Your cards have taken {n} Power so far', { n }), good: n > 0 }; },
+});
+
+// ---- Raised stakes, a fuller hand, a giant asleep and a flower that opens once ----------------------------------------
+
+card('medal-man', 'Man with a Medal', 1, 2, ['Gamblers', 'Fixtures'], '**On Display:** +2 Power for each time the stakes have been raised.', {
+  display: {
+    power: (g, s, t) => (t.uid === s.uid ? 2 * (Number(g.staked(s.owner)) + Number(g.player(other(s.owner)).raised)) : 0),
+    thanks: (g, s) => (g.s.players[0].raised || g.s.players[1].raised ? undefined : g.active('ace-up-sleeve', s.owner)),
+  },
+});
+card('saraswati', 'Saraswati', 1, 3, ['Fixtures', 'Forgers'], '**On Display:** Your hand can hold 3 more cards.', { display: { hand: 3 } });
+card('sleeping-giant', 'The Sleeping Giant', 6, 30, ['Grand Works', 'Fixtures'], '**On Display:** −5 Power for each enemy card here.', {
+  display: { power: (g, s, t) => (t.uid === s.uid ? -5 * g.enemies(s).length : 0) },
+});
+card('queen-of-the-night', 'Queen of the Night', 1, 0, ['Nocturne', 'Embers'], '**Hour’s end:** +2 Power. The first time this has 10 or more Power, it’s destroyed.', {
+  hour: (g, c) => { g.buff(c, 2); if (!c.once && g.power(c) >= 10) { c.once = true; g.destroy(c, c); } },
+});
+
+// ---- Behind the veil: played now, turned over at the very end ---------------------------------------------------
+
+card('velata', 'The Veiled Lady', 2, 4, ['Vanitas', 'Fixtures'], '**On Display:** Cards you play here after this stay face down until the end of the last hour. Sketches don’t.', { display: { veils: true } });
+card('conspirators', 'The Conspirators', 4, 7, ['Wardens', 'Vanitas'], '**Unveil:** Cards that either player plays next hour stay face down until the end of the last hour. Sketches don’t.', {
+  unveil: (g, c) => { g.s.veil = { hour: g.s.hour + 1, by: c.uid }; },
+});
 
 // ---- Cards that bring their own Sketches ------------------------------------------------------------------
 
-const TALES = ['tale-net', 'tale-fish', 'tale-dawn'];
+const TALES = ['tale-net', 'tale-fish', 'tale-dawn'], PROPHECIES = ['prophecy-fire', 'prophecy-flood', 'prophecy-bough'];
 card('scheherazade', 'Scheherazade', 3, 3, ['Sketchbook', 'Nocturne'], '**Hour’s start:** Add her next Tale to your hand. She knows three.', {
   start: (g, c) => { if (c.mark < TALES.length && g.give(c.owner, TALES[c.mark])) c.mark++; },
 });
 card('mephistopheles', 'Mephistopheles', 3, 4, ['Sketchbook', 'Embers', 'Echo'], '**Unveil:** Add a Pact to your hand.', { unveil: (g, c) => { g.give(c.owner, 'pact'); } });
-card('sibyl', 'The Cumaean Sibyl', 4, 5, ['Sketchbook', 'Wardens'], 'When the match starts, her three Prophecies are shuffled into your deck.', { brings: ['prophecy-fire', 'prophecy-flood', 'prophecy-bough'] });
-token('tale-net', 'The Fisherman’s Tale', 1, 0, 'Take 2 Power from the strongest enemy card here and give it to your weakest card here.', {
-  sketch: (g, c) => { const e = g.strongest(g.enemies(c)), a = g.weakest(mine(g, c)); if (e) { g.buff(e, -2, c); g.buff(a, 2); } },
+card('sibyl', 'The Cumaean Sibyl', 4, 7, ['Sketchbook', 'Wardens'], 'When the match starts, her three Prophecies are shuffled into your deck. **Unveil:** Add a random one of them to your hand.', {
+  brings: PROPHECIES, unveil: (g, c) => { g.give(c.owner, g.pick(PROPHECIES)!); },
+});
+token('tale-net', 'The Fisherman’s Tale', 1, 0, 'Give the strongest enemy card here −2 Power and your weakest card here +2 Power.', {
+  sketch: (g, c) => { const foes = g.one(g.strongest(g.enemies(c))), own = g.one(g.weakest(mine(g, c))); g.buffEach(foes, -2, c); g.buffEach(own, 2); },
 });
 token('tale-fish', 'Tale of the Coloured Fish', 2, 0, '**Repaint** all your cards here.', { sketch: (g, c) => { for (const a of mine(g, c)) if (a.room === g.spot(c)) g.repaint(a); } });
 token('tale-dawn', 'The Thousand and First Tale', 1, 0, 'Give your cards here +2 Power.', { sketch: (g, c) => { for (const a of mine(g, c)) g.buff(a, 2); } });
-token('pact', 'The Pact', 1, 0, 'Destroy your weakest card here other than Mephistopheles. If you did, he gains +4 Power and another Pact joins your hand.', {
+token('pact', 'The Pact', 1, 0, 'Destroy your weakest card(s) here other than Mephistopheles. He gains +4 Power for each, and another Pact joins your hand.', {
   shifts: true,
   sketch: (g, c) => {
-    if (!g.destroy(g.weakest(mine(g, c).filter((x) => x.def !== 'mephistopheles')), c)) return;
-    for (const m of [...g.table(c.owner), ...hand(g, c)]) if (m.def === 'mephistopheles') g.buff(m, 4);
+    const n = destroyAll(g, g.weakest(mine(g, c).filter((x) => x.def !== 'mephistopheles')), c).length;
+    if (!n) return;
+    for (const m of [...g.table(c.owner), ...hand(g, c)]) if (m.def === 'mephistopheles') g.buff(m, 4 * n);
     g.give(c.owner, 'pact');
   },
 });
-token('prophecy-fire', 'Prophecy of Fire', 1, 0, 'Destroy the weakest enemy card here.', { shifts: true, sketch: (g, c) => { g.destroy(g.weakest(g.enemies(c)), c); } });
+token('prophecy-fire', 'Prophecy of Fire', 1, 0, 'Destroy the weakest enemy card here.', { shifts: true, sketch: (g, c) => { destroyAll(g, g.one(g.weakest(g.enemies(c))), c); } });
 token('prophecy-flood', 'Prophecy of the Flood', 1, 0, 'Wash the strongest enemy card here into another random room.', {
-  shifts: true, sketch: (g, c) => { const e = g.strongest(g.enemies(c)); if (e) g.moveRandom(e, c); },
+  shifts: true, sketch: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c)))) g.moveRandom(e, c); },
 });
-token('prophecy-bough', 'Prophecy of the Golden Bough', 1, 0, 'Give your strongest card here +4 Power.', { sketch: (g, c) => g.buff(g.strongest(mine(g, c)), 4) });
+token('prophecy-bough', 'Prophecy of the Golden Bough', 1, 0, 'Give your strongest card here +4 Power.', { sketch: (g, c) => g.buffEach(g.one(g.strongest(mine(g, c))), 4) });
+
+// ---- The Lady and the Unicorn: five Senses, and what they're for -------------------------------------------
+
+export const SENSES = ['sense-sight', 'sense-hearing', 'sense-smell', 'sense-taste', 'sense-touch'];
+/** Draw one of the other Senses from your deck. */
+const nextSense = (g: Game, c: Card) => { const x = g.pick(g.player(c.owner).deck.filter((d) => SENSES.includes(d.def) && d.def !== c.def)); if (x) g.draw(c.owner, x); };
+card('desire', 'My Only Desire', 6, 8, ['Crowd', 'Echo'], 'When the match starts, the 5 Senses are shuffled into your deck. **On Display:** If you’ve played all 5, you win this room.', {
+  brings: SENSES, kept: true, display: { claims: (g, s) => g.player(s.owner).senses.length === SENSES.length },
+  outlook: (g, c) => { const n = g.player(c.owner).senses.length; return { text: tr('You’ve played {n} of the 5 Senses', { n }), good: n === SENSES.length }; },
+});
+token('sense-sight', 'Sight', 1, 1, '**Unveil:** Draw another Sense. Turn this room into a different one, at random.', { unveil: (g, c) => { nextSense(g, c); g.redecorate(g.spot(c)); } });
+token('sense-hearing', 'Hearing', 1, 1, '**Unveil:** Draw another Sense. Next hour, you can move one of your other cards here.', {
+  unveil: (g, c) => { nextSense(g, c); g.call(c); },
+  outlook: (g, c, room) => (c.revealed && g.player(c.owner).calls.some((x) => x.by === c.uid && x.hour === g.s.hour && x.room === room) ? { text: tr('You can move one of your other cards here this hour'), good: true } : undefined),
+});
+token('sense-smell', 'Smell', 1, 1, '**Unveil:** Draw another Sense. **On Display:** Enemy cards here have −1 Power.', {
+  unveil: nextSense, display: { power: (_, s, t) => (t.owner !== s.owner && t.room === s.room ? -1 : 0) },
+});
+token('sense-taste', 'Taste', 1, 1, '**Unveil:** Draw another Sense. You have +1 candle next hour.', { unveil: (g, c) => { nextSense(g, c); g.candles(c.owner, 1); } });
+token('sense-touch', 'Touch', 1, 1, '**Touch:** Draw My Only Desire. It costs 1 less.', {
+  touch: (g, c) => {
+    const p = g.player(c.owner), lady = (x: Card) => x.def === 'desire', low = p.deck.find(lady);
+    g.recost(p.hand.find(lady) ?? (low && g.draw(c.owner, low)), -1);
+  },
+});
 
 token('lamp-demon', 'Lamp Demon', 1, 6, 'Keep the lamp full and he’ll be no trouble at all.');
 token('goose', 'Goose', 1, 1, 'Follows the Goose Girl.');
 token('crying-spider', 'Crying Spider', 1, -1, 'It only wanted to be liked.');
-token('reveller', 'Reveller', 1, 2, 'Here for the party.');
+token('reveller', 'Reveller', 1, 3, 'Here for the party.');
 token('hex', 'Hex', 1, -1, 'At the end of each hour, a random other card in your hand loses 1 Power.', {
   handHour: (g, c) => g.buff(g.pick(paintings(g, c).filter((x) => x.uid !== c.uid)), -1),
 });
 token('pig', 'Pig', 2, 3, 'It used to be somebody.');
-token('skeleton', 'Skeleton', 1, 3, 'Raised by the Bone Spectre.');
+token('skeleton', 'Skeleton', 1, 4, 'Raised by the Bone Spectre.');
 token('shade', 'Shade', 1, 2, 'A passenger for the island.');
 token('cub', 'Cub', 1, 1, 'Never far from its mother.');
 token('stroller', 'Stroller', 1, 1, 'Out for some air.');
-token('wild-hunt', 'The Wild Hunt', 3, 0, 'You can move this every hour. Whenever you **Gather**, every copy of this grows.', { mobile: 'always' });
+token('wild-hunt', 'The Wild Hunt', 3, 0, 'Whenever you **Gather**, every copy of this grows and can move next hour.', { mobile: 'gathered' });
 token('fairy', 'Fairy', 1, 2, 'Out past midnight.');
-token('rune-ash', 'Rune of the Ash', 1, 0, 'Give your weakest card here +3 Power.', { sketch: (g, c) => g.buff(g.weakest(mine(g, c)), 3) });
-token('rune-wolf', 'Rune of the Wolf', 1, 0, 'Give the strongest enemy card here −2 Power.', { sketch: (g, c) => g.buff(g.strongest(g.enemies(c)), -2, c) });
+token('rune-ash', 'Rune of the Ash', 1, 0, 'Give your weakest card here +3 Power.', { sketch: (g, c) => g.buffEach(g.one(g.weakest(mine(g, c))), 3) });
+token('rune-wolf', 'Rune of the Wolf', 1, 0, 'Give the strongest enemy card here −2 Power.', { sketch: (g, c) => g.buffEach(g.one(g.strongest(g.enemies(c))), -2, c) });
 token('rune-steed', 'Rune of the Steed', 1, 0, 'Move your weakest card here to the other room where you’re furthest behind and give it +2 Power.', {
   shifts: true,
   sketch: (g, c) => {
-    const a = g.weakest(g.at(g.spot(c), c.owner)), to = g.behind(c.owner, g.otherRooms(g.spot(c)).filter((r) => g.hasSpace(r, c.owner)));
-    if (a && to !== undefined && g.move(a, to, c)) g.buff(a, 2);
+    const to = g.behind(c.owner, g.otherRooms(g.spot(c)).filter((r) => g.hasSpace(r, c.owner)));
+    if (to !== undefined) for (const a of g.one(g.weakest(mine(g, c)))) if (g.move(a, to, c)) g.buff(a, 2);
   },
 });
 token('roc', 'The Roc', 6, 10, 'Straight out of the egg, and already carrying off sailors.');
@@ -1139,7 +1466,7 @@ const RUNES = ['rune-ash', 'rune-wolf', 'rune-steed'];
 
 /** Cards that other cards make, so a card's info can show them. */
 export const MAKES: Record<string, string[]> = {
-  scheherazade: TALES, mephistopheles: ['pact'], sibyl: ['prophecy-fire', 'prophecy-flood', 'prophecy-bough'], 'rune-wanderer': RUNES, 'rocs-egg': ['roc'], simoom: ['rubble'], 'king-of-kings': ['rubble'],
+  desire: SENSES, ...Object.fromEntries(SENSES.map((id) => [id, ['desire']])), scheherazade: TALES, mephistopheles: ['pact'], sibyl: PROPHECIES, 'rune-wanderer': RUNES, 'rocs-egg': ['roc'], simoom: ['rubble'], 'king-of-kings': ['rubble'],
   'bewitched-man': ['lamp-demon'], 'goose-girl': ['goose'], 'smiling-spider': ['crying-spider'], 'owl-crone': ['hex'], 'carnival-crowd': ['reveller'], 'bone-spectre': ['skeleton'], 'mother-bear': ['cub'],
   'fairy-court': ['fairy'], sorceress: ['pig'], stonebreaker: ['rubble'], sisyphus: ['rubble'], samson: ['rubble'], 'picture-dealer': ['unsold-canvas'], 'sleeping-king': ['king-arthur'],
   ...Object.fromEntries('hunt-hounds danse-macabre wolf-rider headless-horseman night-rider triumph-of-death hunt-leader erlking call-the-hounds'.split(' ').map((id) => [id, ['wild-hunt']])),
@@ -1151,6 +1478,8 @@ for (const id of ('flea-wraith vulcan hungry-lion david ogre anatomist bonfire-k
 export const COLLECTION: CardDef[] = list.filter((c) => !c.token);
 /** Cards that hang on a wall, and cards that are used once. */
 export const PAINTINGS: CardDef[] = COLLECTION.filter((c) => !c.sketch);
+/** The ones that can turn up by chance. */
+export const STRAYS: CardDef[] = PAINTINGS.filter((c) => !c.kept);
 export const SKETCHES: CardDef[] = COLLECTION.filter((c) => c.sketch);
 export const TOKENS: CardDef[] = list.filter((c) => c.token);
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map((c) => [c.id, c]));
@@ -1172,7 +1501,9 @@ export function saying(c: Card): CardDef {
   const d = c.dream ? dreamt(c.def, c.dream) : CARDS[c.def], omen = d.tarot && c.omens.split(' ')[0];
   if (!omen) return d;
   const { name, text } = ARCANA[omen];
-  return (read[`${c.def} ${c.dream} ${omen}`] ??= { ...d, omen, text: `**Unveil:** ${name}. After you play your next card, ${text}` });
+  return (read[`${c.def} ${c.dream} ${omen}`] ??= { ...d, omen, text: tr('**Unveil:** {omen}. After you play your next card, {text}', { omen: name, text }) });
 }
+/** Names and texts have changed, so the cards worked out from them have to be worked out again. */
+export function reread(): void { for (const made of [bare, dreams, read]) for (const k of Object.keys(made)) delete made[k]; }
 /** Stand-in for a card the viewer isn't allowed to see. */
 CARDS.hidden = { id: 'hidden', name: 'Face-down card', cost: 0, power: 0, text: '', tags: [], token: true };

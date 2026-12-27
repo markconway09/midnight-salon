@@ -10,7 +10,7 @@ This is a fan-made project and isn't affiliated with Marvel or Second Dinner.
 
 ## The archetypes
 
-Decks are built around one or two of these 23 archetypes. Here are three cards from each.
+Decks are built around one or two of these 28 archetypes. Here are three cards from each.
 
 <table>
 <tr>
@@ -128,25 +128,104 @@ Decks are built around one or two of these 23 archetypes. Here are three cards f
 <img src="docs/cards/caprichos.webp" width="400" alt="Caprichos: The Straw Manikin, Saturn, Las Meninas"><br>
 <b>Caprichos</b><br>Spanish masters who swap a card’s Cost and Power.
 </td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/duels.webp" width="400" alt="Duels: Fight with Cudgels, Judith, Oath of the Horatii"><br>
+<b>Duels</b><br>Win fights against the card opposite.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/procession.webp" width="400" alt="Procession: Mercury, The Derby at Epsom, Journey of the Magi"><br>
+<b>Procession</b><br>Spend every candle, every hour, and be paid for it.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/golden-ratio.webp" width="400" alt="Golden Ratio: Woman with a Balance, Luca Pacioli, The Geometer"><br>
+<b>Golden Ratio</b><br>Aim for exact numbers.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/revenants.webp" width="400" alt="Revenants: The Dead Man Restored, The Pickled Herring, The Emperor Returns"><br>
+<b>Revenants</b><br>Bury your cards, then dig them up.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/sanguine.webp" width="400" alt="Sanguine: Lamia, Love and Pain, Lady Lilith"><br>
+<b>Sanguine</b><br>Take Power from enemy cards and keep it.
+</td>
 </tr>
 </table>
 
 ## Running it
 
-- **Play:** download the game for Windows from [Releases](https://github.com/markconway09/midnight-salon/releases/latest) and run it, or make `Midnight Salon.exe` yourself with the build below. F11 toggles full screen. `"Midnight Salon.exe" --browser` plays in your web browser instead.
+- **Play:** download the game for Windows from [Releases](https://github.com/markconway09/midnight-salon/releases/latest) and run it, or make `Midnight Salon.exe` yourself with the build below. F11 or Options turns full screen on and off. `"Midnight Salon.exe" --browser` plays in your web browser instead.
 - **Build:** run `build.ps1`. It needs Node and Rust.
 - **Develop:** `npm run dev` in `web/`, then open http://localhost:5173.
 
+## The first evening
+
+The first time you open the game, you're in a scripted match right away. The Librarian explains one thing at a time, and it's won whatever you do in the last hour. It pays nothing and doesn't count as a match.
+
+After that you have one ready-made deck, Opening Night Crowd. Winning with it opens the other decks of its archetype and the first deck of the next one, and so on through all 28.
+A deck with two archetypes opens as soon as one of them is done. The first match with an archetype starts with a window on how it works. After the last win you can build decks of your own, and keep the ones you draft.
+
+"Skip tutorial" is in Options during the first match, and "Skip onboarding" is there from then on, until the last deck is open. A save from before there was an onboarding has everything open.
+The path remembers which archetype comes next by name, so new ones can be added to it: whoever is past that point has them open straight away, and everyone else keeps their place.
+To see it all again, play from a private browser window (`"Midnight Salon.exe" --browser`, or `npm run dev`).
+
+The order of the archetypes and the text on each are in `web/src/ui/path.ts`, and the tutorial's cards, moves and texts in `web/src/ui/lesson.ts`. Both decks are dealt in the order they're written there, so
+changing a card in them can change the match. `tests/tutorial.test.ts` plays it, compares every number the texts mention and tries every way to spend the last hour.
+
 ## Ways to play
 
-- **Regular:** take your own deck or one of the 61 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
-- **Draft:** pick one card of three, twelve times, then play bots that drafted their decks the same way. Three losses end it, and each win pays 3 florins.
-- **Online:** not built yet. Its button sits behind a curtain on the Play screen; see "Adding Online VS".
+- **Regular:** take your own deck or one of the 75 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
+- **Draft:** entering costs 10 florins. First choose one of three house rules, which both players follow in every match of the draft. Then pick one card of three, twelve times,
+  and play bots that drafted their decks the same way. Five wins or three losses end it, and each win pays 3 florins. After five wins you get a prize: a candlestick,
+  a clock or a velvet for your table, a hall for your museum, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought, and "Your prizes" in Your museum changes
+  which ones are in use. Two of the pointers are paintbrushes, each a third as likely as any other prize: a bamboo one that paints in yellows and blues, and a red one. With either, holding the left mouse button paints on the screen, anywhere a click wouldn't do something else, and the paint
+  fades a moment later. Once you own them all, a won draft pays 15 florins extra instead.
+- **Online:** a regular match against a friend. One of you gets a code of five letters, the other types it in, and the match starts. The code goes on working while you're in other menus.
+  Each hour lasts at most 60 seconds, which is once round for the minute hand of the watch. When it's back at the top, the cards you've placed are your turn. Against bots there's no limit.
+  If somebody loses the connection, the clock starts again at 60 seconds, and if they're still gone when the hour ends they forfeit. If the game was closed, it offers to go back to the match when you open it.
+
+## Getting around
+
+The main menu is one painting: the door is Play, the table is Build decks, the left wall is Your museum, the pictures leaning on the right are the Studio, and the Archduke is the
+Compendium. Play is a second painting: the pictures in the middle of the floor are a regular match, the archway is Online and the table is Draft. Every other screen is a room too, painted by
+someone who stood in it. Right-click, Escape or the small arrow by the title goes back, and closes a window if one is open. During a match a right-click only shows a card's info.
+In the main menu, going back opens Options, where you can turn on full screen.
+
+## Your museum
+
+Florins buy paintings at the auction. A painting costs 6 florins plus the card's Cost, and hangs in your museum for three matches before it leaves. There's room for six at first. While one hangs there:
+
+- its card gets 2 mastery points from a win instead of 1, and 1 from a loss or a draw
+- visitors pay 1 florin for it after every match, also the last one
+- if its card isn't in the deck you play, it has a 33% chance after every match of 1 mastery point
+- it can be part of a set. Two or more by one painter pay 2 florins more for each painting after the first, and two or more of one archetype pay 1 more for each after the first
+
+"Undo" under a painting gives it back for what you paid, at any time before your next match ends. It goes back into the auction, at half price if that's how you got it.
+After that the button says "Remove", which takes the painting down whenever you like, without a refund.
+
+Four more places can be bought, for 50, 100, 150 and 200 florins, and they stay for good.
+
+The auction has eight new paintings after every match, and the one with the least mastery is half price. Once after each match you can pay 5 florins to have eight others brought in, with a new one at half price.
+Keeping all six places full costs about 6 florins a match after what the visitors pay, and ten places 8 to 11,
+and nobody gets rich by picking only bargains and sets. The numbers are in `web/src/ui/meta.ts`, and a test checks that a full museum costs money.
+
+## Mastery and looks
+
+Every match you win gives 1 mastery point to each card in your deck. At 1, 3, 6, 10 and 15 points a card reaches a new level, and each level opens more borders, floating effects and
+filters for that card: black and white at 6 points, the falling rocket and the shower of gold at 10. At 15 come the shining gold border, varnish, and five borders that move:
+rippling silk, a serpent, a gold dragon, the cosmos and fire. Those five also cost 20 florins for each card that wears one: select it in the Studio to try it on, and buy it next to Done. On the table they lie close to the card, and in the large view they stretch out past it. Paintings in your museum bring extra points. The Studio, on the
+main menu, shows every card's level, and "Customise" in a card's info changes how it looks. A look you haven't opened yet can be tried on. None of it changes the rules, and only your own cards wear it.
+A filter only changes the painting, not the effect that floats over it.
+The levels and what they open are in `web/src/ui/looks.ts`.
 
 ## Decks
 
 The bookcase holds one or two archetypes per shelf and at least two decks for each. Play and Build decks both open it. In Build decks you can start a new deck, edit your own,
 or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`), which decide where it stands; `SHELVES` says which archetypes share a shelf.
+A search box above the shelves finds the decks with a card in them, and In your museum leaves only decks with paintings from your walls, those with most of them first.
 The tests check that every archetype has two decks, that every card is in at least one of them, and that a deck has at least three cards of each archetype it claims.
 
 ## Where things are
@@ -156,27 +235,54 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/engine/cards.ts` | Every card: name, Cost, Power, text and effect. Change numbers here. |
 | `web/src/engine/rooms.ts` | Every room and its rule. |
 | `web/src/engine/decks.ts` | Ready-made decks (bots use them too) and the strategy list. |
+| `web/src/ui/rivals.ts` | The painter who plays each ready-made deck, with a card from it as their portrait. Your opponent is one of them, drawn at random. |
+| `web/src/ui/tags.ts` | The two names of each archetype: the plain one, and the fancy one from Options. |
+| `web/src/lang.ts`, `web/src/ui/language.ts` | The game's language, and switching it. |
+| `web/src/es/` | Everything in Spanish: cards, rooms, decks, painting titles, and in `words.ts` every other text. |
+| `web/src/ui/fit.ts` | Makes names and rules smaller when they wouldn't fit. |
 | `web/src/engine/game.ts` | The rules. No screen code, and fully deterministic from a seed. |
 | `web/src/engine/trace.ts` | Plain-text views of a match for the technical log: why each card has the Power it has, and checks that the state is sound. |
-| `web/src/engine/draft.ts` | Draft: what each pick costs, which three cards are offered, what a win pays, and how bots draft. |
+| `web/src/engine/draft.ts` | Draft: the fee, what each pick costs, which three cards and house rules are offered, when it ends, what a win pays, and how bots draft. |
+| `web/src/engine/house.ts` | The house rules a draft can have. |
 | `web/src/engine/bot.ts` | The three bots. They plan from the same limited view a player gets. |
 | `web/src/net/table.ts` | The `Table` interface between the match screen and whoever runs the match. |
+| `web/src/net/referee.ts` | One online match: the seats, the clock, lost connections and forfeits. It runs on the server. |
+| `web/src/net/protocol.ts`, `pack.ts` | What the game and the match server say to each other, and how an hour is made small enough to send. |
+| `web/src/net/link.ts`, `remote.ts` | The connection to the match server, which comes back by itself, and the `Table` for a match over it. |
 | `web/src/net/backend.ts` | Sends log lines to whatever is running the game. |
 | `web/src/ui/` | Menus, draft, match, deck builder, museum, options and compendium. |
 | `web/src/ui/shelves.ts` | The bookcase, for choosing a deck to play or to change. |
+| `web/src/ui/path.ts`, `onboard.ts` | Opening the decks one archetype at a time: the order and the texts, and the windows around it. |
+| `web/src/ui/lesson.ts`, `tutorial.ts` | The first match: the cards, moves and texts, and the Librarian who walks you through it. |
+| `web/src/net/scripted.ts` | The `Table` for that match, where the opponent's moves are written down. |
+| `web/src/ui/online.ts` | Meeting a friend: the code, playing again and going back to a match. |
+| `web/src/ui/back.ts` | What a right-click, Escape and the arrow do. |
 | `web/src/ui/decks.ts` | The deck editor. |
 | `web/src/ui/match.ts` | The match screen. `play()` holds the pacing of every effect. |
+| `web/src/ui/prizes.ts` | What a won draft can give you, how it's drawn, and which prizes are in use. |
+| `web/src/ui/walk.ts` | Walking from one screen to the next, and the curtain before a match. |
+| `web/src/ui/window.ts` | Full screen. |
+| `web/src/ui/ledger.ts` | What the player has been shown of ongoing effects, and what's still to show. |
+| `web/src/ui/looks.ts` | Mastery: the levels, the borders, floating effects and filters they open, and what a made card wears. |
+| `web/src/ui/live.ts` | The borders that move. One hidden sheet draws them all on the graphics card, and each card gets its own piece. |
+| `web/src/ui/studio.ts` | The Studio, and the window that changes how a card looks. |
 | `web/src/ui/chronicle.ts` | The match log beside the rooms. |
-| `web/src/ui/motion.ts` | How cards tilt, swing, fly, turn over, get painted and fall to pieces. |
+| `web/src/ui/motion.ts` | How cards tilt, swing, fly, turn over and get painted. |
+| `web/src/ui/fire.ts` | How a destroyed painting burns. |
+| `web/src/ui/light.ts` | The light that brings Power on loan: the ray, the gleam over the painting, and the sum that sinks into the number. |
 | `web/src/ui/piles.ts` | The deck, lost and banished piles, and the window that shows what's in them. |
 | `web/src/ui/filters.ts` | Search, cost and ability filters for the deck builder and compendium. |
-| `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, prices and museum ranks. |
+| `web/src/ui/order.ts` | The orders you can choose for those lists: by Cost, Power or name. |
+| `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, the auction, and the paintings and sets in your museum. |
+| `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings. |
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
-| `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, wallpaper, books and oak (`tools/spines.mjs`). |
+| `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, books and oak (`tools/spines.mjs`). The main menu's gallery, the big curtain, the pointer and the draft prizes are cut by `tools/table-art.mjs`. |
+| `web/public/ui/rooms/` | The rooms behind the menus and the halls of your museum, cut and darkened by `tools/rooms.mjs`. |
+| `web/public/ui/rim/`, `web/public/ui/motes/` | Borders and floating effects for cards, cut by `tools/looks.mjs`, with a close-up of each in `swatches/` for the Studio, and the pieces of the moving borders in `live/`. |
 | `web/src/ui/glyphs.json` | The symbols, fetched by `tools/icons.mjs`. |
-| `web/public/icon.png` | The app icon, cut out by `tools/ui-art.mjs`. `tools/icon.mjs` turns it into `launcher/icon.ico`. |
+| `web/public/icon.png`, `launcher/icon.ico` | The app icon, made from the Pearl’s picture by `tools/icon.mjs`, with a separate crop for the small sizes. |
 | `web/public/art/` | Card and room art, named after the card or room id. |
 | `tools/art.txt` | Source, credit and crop for each artwork. |
 | `launcher/` | The Rust launcher. `logs.rs` keeps the log files. |
@@ -207,25 +313,53 @@ which it only does while the rules are the same as when the log was written.
 stolen or transformed. Add new On Display cards that affect others to its list, or the test fails.
 `tests/arrivals.test.ts` covers abilities that finish from the lost pile, and the cards that change rooms, decks and Costs.
 `tests/caprichos.test.ts` covers Distort and the cards that came with it.
+`tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins, the auction and your museum.
+`tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
+`tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
+`tests/first.test.ts` covers who reveals first, and `tests/maker.test.ts` which card or room a made card names, and whose looks it wears.
+`tests/path.test.ts` covers the order in which decks open, `tests/tutorial.test.ts` the first match and `tests/save.test.ts` what an old and a new save start with.
 
 ## Order of an hour
 
 1. Both players get candles, the next dark room opens (hours 1 to 3), both draw a card, and Hour's start abilities happen.
-2. Cards that were moved arrive. Then played cards are revealed one by one, starting with whoever is winning.
+2. Cards that were moved arrive, and every card that was played is laid face down in its room. They all lie there for a second, however fast you've set matches and wherever you click. Then those cards are revealed one by one, starting with whoever is winning.
+   That's the player winning more rooms, then the one with more total Power, and if that's level too, it's chance. Rooms that opened and Hour's start abilities count.
    Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
-3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, then finished Commissions pay out.
+   A card behind a veil stays face down and counts for nothing. In hour 6 those are revealed after all the others, in the order they were played.
+3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, each player's lost pile after their table, then finished Commissions pay out.
+   When hour 6 is over, cards that climb out of the lost pile at the end of the match do it before the rooms are counted.
 
 A Commission counts progress as it happens, but a card that leaves before the hour is over loses its reward. All of this is in `endHour` in `game.ts`.
 
-## Adding Online VS
+## Languages
 
-The match screen only talks to a `Table`, and only receives what that seat may see. Today `LocalTable` runs the match against a bot.
-The Play menu already has a disabled Online entry (`playScreen` in `menu.ts`). To go online, run `Game` on a server, collect both players' `Turn`s, call `game.resolve()`, and send each player `redact(events, side)`.
-Then write a `RemoteTable` that passes those messages over a WebSocket. The rules, bots and screens stay as they are.
+The game is in English and Spanish. Options switches between them, and the first time it follows the computer's language. Two players online can each use their own.
+The English texts stay in the source. `tr('…')` looks one up, `trn` picks between one and many, and `woven` puts card names and symbols in the middle of a sentence.
+A text with `#something` at the end is a second meaning of the same English word, and the part from the `#` on is never shown.
+A new card, room, deck or button text needs its Spanish in `web/src/es/`. `tests/spanish.test.ts` lists what's missing, and any text whose numbers aren't the same in both languages.
+Ability words are always the same: Desvelo (Unveil), En exposición (On Display), Inicio de hora and Fin de hora, Toque (Touch), Encargo (Commission), Reúne (Gather), Boceto (Sketch), Repintar, Trastocar (Distort), Enterrar (Bury), Exhumar (Exhume) and Beber (Drink). “Card(s)” is “carta (o cartas)”.
+
+A name that's too long for its card or book is written smaller, on two lines or three. So are the rules on a room's sign and beside a card, if there's no space for them.
+
+## The match server
+
+The match screen only talks to a `Table`, and only receives what that seat may see. `LocalTable` runs the match against a bot, and `RemoteTable` passes it on to the match server in `server/`.
+That's a Cloudflare Worker with one Durable Object for each code, and it plays the real game with the same rules (`web/src/engine/`). Nobody is sent the other player's hand, deck or plans.
+Until both turns are in, you can take yours back. The server decides whether that came in time, and the other player isn't told that you've ended your turn.
+It costs nothing while nobody is playing, and forgets a code at most an hour after it was last used.
+
+In `web/`:
+
+- `npm run server:dev` runs it on this computer, where `npm run dev` looks for it.
+- `npm run server:check` plays two matches against it, with a lost connection and a forfeit, in about a minute. Add `-- wss://…` to check the one online.
+- `npm run server:deploy` puts it online. It needs Cloudflare's `cf`, signed in.
+
+**Put the server online again whenever a card, a room or a rule changes, together with the new game.** The server turns away a game whose cards aren't the same as its own, and both players see that they need the newest version.
+The address is `ADDRESS` in `web/src/ui/online.ts`. `VITE_SERVER` builds a game that uses another one.
 
 ## Adding cards
 
-Add an entry in `cards.ts` and a picture named after its id in `web/public/art/`. An ability is one of:
+Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named after its id in `web/public/art/`. An ability is one of:
 
 - `unveil`: once, when it's turned face up
 - `display`: for as long as it's on the table
@@ -235,6 +369,13 @@ Add an entry in `cards.ts` and a picture named after its id in `web/public/art/`
 - `start`: at the start of every hour
 - `onAllyDrawn` and `onAllyGiven`: when you draw a card, and when one joins your hand from anywhere else
 - `sketch`: makes the card a Sketch. It has no Power, takes no space, does this once when it's revealed and is then banished
+- `onDuel`: when this card has fought a duel, whichever side started it
+- `onExhumed` and `onAllyExhumed`: when this card, or another one of yours, comes back from the lost pile
+- `onEnemyWeakened`: when one of your cards makes an enemy card lose Power
+- `lostHour` and `lostEnd`: at the end of every hour, or of the match, while the card is in the lost pile
+
+`opens: true` puts a card in its owner's opening hand, `due: 2` makes it the card they get in that hour, and `thrift: true` shows "Every candle spent" while the card is on the table.
+`outlook(g, card, room)` is a short line the match screen shows in each room while the player holds the card, such as who it would duel or what the Power there would add up to.
 
 A card that makes other cards lists them in `MAKES`, so its info window shows them. `brings` shuffles cards into its owner's deck before the match, and
 `g.repaint(card)` turns a card into a random painting that costs 1 more, and `g.transform(card, id)` into a particular one. Both keep the Power it gained or lost.
@@ -242,14 +383,31 @@ A card that makes other cards lists them in `MAKES`, so its info window shows th
 On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(card, id)`. A plain `transform` doesn't.
 `g.arrive(side, card, room)` puts a card on the table and lets its Unveil happen, and `g.summon` does the same without the Unveil.
 `g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
+A card that another card or a room makes gets a `maker`, which its info window names, and `wears`, the card whose border, effect and filter it shows. Both come from whatever is acting, so an ability doesn't need to set them.
+`mobile` lets the player move a card: `'once'`, `'always'`, or `'gathered'` for the hour after a Gather.
+`g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie. Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
+`player.stats.full` counts the hours in which a player spent every candle, and burning them counts as spending.
 `g.vow(card, what)` promises something to the next card its owner plays. The player holds the promise, so it's kept even if the card that made it is gone.
+`g.bury(side)` puts the top card of a deck on the lost pile, or the card you give it, and counts as a discard. `g.exhume(card, room)` brings a lost card back with its Power changes and lets its Unveil happen,
+once per match for each card. `g.graves(side)` lists the ones that can still come back, the newest first, and a card that exhumes others has `digs: true`, so the bots know what their lost cards are worth.
+`g.drink(card, n)` takes Power from the strongest enemy card in the room and gives it to that card. `player.stats.drained` counts all the Power a player's cards have taken from the other side.
+An On Display ability can also add to every drink (`drink`) or to how many cards a hand holds (`hand`), or win its room whatever the Power there (`claims`). Ask `g.winning(room)` who is winning a room, not its totals.
+`player.senses` lists the Senses a player has played, for My Only Desire. `kept: true` stops a card from turning up by chance.
+`g.call(card)` lets the player move one other card to that card's room in the next hour.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 
 An ability that has started always finishes, even if its card has left the table since. So use `g.spot(card)` for the room it works on, not `card.room`:
 it's the room the card is in, or the one it just left.
 
 A card with none of these and no rules text is `plain`, which Still Lifes and a few rooms reward. To add a picture, put a line in `tools/art.txt` and run
-`node art-fetch.mjs <cache folder> <card id>` in `tools/`.
+`node art-fetch.mjs <cache folder> <card id>` in `tools/`. The Cost and the Power plate cover the top corners, so crop the picture with the faces in between.
+
+## Showing Power
+
+A lasting change (`g.buff`) is shown the moment it happens, painted on with a brush stroke. Power from an On Display ability or a room is worked out afresh each time and is only on loan.
+Every event carries a `beat`, the step of the hour it belongs to: one card played, touched or ticking, or one room acting. When a step is over, `ledger.ts` adds up what
+ongoing effects have changed, and each card and room total changes once: light falls on it from whatever lends the Power, gold for more and blue for less, and the sum sinks into the number (`light.ts`). In between, a room's total only moves towards where the step will leave it.
+A new kind of step in `game.ts` needs a call to `step()`. The tests play matches between the ready-made decks and check that the numbers shown are the real ones after every step.
 
 ## Adding rooms that stop things
 
@@ -263,27 +421,61 @@ The options menu names each piece, its player and its source, and `TRACKS` and `
 Recorded effects are CC0, from Kenney's [Casino Audio](https://kenney.nl/assets/casino-audio) and [RPG Audio](https://kenney.nl/assets/rpg-audio),
 and from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) and [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) on OpenGameArt.
 The brushes, scrapers, dust sheets, curtain rings, pencil and clock are CC0 recordings by Joseph Sardin from [BigSoundBank](https://bigsoundbank.com).
+The locations are more of his recordings, made outside: rain, crows, a steam train, a spade in the earth, a harbour. `OUTSIDE` in `sound.ts` has each one's number there, and `VOICES` says what every
+location sounds like. You hear it when the location opens and whenever its rule does something. A new location needs a line in `VOICES`, and a test checks that it has one.
 Nothing is synthesised except the room echo, and nothing rings: no bells, dings or chimes.
 `noises.ts` decides what each button, shelf, drawer and door sounds like. A new control gets a sensible sound without any extra work.
 
 ## Art
 
 All card and room art is by human artists, and every artwork is in the public domain. The pictures come from Wikimedia Commons and The Met.
-Nearly all are public domain or CC0; the photos of two of the works are CC BY, which their cards say. Each card's page in the compendium names the work
+Nearly all are public domain or CC0; the photos of three of the works are CC BY, which their cards say. Each card's page in the compendium names the work
 and links to its source; the full list is in `web/src/art-credits.json`. Fonts: Federo and Alegreya Sans (OFL).
 
 The table is made from open-access museum photographs too: the clock is a watch from about 1790 (The Met, object 193401), the candle is a pricket
 candlestick from the early 1500s (Cleveland Museum of Art, 1974.185) with the flame from Georges de La Tour's *The Penitent Magdalen* (The Met, object 436839),
 the coin is a florin d'or of John the Good (The Met, object 469076), and the curtain is from Adriaen van der Spelt's *Trompe-l'Oeil Still Life with a
 Flower Garland and a Curtain* (Art Institute of Chicago, 66042).
-The candle's wax is from Matthias Stom's *An Old Woman and a Boy by Candlelight* (Birmingham Museums), and the app icon is the same watch.
+The candle's wax is from Matthias Stom's *An Old Woman and a Boy by Candlelight* (Birmingham Museums). The app icon is Johannes Vermeer's
+*Girl with a Pearl Earring*, the same picture as on the Pearl.
+
+The main menu and the wall behind the match table are David Teniers the Younger's *The Archduke Leopold Wilhelm in His Painting Gallery in Brussels*
+(Museo del Prado, from Wikimedia Commons). The pointer is the hour hand of the watch. The match table is the oak and velvet described below.
+The draft prizes are open-access photographs from the Cleveland Museum of Art: candlesticks of gilt metal, about 1740 (1989.166.1), painted enamel, about 1565 (1973.169.1) and
+gilded wood, late 1400s (1915.573.1); two clocks by the House of Fabergé (1966.475 and 1966.476), with their hands taken off so the game can turn its own; three velvets
+woven with gold (1940.596, 1929.82 and 1918.225); and for the pointers a carved bamboo brush, about 1600 (1967.194.a), a stiletto, about 1650 (1916.1709), a katar, 1700s (1985.119.a)
+and a gold pin with red glass, about 500 BC (1978.25). The pointers are shortened so they can be made out at that size. The paint comes from the card and room pictures by Van Gogh and Monet.
+
+The rooms behind the other menus and the halls of the museum are paintings from Wikimedia Commons, all in the public domain:
+
+- Play: Willem van Haecht, [*Cabinet with Anthony van Dyck's Mystic Marriage of St Catherine*](https://commons.wikimedia.org/wiki/File:Willem_van_Haecht_-_Cabinet_with_Anthony_van_Dyck%27s_Mystic_Marriage_of_St_Catherine.jpg), about 1630
+- Regular match and Build decks: Stanisław Żukowski, [*Old Library*](https://commons.wikimedia.org/wiki/File:Stanis%C5%82aw_%C5%BBukowski_-_Old_Library_-_MNK_II-b-138_-_National_Museum_in_Krak%C3%B3w.jpg), 1916, with its sunshine turned into moonlight
+- Draft: Antoine Watteau, [*Gersaint's Shop Sign*](https://commons.wikimedia.org/wiki/File:L%27enseigne_de_Gersaint.jpg), 1720–21
+- Studio: Johannes Vermeer, [*The Art of Painting*](https://commons.wikimedia.org/wiki/File:Jan_Vermeer_-_The_Art_of_Painting_-_Google_Art_Project.jpg), about 1666–68
+- Compendium: Christian Wilhelm Ernst Dietrich, [*A Picture Cabinet*](https://commons.wikimedia.org/wiki/File:1742_Dietrich_Gemaeldekabinett_anagoria.JPG), 1742
+- Spare Room: Adolph Menzel, [*The Balcony Room*](https://commons.wikimedia.org/wiki/File:Adolph_Menzel_-_Das_Balkonzimmer_-_Google_Art_Project.jpg), 1845
+- Cabinet of Curiosities: Frans Francken the Younger, [*The Cabinet of a Collector*](https://commons.wikimedia.org/wiki/File:Frans_Francken_the_Younger_-_The_cabinet_of_a_collector_with_paintings%2C_shells%2C_coins%2C_fossils_and_flowers_-_1619.jpg), 1619
+- Small Gallery: Adriaan de Lelie, [*The Art Gallery of Josephus Augustinus Brentano*](https://commons.wikimedia.org/wiki/File:De_kunstgalerij_van_Josephus_Augustinus_Brentano_Rijksmuseum_SK-A-4122.jpeg), about 1790–99
+- Town Museum: Francesco Maestosi, [*The Sala dell'Iliade in the Pitti Palace*](https://commons.wikimedia.org/wiki/File:Francesco_Maestosi_-_Sala_dell%27Iliade_in_the_Pitti_Palace%2C_Florence_-_85.7_-_Minneapolis_Institute_of_Arts.jpg), about 1870
+- Grand Museum: Giuseppe Gabrielli, [*The National Gallery, Interior of Room 32*](https://commons.wikimedia.org/wiki/File:Giuseppe_Gabrielli_-_The_National_Gallery%2C_Interior_of_Room_32_-_1886.png), 1886
+- National Treasure: Giovanni Paolo Panini, [*Picture Gallery with Views of Modern Rome*](https://commons.wikimedia.org/wiki/File:Giovanni_Paolo_Pannini_-_Picture_Gallery_with_Views_of_Modern_Rome_-_Google_Art_Project.jpg), 1757
 
 The gate on a locked room is an elevator grille Charles B. Atwood designed for the Fisher Building in 1895/96, and its padlock is a silver vinaigrette from 1818/19
 (both Art Institute of Chicago, 47723 and 234144). The brass on buttons, nameplates and Cost coins is the shaft of the candlestick. The stake tray is lined with velvet
 from about 1600 (Art Institute of Chicago, 1992), and the bare canvas under a new card is a linen cloth from the 1800s (Cleveland, 114056).
 
 The card backs are William Morris's *Kennet* (Cleveland, 117131), *Snakeshead* (Art Institute of Chicago, 39170) and *Strawberry Thief* (Cleveland, 117129),
-two silks from the 1500s (Art Institute of Chicago, 1908 and 1890) and a lacquered bookbinding from the 1700s (Art Institute of Chicago, 13145).
+two silks from the 1500s (Art Institute of Chicago, 1908 and 1890), a lacquered bookbinding from the 1700s (Art Institute of Chicago, 13145),
+an Ottoman velvet with crescents, about 1550 (Cleveland, 2009.282), and four from the Cooper Hewitt, Smithsonian Design Museum: the wallpaper *The Peacock* from 1896 (1938-62-56), a wallpaper
+with owls, about 1880, a silk with a dragon from the 1800s (1962-79-1) and a Japanese stencil of flying bats, about 1800.
+The unicorn on a room that's won whatever the Power there is from *Sight*, one of the tapestries of *The Lady and the Unicorn* (Musée de Cluny, from Wikimedia Commons).
+The red paintbrush is one of Thomas Moran's own (Smithsonian American Art Museum, 1948.8.5A-O), dipped in the red of Sargent's *Dr. Pozzi at Home*.
+
+The borders cards can wear are cut from what's already here: the two carved and plain frames, dyed; the cloths and lacquer of the card backs, the velvet, oak and brass, and
+a leather book spine. The effects that float over a card are lifted out of paintings in the game: snow from Van Gogh's orchard, snowflakes from the seed heads in Dürer's *Great Piece of Turf*, each turned round six times and bleached, crows from his wheatfield and stars from his
+*Starry Night*, petals from Alma-Tadema's *Roses of Heliogabalus*, leaves from Maria Sibylla Merian, Manet's soap bubble, Struyk's moth, and the sparks of Whistler's
+*Falling Rocket*, which also make the embers and fly off a painting that burns. The gold is the florin. Of the borders that move, the serpent is a snake from
+Caravaggio's *Medusa*, the dragon is from Chen Rong's *Nine Dragons*, the silk is the crimson one of the card backs, the cosmos is the sky of *The Starry Night*, and the fire is moved by the brushstrokes of the flames in Arcimboldo's *Fire*.
 
 The symbols are by Lorc, Delapouite, Quoting and other artists at [game-icons.net](https://game-icons.net), CC BY 3.0. `tools/icons.mjs` lists which is which.
 
@@ -291,8 +483,7 @@ Nothing in the interface is made by generative AI, and new pieces should come fr
 
 The gilded frame around every window is a Venetian carved frame from the 1600s ([source](https://commons.wikimedia.org/wiki/File:Cornice_veneziana_secolo_XVII.jpg), CC BY-SA 3.0)
 and the plainer one around rooms is from the Wellcome Collection ([source](https://commons.wikimedia.org/wiki/File:Picture_frame_Wellcome_L0051764.jpg), CC BY 4.0).
-The wallpaper is William Morris's *Willow Bough* ([source](https://commons.wikimedia.org/wiki/File:Original_William_Morris%27s_patterns,_digitally_enhanced_by_rawpixel_00003_(cropped).jpg), CC BY-SA 4.0).
-All three were cropped and recoloured.
+Both were cropped and recoloured.
 
 The books on the shelves are 14 real bindings photographed by the British Library ([source](https://commons.wikimedia.org/wiki/Category:Book_spines), CC0), and the bookcase is the oak from
 Anonimski's [16 wood samples](https://commons.wikimedia.org/wiki/File:16_wood_samples.jpg) (CC0). The tarot cards are from the Visconti-Sforza deck, painted by Bonifacio Bembo's workshop in the mid 15th century.

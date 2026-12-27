@@ -1,14 +1,18 @@
 {
   "name": "midnight-salon-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "sim": "vite-node tests/sim.ts",
-    "replay": "vite-node tests/replay.ts"
+    "replay": "vite-node tests/replay.ts",
+    "server": "node ../server/build.mjs",
+    "server:dev": "node ../server/dev.mjs",
+    "server:check": "vite-node tests/server.ts",
+    "server:deploy": "node ../server/build.mjs && cd ../server && cf deploy --prebuilt"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

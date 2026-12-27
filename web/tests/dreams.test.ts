@@ -35,10 +35,10 @@ describe('A card that becomes another one', () => {
     }
   });
   it('keeps Power it was set to, when it’s repainted too', () => {
-    const g = lab(), a = put(g, 0, 'goose-girl'); g.setPower(a, 6);
+    const g = lab(), a = put(g, 0, 'goose-girl'), up = 6 - g.raw(a); g.setPower(a, 6);
     expect(g.raw(a)).toBe(6);
-    g.repaint(a); expect(g.raw(a)).toBe(CARDS[a.def].power + 5);
-    g.transform(a, 'roc'); expect(g.raw(a)).toBe(15);
+    g.repaint(a); expect(g.raw(a)).toBe(CARDS[a.def].power + up);
+    g.transform(a, 'roc'); expect(g.raw(a)).toBe(10 + up);
   });
   it('keeps it in the Masked Ball', () => {
     const g = lab('masked-ball'), c = g.give(0, 'lemons-and-rose')!; g.buff(c, 4);
@@ -223,7 +223,7 @@ describe('cards that discard and destroy on purpose', () => {
     expect(p.discard.map((c) => c.def)).toEqual(['milkmaid']);
     g.give(0, 'old-shoes'); g.give(0, 'red-dragon'); play(g, 0, ['ragpicker']);
     expect(p.discard.at(-1)!.def).toBe('old-shoes');
-    expect(p.hand.map((c) => c.cost).sort()).toEqual([CARDS['old-shoes'].cost + 1, 6]);
+    expect(p.hand.map((c) => c.cost).sort()).toEqual([CARDS['old-shoes'].cost + 1, CARDS['red-dragon'].cost]);
     const m = put(g, 0, 'miser'), n = p.hand.length; g.resolve([[{ type: 'touch', uid: m.uid }], []]);
     expect(p.hand.length).toBe(n - 1);
   });

@@ -1,22 +1,40 @@
+import { lang, tr } from '../lang';
+import { creditEs } from '../es/art';
 import credits from '../art-credits.json';
 import { ARCANA, CARDS, type CardDef, MAKES, saying } from '../engine/cards';
-import { type RoomDef } from '../engine/rooms';
+import { type RoomDef, ROOMS } from '../engine/rooms';
 import type { Card, Clash } from '../engine/types';
-import { h, minus, modal, rules, signed } from './dom';
+import { h, minus, modal, signed } from './dom';
+import { nameFit, shrink } from './fit';
 import { icon, type IconName } from './icons';
+import { glossary, rules } from './keywords';
+import { creature, isLive } from './live';
+import { type Look, type Origin, worn } from './looks';
+import { sound } from './sound';
 import { store } from './store';
+import { customise } from './studio';
+import { tagNames } from './tags';
 
 interface Credit { title: string; artist: string; year: string; licence: string; source: string }
-export const credit = (id: string): Credit | undefined => (credits as Record<string, Credit>)[id];
+/** Where a picture comes from, in the player's language. */
+export const credit = (id: string): Credit | undefined => { const c = (credits as Record<string, Credit>)[id]; return c && lang === 'es' ? { ...c, ...creditEs(id, c) } : c; };
 export const artUrl = (id: string) => `./art/${encodeURIComponent(id)}.webp`;
 
 export interface Numbers {
   power: number; printed: number; cost: number; printedCost: number; live?: Card;
+  /** Where the card comes from, for one that isn't in play any more. A `live` one says so itself. */
+  made?: Origin;
   /** What the Power is made of, one line for each thing that changed it. */
   why?: () => [string, number][];
+  /** How far it has got with what it waits for, if that isn't a Commission: “3/5”. */
+  count?: string;
   /** What doesn't work, or is about to happen to it, in the room it's in. */
   off?: Clash[];
+  /** How things stand for it, for cards that depend on something you'd otherwise have to work out. */
+  outlook?: () => { text: string; good?: boolean } | undefined;
 }
+/** The look one of your cards wears. */
+export const lookOf = (id: string, from?: Origin): Look => worn(store.looks, id, from);
 /** What a card's info window needs, or a window of its own to open instead. */
 type Info = { def: CardDef; n?: Numbers; open?: () => void } | null;
 const known = new WeakMap<Element, () => Info>();
@@ -29,17 +47,20 @@ function infoAt(at: Element): Info {
   const f = card?.querySelector('.face');
   return (f && known.get(f)?.()) ?? null;
 }
-/** Right-click, or a long press on a touch screen, opens a card's info instead of the browser's menu. */
-export function watchRightClicks(): void {
+/**
+ * Right-click, or a long press on a touch screen, opens a card's info instead of the browser's menu.
+ * Anywhere else the right mouse button means `back`. A finger resting on the screen doesn't.
+ */
+export function watchRightClicks(back: () => void): void {
   document.addEventListener('contextmenu', (e) => {
     const at = e.target as Element;
     // Text boxes keep the usual menu, for pasting.
     if (at.closest('textarea, input:not([type=range], [type=checkbox])')) return;
     e.preventDefault();
-    if (at.closest('.detail') || document.querySelector('.dragging')) return;
-    const x = infoAt(at);
-    if (!x) return;
+    if (document.querySelector('.dragging')) return;
+    const x = at.closest('.detail') ? null : infoAt(at);
     hideTip();
+    if (!x) { if ((e as PointerEvent).pointerType === 'mouse') back(); return; }
     if (x.open) x.open(); else showCard(x.def, x.n);
   });
 }
@@ -47,12 +68,12 @@ const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' 
 
 export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
 /** The symbol for each thing a room can do to a card. */
-export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', cross: 'cross', doom: 'doom' };
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', cross: 'cross', doom: 'doom', veil: 'veil' };
 /** Which of those cross out an ability, rather than being something that happens to the card. */
 export const strikes = (x: Clash) => ['unveil', 'display', 'hour', 'touch', 'sketch'].includes(x.what);
 
 /** Symbols for a card's abilities. On the table they also show whether a Touch is left, how far a Commission has got, and what the room is stopping. */
-function badges(d: CardDef, c?: Card, off: Clash[] = []): HTMLElement | null {
+function badges(d: CardDef, c?: Card, off: Clash[] = [], count?: string): HTMLElement | null {
   const kinds: IconName[] = c?.stone ? ['stone'] : [...(d.dreams ? ['dream' as const] : []), ...(d.hushes && c?.mark ? ['stone' as const] : kindsOf(d))], extra = off.filter((x) => !strikes(x));
   if (!kinds.length && !extra.length) return null;
   const hung = !!c && c.room >= 0;
@@ -61,77 +82,107 @@ function badges(d: CardDef, c?: Card, off: Clash[] = []): HTMLElement | null {
     b.classList.add(`k-${k}`);
     if (off.some((x) => x.what === k)) b.classList.add('off');
     if (k === 'commission' && hung && !c.done) b.append(h('em', null, `${c.progress}/${d.commission!.goal}`));
+    if (k === 'display' && count) b.append(h('em', null, count));
     if (hung && ((k === 'touch' && c.touched) || (k === 'commission' && c.done))) b.classList.add('spent');
     return b;
   }));
 }
 
-/** The painted face of a card. Size comes from the container's --cw. Your own cards wear the frame you bought them. */
-export function face(def: CardDef, n?: Numbers, lazy = false, mine = true): HTMLElement {
+/** The picture an effect is made of. It's the stylesheet that draws it, and that moves to another folder when the game is built, so the path has to start at the root. */
+export const tile = (id: string) => `--tile:url('/ui/motes/${id}.webp')`;
+/** Little things floating over a picture: a far layer and a near one, which is bigger and faster. Embers only rise in one. */
+const motes = (id: string) => h(`span.motes.m-${id}` as 'span', { style: `${tile(id)};${phase()}`, 'aria-hidden': 'true' }, h('i'), id !== 'embers' && h('i'));
+/** Fresh varnish: light slides over the paint now and then. */
+export const gloss = () => h('span.gloss', { style: phase(), 'aria-hidden': 'true' });
+/** Moving looks pick up where they were when a card is drawn again. */
+const phase = () => `--phase:${(-performance.now() / 1000).toFixed(2)}s`;
+
+/** The painted face of a card. Size comes from the container's --cw. Your own cards wear the look you gave them or their maker, or the one in `trying`. */
+export function face(def: CardDef, n?: Numbers, lazy = false, mine = true, trying?: Look): HTMLElement {
   const v = n ?? { power: def.power, printed: def.power, cost: def.cost, printedCost: def.cost };
-  const own = mine ? store.museum.owned[def.id] : undefined;
   // A Sketch is a loose sheet of paper, not a framed painting, and has no Power to show.
   const gone = !!v.live?.stone, omen = gone ? undefined : def.omen;
-  const el = h(`span.face${def.dreams && !gone ? '.dreaming' : ''}${own ? `.f-${own.frame}` : ''}${own?.varnish ? '.varnished' : ''}${def.sketch ? '.paper' : ''}${gone ? '.stone' : ''}` as 'span', null,
-    h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy' }),
+  const look: Look = !mine || gone ? {} : trying ?? lookOf(def.id, v.made ?? v.live), asleep = !!def.dreams && !gone, alive = isLive(look.border);
+  const el = h(`span.face${asleep ? '.dreaming' : ''}${look.border ? '.rimmed' : ''}${alive ? '.alive' : ''}${look.filter ? `.t-${look.filter}` : ''}${def.sketch ? '.paper' : ''}${gone ? '.stone' : ''}` as 'span', { 'data-mine': mine && def.id },
+    h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy', decoding: lazy && 'async' }),
+    look.effect ? motes(look.effect) : null,
+    look.finish ? gloss() : null,
+    isLive(look.border) ? creature(look.border, def.id) : look.border ? h(`span.rim.r-${look.border}` as 'span', { style: `background-image:url(./ui/rim/${look.border}.webp);${phase()}`, 'aria-hidden': 'true' }) : null,
     omen && h(`img.omen${v.live?.mark === 2 ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
     h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
     def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−')),
-    badges(def, v.live, v.off),
-    h('span.name', null, def.name));
+    badges(def, v.live, v.off, v.count),
+    h('span.name', { style: nameFit(def.name) < 1 && `--fit:${nameFit(def.name).toFixed(3)}` }, def.name));
   infoFor(el, () => ({ def, n }));
   return el;
 }
 
-export const back = (mine = true) => h(`span.back.b-${mine ? store.museum.back : 0}` as 'span', { 'aria-hidden': 'true' });
+/** Give every one of your copies of a card on screen the look it has now. */
+export function redress(id: string): void {
+  document.querySelectorAll<HTMLElement>(`.face[data-mine="${id}"]`).forEach((el) => { const x = known.get(el)?.(); if (x) el.replaceWith(face(x.def, x.n)); });
+}
+
+/** The back of a card. Yours is the one you've chosen, and everybody else's is the plain one. */
+export const back = (mine = true) => h(`span.back${mine ? '.chosen' : ''}` as 'span', { 'aria-hidden': 'true' });
 
 function progress(c: Card, d: CardDef): HTMLElement | null {
-  if (d.dreams && !c.stone) return h('p.state', null, icon('dream'), `Dreaming it’s ${CARDS[d.dreams].name}, so it has that card’s abilities instead of its own.`);
-  if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? 'A new tarot card turns up every hour, until you play it.' : ['Its Unveil hasn’t happened.', 'Waiting for the next card.', 'This has already come true.'][c.mark]);
+  if (d.dreams && !c.stone) return h('p.state', null, icon('dream'), tr('Dreaming it’s {card}, so it has that card’s abilities instead of its own.', { card: CARDS[d.dreams].name }));
+  if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? tr('A new tarot card turns up every hour, until you play it.') : [tr('Its Unveil hasn’t happened.'), tr('Waiting for the next card.'), tr('This has already come true.')][c.mark]);
   if (c.room < 0) return null;
-  if (c.stone) return h('p.state', null, icon('stone'), 'It has lost its abilities for as long as it’s on the table.');
-  if (c.snuffed && d.display) return h('p.state', null, 'Put out. Its On Display ability doesn’t work any more.');
-  if (d.hushes && c.revealed) return h('p.state', null, c.mark ? 'Waiting: the next card you play loses its abilities.' : 'Its silence has been spent.');
-  if (d.touch && c.mark && c.def === 'young-listener') return h('p.state', null, `Waiting: the next card you play gains +${c.mark} Power.`);
-  if (d.touch) return h('p.state', null, c.touched ? 'Already touched.' : 'Not touched yet.');
-  if (d.commission) return h('p.state', null, c.done ? 'Commission finished.' : `Progress: ${c.progress} of ${d.commission.goal}.`);
+  if (c.stone) return h('p.state', null, icon('stone'), tr('It has lost its abilities for as long as it’s on the table.'));
+  if (c.snuffed && d.display) return h('p.state', null, tr('Put out. Its On Display ability doesn’t work any more.'));
+  if (d.hushes && c.revealed) return h('p.state', null, c.mark ? tr('Waiting: the next card you play loses its abilities.') : tr('Its silence has been spent.'));
+  if (d.touch && c.mark && c.def === 'young-listener') return h('p.state', null, tr('Waiting: the next card you play gains +{n} Power.', { n: c.mark }));
+  if (d.touch) return h('p.state', null, c.touched ? tr('Already touched.') : tr('Not touched yet.'));
+  if (d.commission) return h('p.state', null, c.done ? tr('Commission finished.') : tr('Progress: {progress} of {goal}.', { progress: c.progress, goal: d.commission.goal }));
   return null;
 }
 
 function provenance(id: string): HTMLElement | null {
   const c = credit(id);
-  return c ? h('p.credit', null, 'Art: ', h('cite', null, c.title), `, ${c.artist}, ${c.year}. ${c.licence.startsWith('CC BY') ? `Photo: ${c.licence}. ` : ''}`,
-    h('a', { href: c.source, target: '_blank', rel: 'noreferrer' }, 'View source')) : null;
+  return c ? h('p.credit', null, `${tr('Art:')} `, h('cite', null, c.title), `, ${c.artist}, ${c.year}. ${c.licence.startsWith('CC BY') ? `${tr('Photo: {licence}.', { licence: c.licence })} ` : ''}`,
+    h('a', { href: c.source, target: '_blank', rel: 'noreferrer' }, tr('View source'))) : null;
 }
 
 export function describe(def: CardDef, n?: Numbers): string {
-  const stats = def.sketch ? `Sketch. Cost ${n?.cost ?? def.cost}.` : `Cost ${n?.cost ?? def.cost}, Power ${n?.power ?? def.power}.`;
-  return [`${def.name}. ${stats}`, n?.live?.stone ? 'It has lost its abilities.' : def.text.replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
+  const stats = def.sketch ? tr('Sketch. Cost {cost}.', { cost: n?.cost ?? def.cost }) : tr('Cost {cost}, Power {power}.', { cost: n?.cost ?? def.cost, power: n?.power ?? def.power });
+  return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : def.text.replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
 }
 
 /** Rules text, with a way to say there isn't any. */
-export const textOf = (def: CardDef) => (def.text ? rules(def.text) : h('i', null, 'No abilities.'));
+export const textOf = (def: CardDef) => (def.text ? rules(def.text) : h('i', null, tr('No abilities.')));
 const warnings = (n?: Numbers) => (n?.off ?? []).map((x) => { const p = h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`); return p; });
+
+/** How things stand for a card you can still do something about. */
+const outlook = (n?: Numbers) => { const x = n?.outlook?.(); return x ? h(`p.state.outlook${x.good ? '.good' : ''}` as 'p', null, icon(x.good ? 'check' : 'arrow'), `${x.text}.`) : null; };
 
 /** The sum behind a card's Power, when it isn't simply what's printed. */
 function sum(n: Numbers): HTMLElement | null {
-  const lines = n.why?.() ?? (n.power === n.printed ? [] : [['Printed on the card', n.printed], ['Lasting changes', n.power - n.printed]] as [string, number][]);
+  const lines = n.why?.() ?? (n.power === n.printed ? [] : [[tr('Printed on the card'), n.printed], [tr('Lasting changes'), n.power - n.printed]] as [string, number][]);
   if (lines.length < 2) return null;
-  return h('table.sum', { 'aria-label': 'Where this card’s Power comes from' }, ...lines.map(([what, x], i) => {
+  return h('table.sum', { 'aria-label': tr('Where this card’s Power comes from') }, ...lines.map(([what, x], i) => {
     const v = h('td', null, i ? signed(x) : minus(x));
     if (i) v.classList.add(x > 0 ? 'up' : 'down');
     return h('tr', null, h('th', { scope: 'row' }, what), v);
-  }), h('tr.total', null, h('th', { scope: 'row' }, 'Power now'), h('td', null, minus(n.power))));
+  }), h('tr.total', null, h('th', { scope: 'row' }, tr('Power now')), h('td', null, minus(n.power))));
 }
 
 /** Every tarot card a reader can turn up, with what each one does. */
 function spread(def: CardDef): HTMLElement | null {
   if (!def.tarot) return null;
   return h('div.spread', null, ...Object.entries(ARCANA).map(([id, a]) => {
-    const row = h('div.arcanum', null, h('img', { src: artUrl('tarot.' + id), alt: '' }), h('p', null, h('b', null, a.name), rules(a.text.replace(/^./, (x) => x.toUpperCase()).replace(/^\*\*r/, '**R'))));
+    const row = h('div.arcanum', null, h('img', { src: artUrl('tarot.' + id), alt: '' }), h('p', null, h('b', null, a.name), rules(a.text.replace(/^./, (x) => x.toUpperCase()).replace(/^\*\*(.)/, (x) => x.toUpperCase()))));
     row.classList.toggle('now', id === def.omen);
     return row;
-  }), h('p.credit', null, 'Tarot: Visconti-Sforza deck, Bonifacio Bembo, mid 15th century. ', h('a', { href: credit('tarot.moon')!.source, target: '_blank', rel: 'noreferrer' }, 'View source')));
+  }), h('p.credit', null, `${tr('Tarot: Visconti-Sforza deck, Bonifacio Bembo, mid 15th century.')} `, h('a', { href: credit('tarot.moon')!.source, target: '_blank', rel: 'noreferrer' }, tr('View source'))));
+}
+
+/** A card that was made during the match has a tag that names the card or the room behind it, and opens its info. */
+function origin(maker: string | undefined): HTMLElement | null {
+  if (!maker) return null;
+  const room = maker.startsWith('room.') ? ROOMS[maker.slice(5)] : undefined, by = room ?? CARDS[maker], open = () => (room ? showRoom(room) : showCard(CARDS[maker]));
+  return h('p.made', null, h('b', null, tr('Created')), !by || by.id === 'hidden' ? (maker === 'house' ? tr('by the house rule') : null)
+    : h('button.maker', { title: tr('Look at {thing}', { thing: by.name }), onclick: open }, h('img', { src: artUrl(maker), alt: '' }), h('span', null, tr('by {maker}', { maker: by.name }))));
 }
 
 /** The cards this one makes or brings along. Each opens its own info. */
@@ -140,26 +191,31 @@ function brings(def: CardDef): HTMLElement | null {
   return ids ? h('div.brings', null, ...ids.map((id) => h('button.card', { 'aria-label': describe(CARDS[id]), onclick: () => showCard(CARDS[id]) }, face(CARDS[id])))) : null;
 }
 
-export function showCard(def: CardDef, n?: Numbers, extra?: HTMLElement): void {
-  const close = h('button.quiet', { onclick: () => d.close() }, 'Close');
+export function showCard(def: CardDef, n?: Numbers): void {
+  const close = h('button.quiet', { onclick: () => d.close() }, tr('Close'));
   const d = modal(h(`article.detail${def.tarot ? '.reading' : ''}` as 'article', null,
     h('div.card.big', null, face(def, n)),
     h('div.placard', null,
       h('h2', null, def.name),
-      h('p.stats', null, def.sketch ? 'Sketch. ' : null, `Cost ${n?.cost ?? def.cost}${n && n.cost !== n.printedCost ? ` instead of ${n.printedCost}` : ''}`, def.sketch ? null : `, Power ${minus(n?.power ?? def.power)}`),
+      h('p.stats', null, [def.sketch ? `${tr('Sketch#one')}.` : '', n && n.cost !== n.printedCost ? tr('Cost {cost} instead of {was}', { cost: n.cost, was: n.printedCost }) : tr('Cost {cost}', { cost: n?.cost ?? def.cost })].filter(Boolean).join(' ') + (def.sketch ? '' : `, ${tr('Power {power}', { power: minus(n?.power ?? def.power) })}`)),
       h(`p.rules${n?.live?.stone ? '.struck' : ''}` as 'p', null, textOf(def)),
-      def.sketch ? h('p.state', null, icon('banish'), 'Used once, then banished. It takes no space in a room.') : null,
-      ...warnings(n),
+      def.sketch ? h('p.state', null, icon('banish'), tr('Used once, then banished. It takes no space in a room.')) : null,
+      origin((n?.made ?? n?.live)?.maker),
+      ...warnings(n), outlook(n),
       n?.live && progress(n.live, def),
-      n?.live && n.live.distorts % 2 ? h('p.state', null, icon('distort'), 'Distorted: its Cost and Power have traded places.') : null,
+      n?.live && n.live.distorts % 2 ? h('p.state', null, icon('distort'), tr('Distorted: its Cost and Power have traded places.')) : null,
+      n?.live?.risen ? h('p.state', null, icon('exhume'), tr('It has been exhumed, which can’t happen twice in a match.')) : null,
       n && !def.sketch && sum(n),
       brings(def), spread(def),
-      def.tags.length ? h('p.tags', null, def.tags.join(', ')) : null,
-      provenance(def.id), h('div.row', null, extra, close))));
+      def.tags.length ? h('p.tags', null, tagNames(def.tags)) : null,
+      provenance(def.id), h('div.row', null, canCustomise(def, n) ? h('button.primary', { onclick: () => { d.close(); customise(def.id); } }, tr('Customise')) : null, close))));
 }
+/** Looks can't be changed while a match is on. */
+const canCustomise = (def: CardDef, n?: Numbers) => !def.token && !n?.live && !location.hash.endsWith('match');
 
 export function showRoom(def: RoomDef): void {
-  const close = h('button.quiet', { onclick: () => d.close() }, 'Close');
+  const close = h('button.quiet', { onclick: () => d.close() }, tr('Close'));
+  sound.voice(def.id, 0.8);
   const d = modal(h('article.detail.wide', null,
     h('img.scene', { src: artUrl('room.' + def.id), alt: '' }),
     h('div.placard', null, h('h2', null, def.name), h('p.rules', null, rules(def.text)), provenance('room.' + def.id), h('div.row', null, close))));
@@ -177,9 +233,11 @@ export function tipFor(el: HTMLElement, get: () => { def: CardDef; n?: Numbers }
       const x = get();
       if (!x || !el.isConnected) return;
       hideTip();
-      tip = h('div.tip', { 'aria-hidden': 'true' }, h('div.card.mid', null, face(x.def, x.n)),
-        h('div.placard', null, h('h3', null, x.def.name), h(`p.rules${x.n?.live?.stone ? '.struck' : ''}` as 'p', null, textOf(x.def)), ...warnings(x.n)));
+      const says = h(`p.rules${x.n?.live?.stone ? '.struck' : ''}` as 'p', null, textOf(x.def));
+      const card = h('div.card.mid', null, face(x.def, x.n)), label = h('div.placard', null, h('h3', null, x.def.name), says, ...warnings(x.n), outlook(x.n), glossary(says));
+      tip = h('div.tip', { 'aria-hidden': 'true' }, card, label);
       document.body.append(tip);
+      shrink(label, innerHeight - card.offsetHeight - 26);
       const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
       const left = r.right + 12 + t.width < innerWidth ? r.right + 12 : r.left - t.width - 12;
       tip.style.left = `${Math.max(8, left)}px`;

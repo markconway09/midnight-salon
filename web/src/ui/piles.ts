@@ -1,6 +1,8 @@
+import { tr, trn } from '../lang';
 import { type CardDef, CARDS, saying } from '../engine/cards';
 import type { Card, Side, State } from '../engine/types';
 import { describe, face, showCard } from './card';
+import type { Origin } from './looks';
 import { h, modal } from './dom';
 
 /** A stack of cards you can open: the deck, everything that's been lost, or the Sketches you've used up. */
@@ -23,17 +25,11 @@ export function pile(kind: 'deck' | 'lost' | 'banished', label: string, onclick:
   };
 }
 
-/** The newest card on the lost pile, or nothing. */
-export const lastLost = (s: State, side: Side): Card | undefined => {
-  const p = s.players[side];
-  return p.destroyed.at(-1) ?? p.discard.at(-1);
-};
-
 export type Fate = 'deck' | 'discard' | 'destroyed' | 'banished';
-function shelf(fate: Fate, cards: { id: string; def?: CardDef; note?: string; faded?: boolean; power?: number }[], mine: boolean, empty: string): HTMLElement {
+function shelf(fate: Fate, cards: { id: string; def?: CardDef; note?: string; faded?: boolean; power?: number; made?: Origin }[], mine: boolean, empty: string): HTMLElement {
   if (!cards.length) return h('p.nothing', null, empty);
   const box = h('div.shelf', null, ...cards.map((c) => {
-    const d = c.def ?? CARDS[c.id], n = { power: c.power ?? d.power, printed: d.power, cost: d.cost, printedCost: d.cost };
+    const d = c.def ?? CARDS[c.id], n = { power: c.power ?? d.power, printed: d.power, cost: d.cost, printedCost: d.cost, made: c.made };
     const b = h('button.card', { 'aria-label': `${describe(d, n)}${c.note ? ` ${c.note}.` : ''}`, onclick: () => showCard(d, n) }, face(d, n, false, mine));
     const cell = h('div.shelved', null, b, c.note ? h('small', null, c.note) : null);
     if (fate === 'deck') cell.classList.add(c.faded ? 'gone' : 'lit');
@@ -50,36 +46,36 @@ export function openPiles(s: State, side: Side, me: Side, deck: { name: string; 
   const p = s.players[side], mine = side === me, body = h('div.pile-body');
 
   const deckTab = () => {
-    const left = p.deck.map((c) => ({ id: c.def, power: c.base + c.mod }));
+    const left = p.deck.map((c) => ({ id: c.def, power: c.base + c.mod, made: c }));
     const table = (who: Side) => s.rooms.flatMap((r) => [...r.cards[who], ...r.sketches[who]]);
     // Their side comes last: a card there is only yours if it was stolen, and they may own the same one.
-    const places: [string, Card[]][] = [['In your hand', p.hand], ['On the table', table(side)], ['Discarded', p.discard], ['Destroyed', p.destroyed], ['Banished', p.banished], ['On their side', table(side === 0 ? 1 : 0)]];
+    const places: [string, Card[]][] = [[tr('In your hand'), p.hand], [tr('On the table'), table(side)], [tr('Discarded#one'), p.discard], [tr('Destroyed#one'), p.destroyed], [tr('Banished#one'), p.banished], [tr('On their side'), table(side === 0 ? 1 : 0)]];
     const taken = new Set<number>();
     const rows = deck.cards.map((id) => {
       const at = left.findIndex((c) => c.id === id);
-      if (at >= 0) return { ...left.splice(at, 1)[0], note: 'In deck' };
+      if (at >= 0) return { ...left.splice(at, 1)[0], note: tr('In deck') };
       for (const [note, cards] of places) {
         const c = cards.find((x) => x.def === id && !x.created && !taken.has(x.uid));
         if (c) { taken.add(c.uid); return { id, note, faded: true }; }
       }
-      return { id, note: 'Gone', faded: true };
+      return { id, note: tr('Gone'), faded: true };
     }).sort(byCost);
     return [
       h('h3', null, deck.name),
-      h('p', null, p.deck.length ? `${p.deck.length} ${p.deck.length === 1 ? 'card' : 'cards'} left to draw, under the lights. The rest have already left the deck.` : 'Your deck is empty. Every card has left it.'),
+      h('p', null, p.deck.length ? trn(p.deck.length, '{n} card left to draw, under the lights. The rest have already left the deck.', '{n} cards left to draw, under the lights. The rest have already left the deck.') : tr('Your deck is empty. Every card has left it.')),
       shelf('deck', rows, mine, ''),
-      left.length ? h('h3', null, 'Shuffled in') : null,
-      left.length ? shelf('deck', left.sort(byCost).map((c) => ({ ...c, note: 'In deck' })), mine, '') : null,
+      left.length ? h('h3', null, tr('Shuffled in')) : null,
+      left.length ? shelf('deck', left.sort(byCost).map((c) => ({ ...c, note: tr('In deck') })), mine, '') : null,
     ];
   };
-  const lostTab = (fate: Fate, cards: Card[], word: string) => () => [shelf(fate, cards.slice().reverse().map((c) => ({ id: c.def, def: c.dream ? saying(c) : undefined, power: c.base + c.mod })), mine, `${mine ? 'You haven’t' : 'They haven’t'} ${word}.`)];
+  const lostTab = (fate: Fate, cards: Card[], none: string) => () => [shelf(fate, cards.slice().reverse().map((c) => ({ id: c.def, def: c.dream ? saying(c) : undefined, power: c.base + c.mod, made: c, note: c.risen ? tr('Already exhumed') : undefined })), mine, none)];
 
   type Tab = [string, string, number, () => (HTMLElement | null)[]];
   const tabs: Tab[] = [
-    ...(mine ? [['deck', 'Deck', p.deck.length, deckTab] as Tab] : []),
-    ['discard', 'Discarded', p.discard.length, lostTab('discard', p.discard, 'discarded any cards')],
-    ['destroyed', 'Destroyed', p.destroyed.length, lostTab('destroyed', p.destroyed, 'had any cards destroyed')],
-    ['banished', 'Banished', p.banished.length, lostTab('banished', p.banished, 'used any Sketches')],
+    ...(mine ? [['deck', tr('Deck'), p.deck.length, deckTab] as Tab] : []),
+    ['discard', tr('Discarded'), p.discard.length, lostTab('discard', p.discard, mine ? tr('You haven’t discarded any cards.') : tr('They haven’t discarded any cards.'))],
+    ['destroyed', tr('Destroyed'), p.destroyed.length, lostTab('destroyed', p.destroyed, mine ? tr('You haven’t had any cards destroyed.') : tr('They haven’t had any cards destroyed.'))],
+    ['banished', tr('Banished'), p.banished.length, lostTab('banished', p.banished, mine ? tr('You haven’t used any Sketches.') : tr('They haven’t used any Sketches.'))],
   ];
   const buttons = tabs.map(([id, name, n]) => h('button.brass', { role: 'tab', autofocus: id === start, onclick: () => open(id) }, name, h('b', null, String(n))));
   const open = (id: string) => {
@@ -89,6 +85,6 @@ export function openPiles(s: State, side: Side, me: Side, deck: { name: string; 
   };
   open(start);
   const d = modal(h('div.showcase', null,
-    h('header', null, h('h2', null, mine ? 'Your cards' : 'Their lost cards'), h('div.plates', { role: 'tablist' }, ...buttons), h('button.quiet', { onclick: () => d.close() }, 'Close')),
+    h('header', null, h('h2', null, mine ? tr('Your cards') : tr('Their lost cards')), h('div.plates', { role: 'tablist' }, ...buttons), h('button.quiet', { onclick: () => d.close() }, tr('Close'))),
     body));
 }

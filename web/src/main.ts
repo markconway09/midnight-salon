@@ -3,42 +3,72 @@ import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 import './style.css';
-import { STARTER_DECKS } from './engine/decks';
+import { tr, trn } from './lang';
 import { botDraft, drafted, LIVES, record } from './engine/draft';
 import { log } from './net/backend';
 import { LocalTable, type Table } from './net/table';
+import { stepBack } from './ui/back';
 import { hideTip, watchRightClicks } from './ui/card';
+import { watchKeywords } from './ui/keywords';
 import { compendiumScreen } from './ui/compendium';
 import { editScreen } from './ui/decks';
-import { h, toast } from './ui/dom';
-import { closeDraft, draftScreen, lives } from './ui/draft';
+import { applyCalm, h, toast } from './ui/dom';
+import { fontReady } from './ui/fit';
+import { GOAL } from './engine/draft';
+import { closeDraft, draftScreen, lives, wins } from './ui/draft';
 import { matchScreen } from './ui/match';
+import { again, offerReturn, onMeeting, wander } from './ui/online';
+import { takeUpBrush } from './ui/brush';
 import { menuScreen, playScreen } from './ui/menu';
-import { applyWall, museumScreen } from './ui/museum';
+import { applyTable, museumScreen } from './ui/museum';
+import { setLanguage } from './ui/language';
+import { onNewTexts } from './ui/options';
+import { hallOf } from './ui/prizes';
+import { introduce, pathAfter } from './ui/onboard';
+import { meetDrafter, meetRival } from './ui/rivals';
 import { shelvesScreen } from './ui/shelves';
+import { studioScreen } from './ui/studio';
 import { listenToControls } from './ui/noises';
-import { music } from './ui/sound';
+import { setFancy } from './ui/tags';
+import { music, sound } from './ui/sound';
 import { dealDeck, RANDOM, save, store } from './ui/store';
+import { warm } from './ui/live';
+import { tutor, tutorialDeck, tutorialTable } from './ui/tutorial';
+import { curtainTo, walkTo, watchSteps } from './ui/walk';
+import { startWindow } from './ui/window';
 
 const app = document.getElementById('app')!;
 let table: Table | null = null;
 
-function show(screen: HTMLElement): void {
+function tidyUp(): void {
   hideTip();
   document.querySelectorAll('dialog').forEach((d) => d.remove());
-  app.replaceChildren(screen);
-  scrollTo(0, 0);
+}
+/** Drawing the same screen once more, behind the options, instead of going to another one. */
+let redrawing = false;
+function show(build: () => HTMLElement): void {
+  if (redrawing) { app.replaceChildren(build()); return; }
+  tidyUp(); walkTo(app, build);
 }
 
 function startMatch(): void {
   table?.close();
-  const mine = dealDeck();
-  const rivals = STARTER_DECKS.filter((d) => d.id !== mine.id);
-  const theirs = rivals[Math.floor(Math.random() * rivals.length)];
-  table = new LocalTable(mine.cards, theirs.cards, store.level, (Math.random() * 2 ** 32) >>> 0);
-  log(`p0 plays "${mine.name}" against "${theirs.name}"`);
-  show(matchScreen(table, mine.cards, { deckName: mine.name, home: 'Main menu', leave: () => { location.hash = '#menu'; }, again: startMatch }));
-  if (store.deck === RANDOM) toast(`Your deck tonight: ${mine.name}`);
+  const mine = dealDeck(), foe = meetRival(mine.id);
+  tidyUp();
+  void curtainTo(app, (ready) => {
+    const t = table = new LocalTable(mine.cards, foe.deck.cards, store.level, (Math.random() * 2 ** 32) >>> 0, '', foe.short);
+    log(`p0 plays "${mine.name}" against "${foe.deck.name}"`);
+    if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
+    return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, home: tr('Main menu'), ready: ready.then(() => introduce(mine)), leave: () => { location.hash = '#menu'; }, again: startMatch, finished: (won) => pathAfter(mine, !!won) });
+  });
+}
+
+/** The first match of a new player. It leads to the menu, and never comes back. */
+function startTutorial(): void {
+  if (!store.onboarding?.tutorial) { location.replace('#menu'); return; }
+  table?.close();
+  tidyUp();
+  void curtainTo(app, (ready) => matchScreen(table = tutorialTable(), tutorialDeck, { deckName: tr('The tutorial deck'), face: 'reverend-on-ice', fullName: 'Henry Raeburn', home: tr('Main menu'), ready, leave: () => { location.hash = '#menu'; }, again: startTutorial, coach: tutor() }));
 }
 
 /** The next match of a draft, against a bot that drafted its own deck. */
@@ -46,43 +76,100 @@ function startDraftMatch(): void {
   const d = store.draft;
   if (!d || !drafted(d) || d.over) { location.replace('#draft'); return; }
   table?.close();
-  table = new LocalTable(d.picks, botDraft(), store.level, (Math.random() * 2 ** 32) >>> 0);
-  log(`p0 plays a draft, ${d.wins} won and ${d.losses} lost so far`);
-  const home = () => { location.hash = '#draft'; };
-  show(matchScreen(table, d.picks, {
-    deckName: 'Your draft', home: 'Back to the draft', leave: home, again: () => (d.over ? home() : startDraftMatch()),
+  tidyUp();
+  const home = () => { location.hash = '#draft'; }, theirs = botDraft(), foe = meetDrafter(theirs);
+  void curtainTo(app, (ready) => matchScreen(table = new LocalTable(d.picks, theirs, store.level, (Math.random() * 2 ** 32) >>> 0, d.house, foe.short), d.picks, {
+    deckName: tr('Your draft'), face: foe.face, fullName: foe.name, home: tr('Back to the draft'), ready, leave: home, again: () => (d.over ? home() : startDraftMatch()),
     finished: (won) => {
       if (record(d, won)) closeDraft(d);
       save();
-      const left = LIVES - d.losses, wins = `${d.wins} ${d.wins === 1 ? 'win' : 'wins'}`;
+      log(`the draft stands at ${d.wins} won and ${d.losses} lost`);
+      const left = LIVES - d.losses;
       return {
-        note: h('div.standing', null, lives(d), h('p', null, d.over ? `The last candle is out. Your draft closes with ${wins}.` : `Your draft: ${wins}, ${left} ${left === 1 ? 'candle' : 'candles'} left.`)),
-        next: d.over ? 'See the draft' : 'Next match', last: d.over,
+        note: h('div.standing', null, lives(d), h('div', null, wins(d), h('p', null, d.wins >= GOAL ? tr('You won the draft!') : d.over ? tr('The last candle is out, so the draft closes.') : trn(left, '{more} more to win the draft, with {n} candle left.', '{more} more to win the draft, with {n} candles left.', { more: GOAL - d.wins })))),
+        next: d.due ? tr('Open your prize') : d.over ? tr('See the draft') : tr('Next match'), last: d.over,
       };
     },
   }));
 }
 
+/** Portraits for people we don't know. The same friend always gets the same one. */
+const STRANGERS = ['merchant', 'velata', 'unknown-woman', 'collector', 'the-librarian', 'masked-lady'];
+/** A friend has come. This can happen in any menu. */
+onMeeting((t, mine) => {
+  table?.close();
+  tidyUp();
+  sound.visitor();
+  // The way here isn't one you can walk back to.
+  history.replaceState(null, '', '#online-match');
+  void curtainTo(app, (ready) => {
+    table = t;
+    if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
+    const face = STRANGERS[[...t.opponent].reduce((n, c) => n + c.charCodeAt(0), 0) % STRANGERS.length];
+    // The other player isn't kept waiting for the introduction: the match goes on behind it as soon as it's closed.
+    void ready.then(() => introduce(mine));
+    return matchScreen(t, mine.cards, { deckName: mine.name, face, home: tr('Main menu'), ready, leave: () => { location.hash = '#menu'; }, again, finished: (won) => pathAfter(mine, !!won) });
+  });
+});
+
 const routes: Record<string, () => void> = {
-  '#menu': () => show(menuScreen()),
-  '#play': () => show(playScreen()),
-  '#regular': () => show(shelvesScreen(false)),
-  '#draft': () => show(draftScreen()),
+  '#menu': () => show(() => menuScreen()),
+  '#play': () => show(() => playScreen()),
+  '#regular': () => show(() => shelvesScreen('regular')),
+  '#online': () => show(() => shelvesScreen('online')),
+  // A match can't be opened by its address. If you closed the game during one, the menu offers to go back to it.
+  '#online-match': () => { history.replaceState(null, '', at = '#menu'); routes['#menu'](); },
+  '#draft': () => show(() => draftScreen()),
   '#match': startMatch,
   '#draft-match': startDraftMatch,
-  '#decks': () => show(shelvesScreen(true)),
-  '#edit': () => show(editScreen(location.hash.split('=')[1] ?? 'new')),
-  '#museum': () => show(museumScreen()),
-  '#compendium': () => show(compendiumScreen()),
+  '#tutorial-match': startTutorial,
+  '#decks': () => (store.onboarding ? location.replace('#menu') : show(() => shelvesScreen('decks'))),
+  '#edit': () => (store.onboarding ? location.replace('#menu') : show(() => editScreen(location.hash.split('=')[1] ?? 'new'))),
+  '#museum': () => show(() => museumScreen()),
+  '#studio': () => show(() => studioScreen()),
+  '#compendium': () => show(() => compendiumScreen()),
 };
 
+let at = '';
 function route(): void {
+  wander(location.hash, at);
+  at = location.hash;
   if (!location.hash.endsWith('match')) { table?.close(); table = null; music.scene('menu'); }
   (routes[location.hash.split('=')[0]] ?? routes['#menu'])();
 }
 log(`Midnight Salon started. ${navigator.userAgent}, window ${innerWidth}x${innerHeight}`);
-applyWall();
-watchRightClicks();
+setLanguage(store.lang);
+setFancy(store.fancy);
+applyCalm();
+onNewTexts(() => {
+  if (location.hash.endsWith('match')) return;
+  const y = scrollY, top = app.querySelector('.shelves')?.scrollTop ?? 0;
+  redrawing = true;
+  try { (routes[location.hash.split('=')[0]] ?? routes['#menu'])(); } finally { redrawing = false; }
+  scrollTo(0, y); app.querySelector('.shelves')?.scrollTo(0, top);
+});
+applyTable();
+takeUpBrush();
+warm(Object.values(store.looks).map((l) => l.border));
+startWindow();
+watchSteps();
+// The rooms behind the menus are fetched while you look at the first one, so the next is there when you walk in.
+const rooms: HTMLImageElement[] = [];
+setTimeout(() => { for (const n of ['play', 'library', 'draft', 'studio', 'compendium'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); } }, 500);
+watchRightClicks(stepBack);
+watchKeywords();
 listenToControls();
+addEventListener('keydown', (e) => {
+  // An open window closes by itself.
+  if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || document.querySelector('dialog[open]')) return;
+  const at = document.activeElement;
+  if (at instanceof HTMLElement && at.matches('input:not([type=checkbox], [type=range]), textarea')) { at.blur(); return; }
+  // Without this, the same key press would close the options again.
+  if (stepBack()) e.preventDefault();
+});
 addEventListener('hashchange', route);
+await fontReady();
+// The very first time, the game begins with a match in which everything is explained.
+if (store.onboarding?.tutorial) history.replaceState(null, '', '#tutorial-match');
 route();
+offerReturn();

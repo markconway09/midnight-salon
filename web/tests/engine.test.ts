@@ -33,7 +33,7 @@ describe('collection', () => {
     for (const c of COLLECTION) {
       expect(!!c.unveil, c.id).toBe(c.text.includes('**Unveil:**'));
       expect(!!c.display, c.id).toBe(c.text.includes('**On Display:**'));
-      expect(!!c.hour, c.id).toBe(c.text.includes('**Hour’s end:**'));
+      expect(!!(c.hour ?? c.lostHour), c.id).toBe(c.text.includes('**Hour’s end:**'));
       expect(!!c.start, c.id).toBe(c.text.includes('**Hour’s start:**'));
       expect(!!c.touch, c.id).toBe(c.text.includes('**Touch:**'));
       expect(!!c.commission, c.id).toBe(c.text.includes('**Commission:**') && c.text.includes('**Reward:**'));
@@ -91,9 +91,9 @@ describe('match flow', () => {
   it('rejects plays that are too expensive or into a full room', () => {
     const g = lab();
     const c = hold(g, 0, 'red-dragon');
-    g.player(0).candles = 5;
+    g.player(0).candles = c.cost - 1;
     expect(g.stage(0, { type: 'play', uid: c.uid, room: 0 })).toBe(false);
-    g.player(0).candles = 6;
+    g.player(0).candles = c.cost;
     for (let i = 0; i < 4; i++) put(g, 0, 'goose');
     expect(g.stage(0, { type: 'play', uid: c.uid, room: 0 })).toBe(false);
     expect(g.stage(0, { type: 'play', uid: c.uid, room: 1 })).toBe(true);
@@ -117,7 +117,7 @@ describe('cards', () => {
     const q = put(g, 0, 'pomegranate-queen'), k = put(g, 0, 'smoking-skull', 1);
     const f = play(g, 0, 'flea-wraith');
     expect(g.player(0).hand).toContain(q);
-    expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power + 2);
+    expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power + 3);
     expect(g.raw(k)).toBe(CARDS['smoking-skull'].power + 2);
     expect(g.raw(f)).toBe(CARDS['flea-wraith'].power + 4);
   });
@@ -126,7 +126,7 @@ describe('cards', () => {
     const m = put(g, 0, 'memento-mori'), moth = hold(g, 0, 'emperor-moth');
     g.discard(moth);
     expect(moth.room).toBeGreaterThanOrEqual(0);
-    expect(g.raw(moth)).toBe(CARDS['emperor-moth'].power + 2);
+    expect(g.raw(moth)).toBe(CARDS['emperor-moth'].power + 3);
     expect(g.power(m)).toBe(CARDS['memento-mori'].power + 2);
   });
   it('move: Ferryman carries Young Hare, and Cloud Dragon gets cheaper', () => {
@@ -179,9 +179,9 @@ describe('cards', () => {
   it('Candle Snuffer puts out On Display abilities', () => {
     const g = lab();
     const h = put(g, 1, 'hooded-friar');
-    expect(g.power(h)).toBe(4);
+    expect(g.power(h)).toBe(CARDS['hooded-friar'].power + 3);
     play(g, 0, 'candle-snuffer');
-    expect(g.power(h)).toBe(1);
+    expect(g.power(h)).toBe(CARDS['hooded-friar'].power);
   });
   it('Magic Circle locks the room for exactly one hour', () => {
     const g = lab();
@@ -238,12 +238,12 @@ describe('Touch', () => {
     const g = lab();
     const s = put(g, 0, 'sleeper');
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(8);
+    expect(g.raw(s)).toBe(12);
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(8);
+    expect(g.raw(s)).toBe(12);
     play(g, 0, 'music-master', 1);
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(16);
+    expect(g.raw(s)).toBe(24);
   });
   it('can’t be staged twice in one hour, or by the other player', () => {
     const g = lab();
@@ -256,14 +256,14 @@ describe('Touch', () => {
     const g = lab();
     const singer = put(g, 0, 'spanish-singer'), s = put(g, 0, 'sleeper');
     touch(g, 0, singer, s);
-    expect(g.raw(s)).toBe(12);
+    expect(g.raw(s)).toBe(16);
   });
   it('happens twice in the Great Hall', () => {
     const g = lab(['great-hall', 'lily-pond', 'field-of-crows']);
     g.s.rooms[0].open = true;
     const s = put(g, 0, 'sleeper');
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(16);
+    expect(g.raw(s)).toBe(24);
   });
   it('is reset when the card goes back to hand', () => {
     const g = lab();
@@ -384,7 +384,7 @@ describe('whole matches', () => {
     g.s.rooms.forEach((r, i) => ([0, 1] as Side[]).forEach((s) => {
       expect(r.cards[s].length).toBeLessThanOrEqual(4);
       for (const c of r.cards[s]) {
-        expect(c.room).toBe(i); expect(c.owner).toBe(s); expect(c.revealed).toBe(true);
+        expect(c.room).toBe(i); expect(c.owner).toBe(s); expect(c.revealed !== c.veiled).toBe(true);
         expect(Number.isFinite(g.power(c))).toBe(true);
         expect(seen.has(c.uid)).toBe(false); seen.add(c.uid);
       }
