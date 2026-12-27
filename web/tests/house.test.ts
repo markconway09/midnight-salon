@@ -10,7 +10,7 @@ import { bonusOf, partsOf } from '../src/ui/ledger';
 import { playOut } from './play';
 
 const SIDES: Side[] = [0, 1];
-const PLAIN = ['field-of-crows', 'lily-pond', 'steam-railway'];
+const PLAIN = ['field-of-crows', 'lily-pond', 'quiet-town'];
 const decks = (k = 0): [string[], string[]] => [STARTER_DECKS[k % STARTER_DECKS.length].cards, STARTER_DECKS[(k * 7 + 3) % STARTER_DECKS.length].cards];
 const start = (house = '', seed = 5) => Game.create({ seed, decks: decks(), rooms: PLAIN, house }, true);
 

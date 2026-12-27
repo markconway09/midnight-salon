@@ -8,6 +8,7 @@ import { h, modal, toast } from './dom';
 import { filters } from './filters';
 import { icon } from './icons';
 import { signs } from './menu';
+import { inLobby } from './online';
 import { inOrder } from './order';
 import { askDelete, copyCode, leaveOpen, plates } from './shelves';
 import { sound } from './sound';
@@ -20,7 +21,7 @@ function askTags(deck: DeckList, then: () => void): void {
   const draw = () => {
     const full = deck.tags.length >= MAX_TAGS;
     hint.textContent = full ? tr('That’s two, the most a deck can have. Take one off to change it.') : tr('One or two. They decide which shelves the deck stands on.');
-    list.replaceChildren(...SHELVES.flat().sort((a, b) => tagName(a).localeCompare(tagName(b))).map((t: Archetype) => {
+    list.replaceChildren(...SHELVES.slice().sort((a, b) => tagName(a).localeCompare(tagName(b))).map((t: Archetype) => {
       const on = deck.tags.includes(t), k = n.get(t) ?? 0;
       return h('button.tag-pick', { 'aria-pressed': String(on), disabled: full && !on, title: ARCHETYPES[t], onclick: () => {
         deck.tags = on ? deck.tags.filter((x) => x !== t) : [...deck.tags, t];
@@ -54,7 +55,7 @@ export function editScreen(id: string): HTMLElement {
     keep(); draw();
   };
 
-  const bar = filters((cards) => {
+  const [bar, note] = filters((cards) => {
     grid.replaceChildren(...cards.map((def) => {
       let t = tiles.get(def.id);
       if (!t) {
@@ -91,10 +92,10 @@ export function editScreen(id: string): HTMLElement {
         return h('li', null, b);
       })),
       h('div.row', null,
-        h('button.primary', { disabled: !!left, onclick: () => { keep(); store.deck = x.id; save(); location.hash = '#regular'; } }, tr('Play this deck')),
+        h('button.primary', { disabled: !!left, onclick: () => { keep(); store.deck = x.id; save(); location.hash = inLobby() ? '#online' : '#regular'; } }, inLobby() ? tr('Take it to the lobby') : tr('Play this deck')),
         h('button.quiet', { disabled: !x.cards.length, onclick: () => void copyCode(x) }, tr('Copy code')),
         isMine(x) ? h('button.quiet', { onclick: () => askDelete(x, () => { if (store.deck === x.id) { store.deck = STARTER_DECKS[0].id; save(); } location.hash = '#decks'; }) }, tr('Delete')) : null));
   }
   draw();
-  return h('main.builder', null, signs(title, '#decks'), h('div.builder-body', null, h('section', null, bar, grid), panel));
+  return h('main.builder', null, signs(title, '#decks'), h('div.builder-body', null, h('section', null, bar, h('div.browse', null, note, grid)), panel));
 }

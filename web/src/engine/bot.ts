@@ -42,14 +42,14 @@ function score(g: Game, side: Side): number {
   // Things that will turn into Power later on.
   v += 0.03 * Math.min(me.candles - g.s.hour, 3) + 0.028 * me.bonus * left + 0.02 * me.finale;
   v += 0.006 * me.hand.length;
-  for (const c of me.hand) v += 0.007 * (g.raw(c) - CARDS[c.def].power) - 0.02 * (c.cost + c.costMod - CARDS[c.def].cost);
+  for (const c of me.hand) if (!g.def(c).handStart) v += 0.007 * (g.raw(c) - CARDS[c.def].power) - 0.02 * (c.cost + c.costMod - CARDS[c.def].cost);
   // A strong, cheap card that another card made is worth having.
   for (const c of me.hand) if (CARDS[c.def].token) v += 0.007 * Math.max(0, g.raw(c) - g.costOf(c));
   for (const c of g.table(side)) if (g.def(c).hour && c.def !== 'bubble-blower') v += 0.012 * left;
   if (me.hand.some((c) => c.def === 'prima-ballerina')) v += 0.015 * me.stats.returned;
   for (const c of g.table(side)) if (g.def(c).start) v += 0.012 * left;
   if (foe.taxHour === g.s.hour) v += 0.03;
-  if (left > 0) v += 0.01 * me.vows.filter((w) => w.what !== 'stone').length;
+  if (left > 0) for (const w of me.vows) if (w.what !== 'stone') v += 0.004 * (Number(w.what) || 3);
   for (const c of g.table(side)) {
     const d = g.def(c);
     if (c.def === 'puck' || c.def === 'proteus' || c.def === 'fifth-seal') v += 0.01 * left;
@@ -95,7 +95,7 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
   const start: Option = { plan: [], state: root, value: judge([]) };
   let best = start;
   // What some cards do depends on which cards come before or after them, so for those the order of the plan matters.
-  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils);
+  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).pledges || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils);
   let frontier = [start];
   for (let d = 0; d < depth && frontier.length; d++) {
     const next: Option[] = [];

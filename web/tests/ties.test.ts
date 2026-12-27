@@ -35,10 +35,8 @@ describe('a card that says “card” hits one of those that tie', () => {
     let g = lab(), foes = plain(g, 1, 0, 5, 5, 2);
     play(g, 0, 'philtre-maker'); expect(powers(g, foes).sort()).toEqual([2, 2, 5]);
     g = lab(); foes = plain(g, 1, 0, 4, 4, 9); play(g, 0, 'the-widow'); expect(where(foes).sort()).toEqual([-1, 0, 0]); expect(foes[2].room).toBe(0);
-    g = lab(); foes = plain(g, 1, 0, 1, 1, 9); play(g, 0, 'the-beguiler'); expect(foes.map((c) => c.owner).sort()).toEqual([0, 1, 1]); expect(foes[2].owner).toBe(1);
     g = lab(); foes = plain(g, 1, 0, 1, 1, 9); play(g, 0, 'abduction'); expect(where(foes).sort()).toEqual([-1, 0, 0]); expect(g.player(1).hand).toHaveLength(1);
     g = lab('quiet-town', 'field-of-crows'); foes = plain(g, 1, 0, 7, 7, 1); play(g, 0, 'snake-charmer'); expect(foes.filter((c) => c.room !== 0)).toHaveLength(1); expect(foes[2].room).toBe(0);
-    g = lab(); foes = plain(g, 1, 0, 1, 1, 9); const c = play(g, 0, 'changeling'); expect(c.owner).toBe(1); expect(foes.map((e) => e.owner).sort()).toEqual([0, 1, 1]);
   });
   it('once in each room, for those that look at several', () => {
     let g = lab('quiet-town', 'field-of-crows', 'lily-pond'), foes = [0, 1, 2].map((r) => plain(g, 1, r, 5, 5));

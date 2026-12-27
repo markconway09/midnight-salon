@@ -20,8 +20,8 @@ const COSTS = [1, 2, 3, 4, 5, 6, 7];
 export const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('’', "'").toLowerCase();
 const words = (c: CardDef) => bare(`${c.name} ${c.text.replaceAll('**', '')} ${tagWords(c.tags)}${c.sketch ? ` ${tr('Sketch#one')}` : ''}`);
 
-/** Search, strategy, cost and ability filters shared by the deck builder, the compendium and the Studio, which has an order of its own. The other two let you choose one. */
-export function filters(onchange: (cards: CardDef[]) => void, orderly = true): HTMLElement {
+/** Search, strategy, cost and ability filters shared by the deck builder, the compendium and the Studio, which has an order of its own. The other two let you choose one. The bar stays in view, and the line under it says what you're looking at. */
+export function filters(onchange: (cards: CardDef[]) => void, orderly = true): HTMLElement[] {
   let cost: number | null = null, kind = -1, mine = false;
   const search = h('input', { type: 'search', placeholder: tr('Search names and rules'), 'aria-label': tr('Search cards'), oninput: () => apply() });
   const tag = h('select', { 'aria-label': tr('Strategy'), onchange: () => apply() }, h('option', { value: '' }, tr('All strategies')),
@@ -44,7 +44,7 @@ export function filters(onchange: (cards: CardDef[]) => void, orderly = true): H
     onchange(cards);
   };
   queueMicrotask(apply);
-  return h('div.filters', null, search, tag, order, h('div.costs', { role: 'group', 'aria-label': tr('Cost#noun') }, ...costs), h('div.costs', { role: 'group', 'aria-label': tr('Ability') }, ...kinds), shown, note);
+  return [h('div.filters', null, search, tag, order, h('div.costs', { role: 'group', 'aria-label': tr('Cost#noun') }, ...costs), h('div.costs', { role: 'group', 'aria-label': tr('Ability') }, ...kinds), shown), note];
 }
 /** Only what has to do with the paintings on your walls. */
 export const museumButton = (onclick: () => void) => h('button.quiet.of-museum', { 'aria-pressed': 'false', title: tr('Only cards on show in your museum'), onclick }, tr('In your museum'));

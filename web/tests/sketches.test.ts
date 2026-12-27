@@ -279,17 +279,11 @@ describe('new abilities', () => {
     const far = put(g, 0, 'goose', 0);
     expect(g.power(far)).toBe(3);
   });
-  it('Galatea borrows Touch abilities, the Changeling trades places, the Gorgon turns to stone', () => {
+  it('Galatea borrows Touch abilities, the Gorgon turns to stone', () => {
     let g = lab();
     const gal = put(g, 0, 'galatea'), sl = put(g, 0, 'sleeper');
     g.resolve([[{ type: 'touch', uid: gal.uid }], []]);
     expect([g.raw(sl), sl.touched, gal.touched]).toEqual([12, false, true]);
-    g = lab(); const weak = put(g, 1, 'milkmaid'), strong = put(g, 1, 'night-watch', 1);
-    const c = play(g, 0, 'changeling');
-    expect([c.owner, weak.owner, strong.owner]).toEqual([0, 1, 1]); // The Night Watch protects its side
-    strong.snuffed = true;
-    const d = play(g, 0, 'changeling');
-    expect([d.owner, weak.owner]).toEqual([1, 0]);
     g = lab(); const target = put(g, 1, 'golden-helmet'), plain = put(g, 1, 'sunflowers');
     play(g, 0, 'medusa');
     expect([target.stone, plain.stone, g.displayOn(target)]).toEqual([true, false, false]);
@@ -322,10 +316,10 @@ describe('new abilities', () => {
 });
 
 describe('cards that used to draw', () => {
-  it('only two are left that do, besides the Senses, which only draw their own, and no room does', () => {
+  it('only two are left that do, besides the Senses, which only draw their own, and one room', () => {
     const draws = COLLECTION.filter((c) => /\bdraw (?!a card,)/i.test(c.text)).map((c) => c.id);
     expect(draws.sort()).toEqual(['astronomer', 'birds-of-joy-and-sorrow']);
-    expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual(SENSES);
+    expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual([...SENSES, 'slow-ford']);
   });
   it('Ember Blower lights candles when destroyed', () => {
     const g = lab(); g.destroy(put(g, 0, 'ember-blower'));
@@ -523,7 +517,7 @@ describe('cards with their own Sketches', () => {
     use(1); expect([m.room, g.raw(m), pacts().length]).toEqual([1, CARDS.mephistopheles.power + 4, 0]); // only he is there, and he is safe
   });
   it('the Sibyl’s Prophecies are in the deck from the start, and say nothing to the other side', () => {
-    const deck = [...blank.slice(1), 'sibyl'], g = Game.create({ seed: 5, decks: [deck, blank], rooms: ['field-of-crows', 'lily-pond', 'steam-railway'] });
+    const deck = [...blank.slice(1), 'sibyl'], g = Game.create({ seed: 5, decks: [deck, blank], rooms: ['field-of-crows', 'lily-pond', 'quiet-town'] });
     const all = [...g.player(0).deck, ...g.player(0).hand];
     expect(all.length).toBe(15); expect(all.filter((c) => c.def.startsWith('prophecy-')).length).toBe(3);
     expect(all.filter((c) => c.created).length).toBe(3);
@@ -545,16 +539,16 @@ describe('what a room would stop', () => {
   const kinds = (g: Game, id: string, room = 0) => g.clashes(g.make(0, id), room).map((c) => c.what);
   it('is known before the card is played, for every rule that stops something', () => {
     const cases: [string, string, string, string][] = [
-      ['abbey-in-the-oaks', 'milkmaid', 'unveil', 'fifer'], ['ruined-gallery', 'fifer', 'display', 'milkmaid'], ['last-day', 'mother-bear', 'hour', 'milkmaid'],
-      ['silent-sphinx', 'young-listener', 'touch', 'milkmaid'], ['prison-of-stairs', 'reverend-on-ice', 'pinned', 'milkmaid'], ['prison-of-stairs', 'the-widow', 'pinned', 'fifer'],
+      ['abbey-in-the-oaks', 'milkmaid', 'unveil', 'fifer'], ['ruined-gallery', 'fifer', 'display', 'milkmaid'],
+      ['prison-of-stairs', 'reverend-on-ice', 'pinned', 'milkmaid'], ['prison-of-stairs', 'snake-charmer', 'pinned', 'the-widow'],
       ['waters-of-forgetting', 'fifer', 'stone', 'milkmaid'], ['falling-city', 'milkmaid', 'doom', ''], ['masked-ball', 'milkmaid', 'change', ''],
-      ['river-bend', 'milkmaid', 'cross', 'chained-goldfinch'],
+      ['river-bend', 'milkmaid', 'cross', 'chained-goldfinch'], ['homeward-beach', 'milkmaid', 'back', 'chained-goldfinch'],
     ];
     for (const [room, hit, what, miss] of cases) {
       expect(kinds(lab(room), hit), `${hit} in ${room}`).toContain(what);
       if (miss) expect(kinds(lab(room), miss), `${miss} in ${room}`).toEqual([]);
     }
-    expect(cases.length).toBe(10);
+    expect(cases.length).toBe(9);
   });
   it('and only for the card it will happen to, when two are played in the same hour', () => {
     for (const [room, what] of [['falling-city', 'doom'], ['river-bend', 'cross']]) {
@@ -566,7 +560,7 @@ describe('what a room would stop', () => {
     }
   });
   it('covers every room that has such a rule', () => {
-    const rules = ['noUnveil', 'noDisplay', 'noHour', 'noTouch', 'sealed', 'forget', 'swaps', 'dooms', 'crosses'] as const;
+    const rules = ['noUnveil', 'noDisplay', 'sealed', 'forget', 'swaps', 'rejects', 'dooms', 'crosses'] as const;
     for (const r of ROOM_LIST) if (rules.some((k) => r[k])) expect(COLLECTION.some((c) => kinds(lab(r.id), c.id).length), r.id).toBe(true);
     for (const r of ROOM_LIST) if (!rules.some((k) => r[k])) for (const c of COLLECTION) expect(kinds(lab(r.id), c.id), `${c.id} in ${r.id}`).toEqual([]);
   });
@@ -594,11 +588,6 @@ describe('new rooms', () => {
     expect(g.whyNotPlay(0, b, 0)).toMatch(/one card/);
     expect(g.whyNotPlay(0, b, 1)).toBeNull();
   });
-  it('Hour’s end and Touch are stopped where the room says so', () => {
-    let g = lab('last-day'); put(g, 0, 'mother-bear'); g.resolve([[], []]);
-    expect(g.at(0, 0).length).toBe(1);
-    g = lab('silent-sphinx'); expect(g.whyNotTouch(put(g, 0, 'sleeper'))).toMatch(/Silent Sphinx/);
-  });
   it('forgetting, copying, calm and storms', () => {
     let g = lab('waters-of-forgetting'); const f = play(g, 0, 'fifer'); expect(f.stone).toBe(true);
     g = lab('first-garden'); play(g, 0, 'goose-girl'); play(g, 0, 'milkmaid'); expect(g.player(0).hand.map((c) => c.def)).toEqual(['goose-girl']);
@@ -608,7 +597,7 @@ describe('new rooms', () => {
     g = lab('architects-dream'); for (const id of ['milkmaid', 'lacemaker', 'rhinoceros']) put(g, 0, id); expect(g.total(0, 0) - g.at(0, 0).reduce((n, c) => n + g.power(c), 0)).toBe(5);
   });
   it('opening rooms hand things out fairly', () => {
-    for (const id of ['golden-castle', 'hunting-wood', 'cabinet-of-wonders', 'carpet-bazaar']) {
+    for (const id of ['golden-castle', 'hunting-wood', 'cabinet-of-wonders', 'slow-ford', 'silent-sphinx', 'great-hall', 'iron-works']) {
       const g = Game.create({ seed: 3, decks: [blank, blank], rooms: [id, 'quiet-town', 'lily-pond'] });
       expect(problems(g.s), id).toEqual([]);
       expect(g.player(0).hand.length, id).toBe(g.player(1).hand.length);
@@ -623,7 +612,7 @@ describe('Stopped effects', () => {
   /** What the match screen is told when something doesn't happen. */
   const told = (g: Game, c: Card) => g.events.filter((e) => e.t === 'blocked' && e.uid === c.uid);
   it('name the room that stopped them', () => {
-    for (const [room, id, what] of [['abbey-in-the-oaks', 'milkmaid', 'unveil'], ['ruined-gallery', 'hooded-friar', 'display'], ['last-day', 'bubble-blower', 'hour']] as const) {
+    for (const [room, id, what] of [['abbey-in-the-oaks', 'milkmaid', 'unveil'], ['ruined-gallery', 'hooded-friar', 'display']] as const) {
       const g = watch(room), c = play(g, 0, id);
       expect(told(g, c), id).toMatchObject([{ what, srcRoom: 0 }]);
     }

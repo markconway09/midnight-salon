@@ -1,6 +1,7 @@
 import { tr, trn } from '../lang';
 import { CARDS, COLLECTION } from '../engine/cards';
 import { ARCHETYPES } from '../engine/decks';
+import { ROOMS } from '../engine/rooms';
 import { type Archetype, isPlayedOut, type Result, type Side, type State } from '../engine/types';
 import credits from '../art-credits.json';
 import { CHOICES, isOpen, type Look, practise, type Promotion, type Wins } from './looks';
@@ -168,6 +169,8 @@ export interface Payday {
   promoted: Promotion[];
   before: number;
   after: number;
+  /** The room that multiplied it all, and by how much. */
+  market: { name: string; times: number } | null;
 }
 
 /** Work out what a finished match pays in florins and mastery, update the museum, and say how. The purse never drops below zero. */
@@ -185,7 +188,9 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
   if (m.show.length) lines.push([tr('Museum visitors'), m.show.length]);
   const hung = m.show.map((x) => x.id), sets = setsOf(hung), shown = hung.filter((id) => deck.includes(id)), loved = hung.filter((id) => !deck.includes(id) && rnd() < LOVED);
   if (sets.length) lines.push([trn(sets.length, 'Set: {name}', 'Sets: {name}', { name: sets.map((x) => x.name).join(', ') }), setPay(hung)]);
-  const promoted = practise(wins, won, deck, shown, loved);
+  // Some rooms pay the winner more. Whoever loses never loses more for it.
+  const stall = won ? view.rooms.find((r) => r.open && ROOMS[r.def]?.pays) : undefined, market = stall ? { name: ROOMS[stall.def].name, times: ROOMS[stall.def].pays! } : null;
+  const promoted = practise(wins, won, deck, shown, loved, market?.times);
   for (const x of m.show) { x.left--; delete x.bought; }
   const gone = m.show.filter((x) => x.left <= 0).map((x) => x.id);
   const requests = m.requests.map((r) => {
@@ -194,9 +199,10 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
     if (r.have >= k.goal) lines.push([requestText(r), k.pay]);
     return { text: requestText(r), from, to: r.have, goal: k.goal, pay: k.pay };
   });
+  if (market) lines.push([market.name, (market.times - 1) * lines.reduce((n, [, v]) => n + v, 0)]);
   restock(m, true, wins, rnd);
   m.changed = false;
   const after = Math.max(0, lines.reduce((n, [, v]) => n + v, purse));
-  return { lines, requests, gone, shown, loved, promoted, before: purse, after };
+  return { lines, requests, gone, shown, loved, promoted, before: purse, after, market };
 }
 export const florins = (n: number) => trn(n, '{n} florin', '{n} florins');

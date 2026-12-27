@@ -17,7 +17,7 @@ import { fontReady } from './ui/fit';
 import { GOAL } from './engine/draft';
 import { closeDraft, draftScreen, lives, wins } from './ui/draft';
 import { matchScreen } from './ui/match';
-import { again, offerReturn, onMeeting, wander } from './ui/online';
+import { offerReturn, onMeeting, toLobby, wander } from './ui/online';
 import { takeUpBrush } from './ui/brush';
 import { menuScreen, playScreen } from './ui/menu';
 import { applyTable, museumScreen } from './ui/museum';
@@ -26,7 +26,7 @@ import { onNewTexts } from './ui/options';
 import { hallOf } from './ui/prizes';
 import { introduce, pathAfter } from './ui/onboard';
 import { meetDrafter, meetRival } from './ui/rivals';
-import { shelvesScreen } from './ui/shelves';
+import { leaveShelf, shelvesScreen } from './ui/shelves';
 import { studioScreen } from './ui/studio';
 import { listenToControls } from './ui/noises';
 import { setFancy } from './ui/tags';
@@ -108,7 +108,8 @@ onMeeting((t, mine) => {
     const face = STRANGERS[[...t.opponent].reduce((n, c) => n + c.charCodeAt(0), 0) % STRANGERS.length];
     // The other player isn't kept waiting for the introduction: the match goes on behind it as soon as it's closed.
     void ready.then(() => introduce(mine));
-    return matchScreen(t, mine.cards, { deckName: mine.name, face, home: tr('Main menu'), ready, leave: () => { location.hash = '#menu'; }, again, finished: (won) => pathAfter(mine, !!won) });
+    return matchScreen(t, mine.cards, { deckName: mine.name, face, home: tr('Back to the lobby'), ready, leave: toLobby, again: toLobby,
+      finished: (won) => ({ ...pathAfter(mine, !!won), next: tr('Back to the lobby'), last: true }) });
   });
 });
 
@@ -133,6 +134,7 @@ const routes: Record<string, () => void> = {
 let at = '';
 function route(): void {
   wander(location.hash, at);
+  if (!/^#(decks|edit|regular|online)\b(?!-)/.test(location.hash)) leaveShelf();
   at = location.hash;
   if (!location.hash.endsWith('match')) { table?.close(); table = null; music.scene('menu'); }
   (routes[location.hash.split('=')[0]] ?? routes['#menu'])();
@@ -153,6 +155,8 @@ takeUpBrush();
 warm(Object.values(store.looks).map((l) => l.border));
 startWindow();
 watchSteps();
+// Only cards are carried, and they have a way of their own. The browser would drag links and pictures about.
+document.addEventListener('dragstart', (e) => e.preventDefault());
 // The rooms behind the menus are fetched while you look at the first one, so the next is there when you walk in.
 const rooms: HTMLImageElement[] = [];
 setTimeout(() => { for (const n of ['play', 'library', 'draft', 'studio', 'compendium'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); } }, 500);

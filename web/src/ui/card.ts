@@ -68,9 +68,9 @@ const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' 
 
 export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
 /** The symbol for each thing a room can do to a card. */
-export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', hour: 'hour', touch: 'touch', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', cross: 'cross', doom: 'doom', veil: 'veil' };
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', back: 'undo', cross: 'cross', doom: 'doom', veil: 'veil' };
 /** Which of those cross out an ability, rather than being something that happens to the card. */
-export const strikes = (x: Clash) => ['unveil', 'display', 'hour', 'touch', 'sketch'].includes(x.what);
+export const strikes = (x: Clash) => ['unveil', 'display', 'sketch'].includes(x.what);
 
 /** Symbols for a card's abilities. On the table they also show whether a Touch is left, how far a Commission has got, and what the room is stopping. */
 function badges(d: CardDef, c?: Card, off: Clash[] = [], count?: string): HTMLElement | null {
@@ -132,7 +132,7 @@ function progress(c: Card, d: CardDef): HTMLElement | null {
   if (c.stone) return h('p.state', null, icon('stone'), tr('It has lost its abilities for as long as it’s on the table.'));
   if (c.snuffed && d.display) return h('p.state', null, tr('Put out. Its On Display ability doesn’t work any more.'));
   if (d.hushes && c.revealed) return h('p.state', null, c.mark ? tr('Waiting: the next card you play loses its abilities.') : tr('Its silence has been spent.'));
-  if (d.touch && c.mark && c.def === 'young-listener') return h('p.state', null, tr('Waiting: the next card you play gains +{n} Power.', { n: c.mark }));
+  if (d.pledges && c.mark) return h('p.state', null, tr('Waiting: the next card you play gains +{n} Power.', { n: c.mark }));
   if (d.touch) return h('p.state', null, c.touched ? tr('Already touched.') : tr('Not touched yet.'));
   if (d.commission) return h('p.state', null, c.done ? tr('Commission finished.') : tr('Progress: {progress} of {goal}.', { progress: c.progress, goal: d.commission.goal }));
   return null;

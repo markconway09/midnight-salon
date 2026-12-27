@@ -125,7 +125,8 @@ describe('a match between two people', () => {
     s.turn(0, []); expect(s.room.plans[0]).toHaveLength(3);
     s.turn(1, []);
     expect(s.room.turn).toBe(2);
-    expect(s.room.state!.rooms.every((r) => !r.cards[0].length && !r.cards[1].length)).toBe(true);
+    // Whatever a room brought when it opened is there, and nothing else.
+    expect(s.room.state!.rooms.every((r) => r.cards.every((cs) => cs.every((c) => c.created)))).toBe(true);
   });
   it('gives a turn back for as long as the hour hasn’t been played out', () => {
     const s = new Salon(), undo = (n = s.room.turn) => s.say(0, { t: 'undo', n }), backs = () => s.heard[0].filter((m) => m.t === 'back').length;
@@ -164,6 +165,17 @@ describe('a match between two people', () => {
     s.say(0, { t: 'ready', deck: deck(5) }); expect(s.room.playing).toBe(true);
     expect(s.last(0, 'turn')).toMatchObject({ n: 3, opening: true });
     expect(s.room.state!.players[1].deck.concat(s.room.state!.players[1].hand).filter((c) => !c.created).map((c) => c.def).sort()).toEqual([...deck(4)].sort());
+  });
+  it('waits in the lobby while somebody changes their deck', () => {
+    const s = new Salon(); s.say(1, { t: 'wait' }); expect(s.room.seats[1]!.ready).toBe(true); // Not in the middle of a match
+    s.say(0, { t: 'retreat' });
+    s.say(0, { t: 'ready', deck: deck(2) }); s.say(0, { t: 'wait' });
+    expect(s.last(1, 'room')!.foe).toMatchObject({ here: true, ready: false });
+    s.say(1, { t: 'ready', deck: deck(4) }); expect(s.room.playing).toBe(false);
+    s.say(1, { t: 'ready', deck: deck(6) }); s.say(0, { t: 'ready', deck: deck(5) }); expect(s.room.playing).toBe(true);
+    const all = (side: Side) => { const p = s.room.state!.players[side]; return [...p.deck, ...p.hand].filter((c) => !c.created).map((c) => c.def).sort(); };
+    expect([all(0), all(1)]).toEqual([[...deck(5)].sort(), [...deck(6)].sort()]);
+    expect(readMessage('{"t":"wait"}')).toEqual({ t: 'wait' });
   });
   it('closes when both have left, and frees a seat when one has', () => {
     const s = new Salon();

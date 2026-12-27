@@ -61,9 +61,13 @@ if (a.turns !== 7 || b.turns !== 7) fail(`they saw ${a.turns} and ${b.turns} hou
 say(`They asked for ${a.asked + b.asked} turns back and got ${a.backs + b.backs}`);
 if (!(a.backs + b.backs)) fail('nobody ever got a turn back');
 
-say('They play again.');
+say('They play again. Ada changes her mind about her deck first.');
 a.turns = b.turns = 0; a.view = b.view = null;
-a.link.ready(STARTER_DECKS[5].cards); b.link.ready(STARTER_DECKS[7].cards);
+a.link.ready(STARTER_DECKS[4].cards); await until('word that Ada is ready', () => b.link.foe?.ready);
+a.link.wait(); await until('word that Ada isn’t ready', () => b.link.foe && !b.link.foe.ready);
+b.link.ready(STARTER_DECKS[7].cards); await until('word that Ben is ready', () => a.link.foe?.ready);
+if (a.turns || b.turns) fail('the match began without Ada');
+a.link.ready(STARTER_DECKS[5].cards);
 await until('second match', () => a.turns >= 1 && b.turns >= 1);
 b.away = true; clearTimeout((b.link as unknown as { retry: undefined }).retry);
 const left = Date.now();

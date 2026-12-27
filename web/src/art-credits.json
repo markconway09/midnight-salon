@@ -76,6 +76,13 @@
   "licence": "CC0",
   "source": "https://www.metmuseum.org/art/collection/search/436114"
  },
+ "apotheosis-of-war": {
+  "title": "The Apotheosis of War",
+  "artist": "Vasily Vereshchagin",
+  "year": "1871",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Vasily_Vereshchagin_-_%D0%90%D0%BF%D0%BE%D1%84%D0%B5%D0%BE%D0%B7_%D0%B2%D0%BE%D0%B9%D0%BD%D1%8B_-_Google_Art_Project.jpg"
+ },
  "apprentice": {
   "title": "The Sorcerer's Apprentice",
   "artist": "Ferdinand Barth",
@@ -244,6 +251,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Godfried_Schalcken_-_Young_Girl_with_a_Candle_-_WGA20944.jpg"
  },
+ "candle-thief": {
+  "title": "Old Woman and Boy with Candles",
+  "artist": "Peter Paul Rubens",
+  "year": "c. 1616–17",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Peter_Paul_Rubens_-_Night_Scene_-_WGA20423.jpg"
+ },
  "cantina-dancer": {
   "title": "El Jaleo",
   "artist": "John Singer Sargent",
@@ -327,6 +341,13 @@
   "year": "1654",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Fabritius-vink.jpg"
+ },
+ "chameleon": {
+  "title": "A Chameleon",
+  "artist": "Ustad Mansur",
+  "year": "1612",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:A_chameleon_by_Ustad_Mansur.jpg"
  },
  "changeling": {
   "title": "The Princess and the Trolls",
@@ -523,6 +544,13 @@
   "year": "c. 1819–23",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Goya_Dog.jpg"
+ },
+ "drummer-boy": {
+  "title": "Drummer Boy",
+  "artist": "Thomas Couture",
+  "year": "1857",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Thomas_Couture_-_Drummer_Boy_-_76.23_-_Detroit_Institute_of_Arts.jpg"
  },
  "duelling-pierrot": {
   "title": "The Duel After the Masquerade",
@@ -798,11 +826,11 @@
   "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_(circle)_-_The_Man_with_the_Golden_Helmet_-_Google_Art_Project.jpg"
  },
  "golden-procession": {
-  "title": "The Golden Stairs",
-  "artist": "Edward Burne-Jones",
-  "year": "1880",
+  "title": "Spring",
+  "artist": "Lawrence Alma-Tadema",
+  "year": "1894",
   "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Edward_Burne-Jones_The_Golden_Stairs.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Lawrence_Alma-Tadema_-_Spring_-_Google_Art_Project.jpg"
  },
  "golden-stairs": {
   "title": "The Golden Stairs",
@@ -1722,11 +1750,11 @@
   "source": "https://commons.wikimedia.org/wiki/File:Honor%C3%A9-Victorin_Daumier_-_The_Print_Collector_-_1957.305_-_Art_Institute_of_Chicago.jpg"
  },
  "prizefighter": {
-  "title": "Both Members of This Club",
+  "title": "Stag at Sharkey’s",
   "artist": "George Bellows",
   "year": "1909",
   "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Both_Members_of_This_Club_George_Bellows.jpeg"
+  "source": "https://commons.wikimedia.org/wiki/File:George_Bellows_(American,_1882-1925)_-_Stag_at_Sharkey%27s_-_1922.1133_-_Cleveland_Museum_of_Art.jpg"
  },
  "prophecy-bough": {
   "title": "The Golden Bough",
@@ -1966,6 +1994,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Walhalla_(1896)_by_Max_Br%C3%BCckner.jpg"
  },
+ "room.homeward-beach": {
+  "title": "Return from Fishing",
+  "artist": "Joaquín Sorolla",
+  "year": "1894",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Joaqu%C3%ADn_Sorolla_y_Bastida_-_La_vuelta_de_la_pesca.jpg"
+ },
  "room.horse-fair": {
   "title": "The Horse Fair",
   "artist": "Rosa Bonheur",
@@ -1979,6 +2014,13 @@
   "year": "c. 1470",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Hunt_in_the_forest_by_paolo_uccello.jpg"
+ },
+ "room.iron-works": {
+  "title": "The Iron Rolling Mill",
+  "artist": "Adolph Menzel",
+  "year": "1872–75",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Adolph_Menzel_-_Eisenwalzwerk_-_Google_Art_Project.jpg"
  },
  "room.isle-of-the-dead": {
   "title": "Isle of the Dead",
@@ -2294,6 +2336,13 @@
   "year": "c. 1435",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Saint_Luke_Drawing_the_Virgin_MFA_Boston.jpg"
+ },
+ "saint-martin": {
+  "title": "Saint Martin and the Beggar",
+  "artist": "El Greco",
+  "year": "1597–99",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:El_Greco_(Domenikos_Theotokopoulos),_Saint_Martin_and_the_Beggar,_1597-1599,_NGA_1164.jpg"
  },
  "samson": {
   "title": "The Death of Samson",

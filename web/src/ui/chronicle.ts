@@ -13,16 +13,17 @@ import { save, store } from './store';
 type Bit = Node | string | null;
 
 /** Why something didn't happen. */
-const stopped = (what = 'unveil') => (what === 'unveil' ? tr('its Unveil doesn’t happen') : what === 'display' ? tr('its On Display doesn’t work here') : what === 'hour' ? tr('its Hour’s end doesn’t happen here') : tr('it’s stopped'));
+const stopped = (what = 'unveil') => (what === 'unveil' ? tr('its Unveil doesn’t happen') : what === 'display' ? tr('its On Display doesn’t work here') : tr('it’s stopped'));
 /** "You get 2 more candles next hour." */
 export function candleNote(e: GameEvent, mine: boolean): string {
   const by = e.n ?? 1, n = Math.abs(by);
+  if (e.when === 'stolen') return tr(mine ? 'You steal a candle' : 'They steal a candle');
   if (e.when === 'now') {
     const what = trn(n, '{n} candle', '{n} candles');
     return by < 0 ? tr(mine ? 'You use up {what}' : 'They use up {what}', { what }) : tr(mine ? 'You get {what} now' : 'They get {what} now', { what });
   }
   const what = by < 0 ? trn(n, '{n} fewer candle', '{n} fewer candles') : trn(n, '{n} more candle', '{n} more candles');
-  const when = { next: tr('next hour'), always: tr('every hour'), last: tr('in the last hour') }[e.when ?? 'next'];
+  const when = { next: tr('next hour'), always: tr('every hour'), last: tr('in the last hour') }[(e.when ?? 'next') as 'next'];
   return tr(mine ? 'You get {what} {when}' : 'They get {what} {when}', { what, when });
 }
 
@@ -157,6 +158,9 @@ export function chronicle(me: Side, opponent: string) {
           break;
         case 'ready': say(sub, 'touch', '{card} can be touched again', { card: it }); break;
         case 'candles': add(sub, null, candleNote(e, mine)); break;
+        case 'due': say(sub, 'hour', '{room} acts at the end of this hour', { room: room() }); break;
+        case 'widen': add(sub, null, tr(mine ? 'Your hand can hold {n} more cards' : 'Their hand can hold {n} more cards', { n: e.n! })); break;
+        case 'reprint': if (c && c.def !== 'hidden') say(sub, 'change', '{card} now has Cost {cost} and Power {power}', { card: it, cost: g.costOf(c), power: minus(g.raw(c)) }); break;
         case 'room': if (e.room !== undefined) say(sub, null, '{room} takes effect', { room: room() }); break;
         case 'stake': add(false, 'coin', mine ? tr('You raise the stakes') : tr('{opponent} raises the stakes', { opponent })); break;
         case 'end':

@@ -3,6 +3,7 @@ import credits from '../src/art-credits.json';
 import { CARDS, COLLECTION } from '../src/engine/cards';
 import { STARTER_DECKS } from '../src/engine/decks';
 import { Game } from '../src/engine/game';
+import { ROOM_LIST } from '../src/engine/rooms';
 import { problems } from '../src/engine/trace';
 import type { Card, Intent, Side } from '../src/engine/types';
 
@@ -72,6 +73,14 @@ describe('Caprichos', () => {
   });
   it('and every picture in the game may be shared anywhere, not just in the US', () => {
     for (const [id, c] of Object.entries(credits as Record<string, { licence: string }>)) expect(c.licence, id).toMatch(/^(Public domain|CC0|No restrictions|CC BY [\d.]+)$/);
+  });
+  it('and no painting is used for two cards, unless one of them steps out of the other’s picture', () => {
+    const by = new Map<string, string[]>();
+    for (const [id, c] of Object.entries(credits as Record<string, { source: string }>)) by.set(c.source, [...(by.get(c.source) ?? []), id].sort());
+    expect([...by.values()].filter((ids) => ids.length > 1).sort()).toEqual([['cub', 'mother-bear'], ['fairy', 'fairy-court']]);
+    // And every card and room has one.
+    for (const c of COLLECTION) expect(credits, c.id).toHaveProperty([c.id]);
+    for (const r of ROOM_LIST) expect(credits, r.id).toHaveProperty([`room.${r.id}`]);
   });
   it('the Blind Guitarist and the Burial of the Sardine bend the hand', () => {
     const g = lab(), k = g.give(0, 'sun-king')!, m = g.give(0, 'three-riders')!;

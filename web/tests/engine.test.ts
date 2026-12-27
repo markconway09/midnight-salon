@@ -6,7 +6,7 @@ import { ROOM_LIST } from '../src/engine/rooms';
 import { DECK_SIZE, HAND_LIMIT, type Card, type Side } from '../src/engine/types';
 import { playOut } from './play';
 
-const PLAIN = ['field-of-crows', 'lily-pond', 'steam-railway'];
+const PLAIN = ['field-of-crows', 'lily-pond', 'quiet-town'];
 const blank = STARTER_DECKS[3].cards;
 /** A match with dark rooms and empty hands, so each test controls exactly what is on the table. */
 function lab(rooms = PLAIN): Game {
@@ -47,9 +47,9 @@ describe('collection', () => {
     expect(new Set(STARTER_DECKS.map((d) => d.id)).size).toBe(STARTER_DECKS.length);
     expect(new Set(STARTER_DECKS.map((d) => d.name)).size).toBe(STARTER_DECKS.length);
   });
-  it('fills the shelves: two or more decks for every archetype, and each archetype on one shelf', () => {
-    expect(SHELVES.flat().sort()).toEqual(Object.keys(ARCHETYPES).sort());
-    for (const tag of SHELVES.flat()) expect(standing(STARTER_DECKS, tag).length, tag).toBeGreaterThanOrEqual(2);
+  it('fills the bookcase: two or more decks for every archetype, and one place for each', () => {
+    expect(SHELVES.slice().sort()).toEqual(Object.keys(ARCHETYPES).sort());
+    for (const tag of SHELVES) expect(standing(STARTER_DECKS, tag).length, tag).toBeGreaterThanOrEqual(2);
     for (const d of STARTER_DECKS) {
       expect(d.tags.length, d.id).toBeGreaterThanOrEqual(1);
       expect(d.tags.length, d.id).toBeLessThanOrEqual(MAX_TAGS);
@@ -258,13 +258,6 @@ describe('Touch', () => {
     touch(g, 0, singer, s);
     expect(g.raw(s)).toBe(16);
   });
-  it('happens twice in the Great Hall', () => {
-    const g = lab(['great-hall', 'lily-pond', 'field-of-crows']);
-    g.s.rooms[0].open = true;
-    const s = put(g, 0, 'sleeper');
-    touch(g, 0, s);
-    expect(g.raw(s)).toBe(24);
-  });
   it('is reset when the card goes back to hand', () => {
     const g = lab();
     const s = put(g, 0, 'sleeper');
@@ -361,13 +354,12 @@ describe('Commissions', () => {
 });
 
 describe('Hour’s end', () => {
-  it('Evening Bell counts unspent candles, and the Slow Ford doubles it', () => {
-    const g = lab(['slow-ford', 'lily-pond', 'field-of-crows']);
-    g.s.rooms[0].open = true;
+  it('Evening Bell counts unspent candles', () => {
+    const g = lab();
     const b = put(g, 0, 'evening-prayer');
     g.player(0).candles = 2;
     g.resolve([[], []]);
-    expect(g.raw(b)).toBe(CARDS['evening-prayer'].power + 4);
+    expect(g.raw(b)).toBe(CARDS['evening-prayer'].power + 2);
   });
   it('events name the card behind each effect', () => {
     const g = lab();
@@ -390,7 +382,7 @@ describe('whole matches', () => {
       }
     }));
     for (const p of g.s.players) {
-      expect(p.hand.length).toBeLessThanOrEqual(HAND_LIMIT);
+      expect(p.hand.length).toBeLessThanOrEqual(HAND_LIMIT + p.wide);
       for (const z of [p.hand, p.deck, p.discard, p.destroyed]) for (const c of z) {
         expect(c.room).toBe(-1); expect(seen.has(c.uid)).toBe(false); seen.add(c.uid);
       }

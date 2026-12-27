@@ -143,9 +143,11 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     // Sketches hang from pins on the picture itself, so they don't take a space from either side.
     const pins = [h('div.pins'), h('div.pins')];
     pins[foe].classList.add('theirs'); pins[me].classList.add('mine');
-    const scene = h('div.scene', null, h('div.drapes', null, h('i'), h('i')), plate, scores[foe], scores[me], pins[foe], pins[me]);
+    // Lights up in the hour that this room does something at the end of, and says so once it's over.
+    const soon = h('span.soon', { hidden: true });
+    const scene = h('div.scene', null, h('div.drapes', null, h('i'), h('i')), plate, scores[foe], scores[me], soon, pins[foe], pins[me]);
     // A long rule is written smaller, so it never runs off the picture.
-    const fit = () => { if (scene.clientHeight) shrink(sign, scene.clientHeight - parseFloat(getComputedStyle(plate).bottom) - 12); };
+    const fit = () => { if (scene.clientHeight) shrink(sign, scene.clientHeight - parseFloat(getComputedStyle(plate).bottom) - 12 - soon.offsetHeight); };
     new ResizeObserver(fit).observe(scene);
     scores[foe].classList.add('theirs'); scores[me].classList.add('mine');
     rows[foe].classList.add('theirs'); rows[me].classList.add('mine');
@@ -154,7 +156,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const notes = h('div.notes', { role: 'status' });
     const el = h('section.bay.dark', { 'data-room': r }, rows[foe], scene, rows[me], notes, drop);
     el.addEventListener('click', (e) => { if (selected !== null && !busy && !over && !(e.target as Element).closest('.card, .plate, .drop')) tryAct(r); });
-    return { el, name, text, fit, scene, scores, rows, pins, notes, says: '', said: '', drop, was: [0, 0], claim: null as Side | null };
+    return { el, name, text, fit, scene, soon, scores, rows, pins, notes, says: '', said: '', drop, was: [0, 0], claim: null as Side | null };
   });
   const touchBtn = h('button.touch-now', { onclick: () => tryTouch() }, icon('touch'), tr('Touch#do'));
 
@@ -214,10 +216,10 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
 
   /** What the room stops a card from doing. Once it's face up, its Unveil and anything the room did to it are in the past. */
   const offOf = (g: Game, c: Card): Clash[] => (c.room < 0 || c.def === 'hidden' ? []
-    : g.clashes(c, c.room).filter((x) => !c.revealed || ['display', 'hour', 'touch', 'pinned'].includes(x.what)));
+    : g.clashes(c, c.room).filter((x) => !c.revealed || ['display', 'pinned'].includes(x.what)));
 
   /** How things stand for a card in a room. Says nothing when its ability won't happen there anyway, or only at the very end. */
-  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
+  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
   const numbers = (g: Game, c: Card): Numbers => {
     const d = defOf(c), seen = seenOf(g, c), own = g.raw(c);
     // A discount is only on the card once it has been seen arriving.
@@ -318,6 +320,9 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         b.rows[side].style.setProperty('--spaces', String(g.spaces(r) ?? ROOM_SPACES)); b.rows[side].style.setProperty('--n', String(room.cards[side].length));
       }
       b.el.classList.toggle('locked', room.lock[me] === s.hour);
+      const due = room.open && def.due === s.hour && !s.result, gone = room.open && g.finished(r), note = due ? tr('At the end of this hour') : gone ? tr('Used up') : '';
+      b.el.classList.toggle('due', due); b.el.classList.toggle('used', gone);
+      if (b.soon.textContent !== note) { b.soon.hidden = !note; b.soon.replaceChildren(...(note ? [icon(due ? 'hour' : 'check'), note] : [])); b.fit(); }
     });
     tally(g);
     // Both hands are held in a fan, yours a shallow one. A bigger hand is spread flatter.
@@ -463,7 +468,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     // The same goes for how things stand for the card, which is often about the whole table.
     const views = why.map((no, r) => (!c || no || moving ? undefined : outlookOf(g, c, r))), alike = views.filter(Boolean).length > 1 && views.every((v) => !v || v.text === views.find(Boolean)!.text);
     bays.forEach((b, r) => {
-      const no = why[r], bad = !c || no || (moving && r === c.room) ? [] : g.clashes(c, r).filter((x) => !moving || ['display', 'hour', 'touch', 'pinned'].includes(x.what));
+      const no = why[r], bad = !c || no || (moving && r === c.room) ? [] : g.clashes(c, r).filter((x) => !moving || ['display', 'pinned'].includes(x.what));
       for (const x of bad) if (x.by !== undefined) held.get(x.by)?.el.classList.add('culprit');
       b.el.classList.toggle('clash', bad.some((x) => x.by === undefined));
       const view = alike && at !== r ? undefined : views[r];
@@ -957,7 +962,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           sound.clock();
           if (e.n === 1) sound.owl(); else if (e.n === HOURS) sound.dawn();
           banner(null, e.n === HOURS ? tr('Last hour') : tr('Hour {n}', { n: e.n! }));
-          say([e.n === HOURS ? tr('The last hour before dawn.') : tr('Hour {n} of {hours}.', { n: e.n!, hours: HOURS }), e.snap.players[me].flatHour === e.n ? tr('Every card costs 4.') : e.snap.players[me].taxHour === e.n ? tr('Your cards cost 1 more.') : ''].join(' ').trim());
+          say([e.n === HOURS ? tr('The last hour before dawn.') : tr('Hour {n} of {hours}.', { n: e.n!, hours: HOURS }), e.snap.players[me].flatHour === e.n ? tr('Every card costs 4.') : e.snap.players[me].taxHour === e.n ? tr('Your cards cost 1 more, up to 6.') : ''].join(' ').trim());
           await wait(950); break;
         }
         case 'open': {
@@ -1094,7 +1099,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         }
         case 'blocked': {
           redraw();
-          const what = e.what ?? 'unveil', name = { unveil: tr('Unveil'), display: tr('On Display'), hour: tr('Hour’s end') }[what as string];
+          const what = e.what ?? 'unveil', name = { unveil: tr('Unveil'), display: tr('On Display') }[what as string];
           // The room has already lit up if it's the room's doing. A card gets the same treatment.
           if (e.src !== undefined) { ribbon(e.src, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'loss'); await wait(380); }
           flash(e.uid, 'shake'); ribbon(e.uid!, CLASH_ICON[what], name ? tr('No {name}', { name }) : tr('Stopped'), 'no');
@@ -1202,9 +1207,29 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         case 'steal': stroke(from, rectOf(e.uid), 'plain'); await wait(200); sound.steal(); say(tr('{who} changed sides.', { who })); redraw(); await wait(900); break;
         case 'snuff': stroke(from, rectOf(e.uid), 'loss'); sound.snuff(); redraw(); flash(e.uid, 'loss', tr('Put out')); await wait(700); break;
         case 'stake': redraw(); raised(e.side!); await wait(1000); break;
+        case 'due': {
+          const b = bays[e.room!], name = ROOMS[e.snap.rooms[e.room!].def].name;
+          redraw(); sound.due(e.snap.rooms[e.room!].def);
+          b.el.classList.remove('warns'); void b.el.offsetWidth; b.el.classList.add('warns');
+          say(tr('**{room}** acts at the end of this hour. {text}', { room: name, text: ROOMS[e.snap.rooms[e.room!].def].text }));
+          await wait(1500); b.el.classList.remove('warns'); break;
+        }
+        case 'widen': redraw(); sound.unveil(); floatAt((e.side === me ? handBox : foeHand).getBoundingClientRect(), 'note', tr('Room for {n} more cards', { n: e.n! })); await wait(620); break;
+        case 'reprint': {
+          if (!visible || !card) { redraw(); break; }
+          sound.transform(); redraw(); flash(e.uid, 'glow'); ribbon(e.uid!, 'change', tr('Cost {cost}, Power {power}', { cost: new Game(e.snap).costOf(card), power: minus(card.base + card.mod) }));
+          await wait(760); break;
+        }
         case 'candles': {
           redraw(); sound.unveil();
-          const n = e.n ?? 0, to = (e.side === me ? candles : foeName).getBoundingClientRect(), good = n > 0, when = { now: tr('now'), next: tr('next hour'), always: tr('every hour'), last: tr('in the last hour') }[e.when ?? 'next'];
+          if (e.when === 'stolen') {
+            // It goes from one side's candles to the other's, by way of the thief.
+            const [out, home] = [e.side === me ? foeName : candles, e.side === me ? candles : foeName].map((x) => x.getBoundingClientRect());
+            stroke(out, from ?? home, 'loss'); floatAt(out, 'loss', '−1'); await wait(300);
+            stroke(from ?? out, home, 'gain'); say(`${candleNote(e, e.side === me)}.`);
+            await wait(200); floatAt(home, 'note', `+1 ${tr('now')}`); await wait(700); break;
+          }
+          const n = e.n ?? 0, to = (e.side === me ? candles : foeName).getBoundingClientRect(), good = n > 0, when = { now: tr('now'), next: tr('next hour'), always: tr('every hour'), last: tr('in the last hour') }[(e.when ?? 'next') as 'next'];
           stroke(from, to, good ? 'gain' : 'loss');
           say(`${candleNote(e, e.side === me)}.`);
           await wait(160); floatAt(to, 'note', `${signed(n)} ${when}`);
@@ -1370,6 +1395,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         h('li.total', null, h('span', null, tr('Your purse')), h('span', null, icon('coin'), purse))),
       pay.shown.length ? h('p.twice', null, tr(won ? 'On show in your museum, so 2 mastery points instead of 1: {cards}.' : 'On show in your museum, so 1 mastery point even without a win: {cards}.', { cards: named(pay.shown) })) : null,
       pay.loved.length ? h('p.twice', null, tr('Visitors loved these, so 1 mastery point each: {cards}.', { cards: named(pay.loved) })) : null,
+      pay.market && h('p.twice', null, tr('{room} doubled your florins and mastery points.', { room: pay.market.name })),
       promotions(pay.promoted),
       more?.note,
       pay.gone.length ? h('p.hint', null, trn(pay.gone.length, '{cards} has left your museum.', '{cards} have left your museum.', { cards: named(pay.gone) })) : null,

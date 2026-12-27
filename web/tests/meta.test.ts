@@ -19,6 +19,16 @@ describe('florins', () => {
   it('pays the stake and ticket sales for a win', () => {
     expect(payday(3, { winner: 0, florins: 4, reason: 'rooms' }).pay.after).toBe(3 + 4 + DOOR);
   });
+  it('pays the winner double with the Carpet Bazaar open, and costs the loser nothing more', () => {
+    const open = (g: Game) => { g.s.rooms[1].def = 'carpet-bazaar'; g.s.rooms[1].open = true; }, wins: Record<string, number> = {};
+    const { pay } = payday(3, { winner: 0, florins: 4, reason: 'rooms' }, open);
+    expect(pay.after).toBe(3 + 2 * pay.lines.slice(0, -1).reduce((n, [, v]) => n + v, 0)); expect(pay.lines.at(-1)![0]).toBe('The Carpet Bazaar'); expect(pay.market).toEqual({ name: 'The Carpet Bazaar', times: 2 });
+    expect(payday(9, { winner: 1, florins: 4, reason: 'rooms' }, open).pay).toMatchObject({ after: 9 - 4 + DOOR, market: null });
+    expect(payday(9, { winner: null, florins: 0, reason: 'draw' }, open).pay).toMatchObject({ after: 9 + DOOR, market: null });
+    const g = Game.create({ seed: 4, decks: [deck, deck] }), m = newMuseum(); open(g); m.requests = []; m.show = [{ id: deck[0], left: 2 }];
+    settle(m, 0, g.s, { winner: 0, florins: 1, reason: 'retreat' }, 0, deck, g.totals(), wins, half); expect([wins[deck[0]], wins[deck[1]]]).toEqual([4, 2]);
+    g.s.rooms[1].open = false; expect(settle(m, 0, g.s, { winner: 0, florins: 1, reason: 'retreat' }, 0, deck, g.totals(), wins, half).market).toBe(null);
+  });
   it('never takes the purse below zero', () => {
     const { pay } = payday(1, { winner: 1, florins: 8, reason: 'rooms' });
     expect(pay.lines[0]).toEqual(['Stake lost', -1]);

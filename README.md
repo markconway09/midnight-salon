@@ -177,7 +177,7 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
 
 ## Ways to play
 
-- **Regular:** take your own deck or one of the 75 ready-made ones off the bookcase. The florin on the top shelf plays a random one, different each match.
+- **Regular:** take your own deck or one of the 75 ready-made ones off the bookcase. The florin in the bookcase plays a random one, different each match.
 - **Draft:** entering costs 10 florins. First choose one of three house rules, which both players follow in every match of the draft. Then pick one card of three, twelve times,
   and play bots that drafted their decks the same way. Five wins or three losses end it, and each win pays 3 florins. After five wins you get a prize: a candlestick,
   a clock or a velvet for your table, a hall for your museum, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought, and "Your prizes" in Your museum changes
@@ -185,6 +185,7 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
   fades a moment later. Once you own them all, a won draft pays 15 florins extra instead.
 - **Online:** a regular match against a friend. One of you gets a code of five letters, the other types it in, and the match starts. The code goes on working while you're in other menus.
   Each hour lasts at most 60 seconds, which is once round for the minute hand of the watch. When it's back at the top, the cards you've placed are your turn. Against bots there's no limit.
+  After a match you're both back in the lobby. There you can take another deck, change one or look around the other menus, and the next match starts when you've both pressed Ready.
   If somebody loses the connection, the clock starts again at 60 seconds, and if they're still gone when the hour ends they forfeit. If the game was closed, it offers to go back to the match when you open it.
 
 ## Getting around
@@ -192,7 +193,7 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
 The main menu is one painting: the door is Play, the table is Build decks, the left wall is Your museum, the pictures leaning on the right are the Studio, and the Archduke is the
 Compendium. Play is a second painting: the pictures in the middle of the floor are a regular match, the archway is Online and the table is Draft. Every other screen is a room too, painted by
 someone who stood in it. Right-click, Escape or the small arrow by the title goes back, and closes a window if one is open. During a match a right-click only shows a card's info.
-In the main menu, going back opens Options, where you can turn on full screen.
+In the main menu, going back opens Options, where you can turn on full screen. The bar with the title, the arrow and the filters stays in view while a screen scrolls.
 
 ## Your museum
 
@@ -223,9 +224,12 @@ The levels and what they open are in `web/src/ui/looks.ts`.
 
 ## Decks
 
-The bookcase holds one or two archetypes per shelf and at least two decks for each. Play and Build decks both open it. In Build decks you can start a new deck, edit your own,
-or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`), which decide where it stands; `SHELVES` says which archetypes share a shelf.
-A search box above the shelves finds the decks with a card in them, and In your museum leaves only decks with paintings from your walls, those with most of them first.
+The bookcase has a compartment of the same size for each of the 28 archetypes, one for your own decks, and one for the random florin (in Build decks, a blank book). All of them fit in the window at once.
+Each shows one book facing you and the others by their spines, up to seven. Click one to walk up to it: its books turn to show their covers, as large as the window allows. Escape, a right-click and the arrow step back to the whole case.
+The cover of a ready-made deck is the portrait of the painter who plays it; one of your own takes its most expensive card. After adding a deck, run `node covers.mjs` in `tools/` for its small cover.
+
+Play and Build decks both open the bookcase. In Build decks you can start a new deck, edit your own, or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`) and stands with both;
+`SHELVES` is the order of the archetypes. A search box above the shelves finds the decks with a card in them, and In your museum leaves only decks with paintings from your walls, those with most of them first.
 The tests check that every archetype has two decks, that every card is in at least one of them, and that a deck has at least three cards of each archetype it claims.
 
 ## Where things are
@@ -255,7 +259,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/path.ts`, `onboard.ts` | Opening the decks one archetype at a time: the order and the texts, and the windows around it. |
 | `web/src/ui/lesson.ts`, `tutorial.ts` | The first match: the cards, moves and texts, and the Librarian who walks you through it. |
 | `web/src/net/scripted.ts` | The `Table` for that match, where the opponent's moves are written down. |
-| `web/src/ui/online.ts` | Meeting a friend: the code, playing again and going back to a match. |
+| `web/src/ui/online.ts` | Meeting a friend: the code, the lobby between matches and going back to a match. |
 | `web/src/ui/back.ts` | What a right-click, Escape and the arrow do. |
 | `web/src/ui/decks.ts` | The deck editor. |
 | `web/src/ui/match.ts` | The match screen. `play()` holds the pacing of every effect. |
@@ -266,7 +270,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/looks.ts` | Mastery: the levels, the borders, floating effects and filters they open, and what a made card wears. |
 | `web/src/ui/live.ts` | The borders that move. One hidden sheet draws them all on the graphics card, and each card gets its own piece. |
 | `web/src/ui/studio.ts` | The Studio, and the window that changes how a card looks. |
-| `web/src/ui/chronicle.ts` | The match log beside the rooms. |
+| `web/src/ui/chronicle.ts` | The match log, which lies over the table. |
 | `web/src/ui/motion.ts` | How cards tilt, swing, fly, turn over and get painted. |
 | `web/src/ui/fire.ts` | How a destroyed painting burns. |
 | `web/src/ui/light.ts` | The light that brings Power on loan: the ray, the gleam over the painting, and the sum that sinks into the number. |
@@ -279,6 +283,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
 | `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, books and oak (`tools/spines.mjs`). The main menu's gallery, the big curtain, the pointer and the draft prizes are cut by `tools/table-art.mjs`. |
+| `web/public/ui/covers/` | Small covers for the bookcase, made from the paintings by `tools/covers.mjs`. |
 | `web/public/ui/rooms/` | The rooms behind the menus and the halls of your museum, cut and darkened by `tools/rooms.mjs`. |
 | `web/public/ui/rim/`, `web/public/ui/motes/` | Borders and floating effects for cards, cut by `tools/looks.mjs`, with a close-up of each in `swatches/` for the Studio, and the pieces of the moving borders in `live/`. |
 | `web/src/ui/glyphs.json` | The symbols, fetched by `tools/icons.mjs`. |
@@ -316,6 +321,7 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 `tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins, the auction and your museum.
 `tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
 `tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
+`tests/rooms.test.ts` covers the rooms that bring cards, act at the end of one hour or send cards home, and `tests/handed-on.test.ts` promises of Power, stolen candles and cards that change shape.
 `tests/first.test.ts` covers who reveals first, and `tests/maker.test.ts` which card or room a made card names, and whose looks it wears.
 `tests/path.test.ts` covers the order in which decks open, `tests/tutorial.test.ts` the first match and `tests/save.test.ts` what an old and a new save start with.
 
@@ -325,6 +331,7 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 2. Cards that were moved arrive, and every card that was played is laid face down in its room. They all lie there for a second, however fast you've set matches and wherever you click. Then those cards are revealed one by one, starting with whoever is winning.
    That's the player winning more rooms, then the one with more total Power, and if that's level too, it's chance. Rooms that opened and Hour's start abilities count.
    Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
+   A room that acts at the end of this hour says so before anybody plans: it glows, makes its sound, and keeps a tag until it has acted.
    A card behind a veil stays face down and counts for nothing. In hour 6 those are revealed after all the others, in the order they were played.
 3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, each player's lost pile after their table, then finished Commissions pay out.
    When hour 6 is over, cards that climb out of the lost pile at the end of the match do it before the rooms are counted.
@@ -367,6 +374,7 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 - `touch`: once per match, when the player taps it on the table
 - `commission`: a goal, what counts towards it, and a reward paid at the end of the hour
 - `start`: at the start of every hour
+- `handStart`: at the start of every hour while it's in your hand
 - `onAllyDrawn` and `onAllyGiven`: when you draw a card, and when one joins your hand from anywhere else
 - `sketch`: makes the card a Sketch. It has no Power, takes no space, does this once when it's revealed and is then banished
 - `onDuel`: when this card has fought a duel, whichever side started it
@@ -387,13 +395,14 @@ A card that another card or a room makes gets a `maker`, which its info window n
 `mobile` lets the player move a card: `'once'`, `'always'`, or `'gathered'` for the hour after a Gather.
 `g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie. Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
 `player.stats.full` counts the hours in which a player spent every candle, and burning them counts as spending.
-`g.vow(card, what)` promises something to the next card its owner plays. The player holds the promise, so it's kept even if the card that made it is gone.
+`g.vow(card, what)` promises something to the next card its owner plays, and a card that does this has `pledges`, so the bots know the order matters. The player holds the promise, so it's kept even if the card that made it is gone.
 `g.bury(side)` puts the top card of a deck on the lost pile, or the card you give it, and counts as a discard. `g.exhume(card, room)` brings a lost card back with its Power changes and lets its Unveil happen,
 once per match for each card. `g.graves(side)` lists the ones that can still come back, the newest first, and a card that exhumes others has `digs: true`, so the bots know what their lost cards are worth.
 `g.drink(card, n)` takes Power from the strongest enemy card in the room and gives it to that card. `player.stats.drained` counts all the Power a player's cards have taken from the other side.
 An On Display ability can also add to every drink (`drink`) or to how many cards a hand holds (`hand`), or win its room whatever the Power there (`claims`). Ask `g.winning(room)` who is winning a room, not its totals.
 `player.senses` lists the Senses a player has played, for My Only Desire. `kept: true` stops a card from turning up by chance.
 `g.call(card)` lets the player move one other card to that card's room in the next hour.
+`g.lure(card, room, by)` takes an enemy card to the other side of the table, `g.pinch(side)` steals a candle, `g.pace(side, n)` sets a player's candles, and `g.reprint(card, cost, power)` gives a card new numbers.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 
 An ability that has started always finishes, even if its card has left the table since. So use `g.spot(card)` for the room it works on, not `card.room`:
@@ -409,10 +418,13 @@ Every event carries a `beat`, the step of the hour it belongs to: one card playe
 ongoing effects have changed, and each card and room total changes once: light falls on it from whatever lends the Power, gold for more and blue for less, and the sum sinks into the number (`light.ts`). In between, a room's total only moves towards where the step will leave it.
 A new kind of step in `game.ts` needs a call to `step()`. The tests play matches between the ready-made decks and check that the numbers shown are the real ones after every step.
 
-## Adding rooms that stop things
+## Adding rooms
+
+A room that acts at the end of one hour has `due: 3`, and everything around it follows: the warning when that hour starts, the tag on its sign, and never being picked as a new room once the hour has passed.
+`spent(g, room)` says when a room has done all it will, `onOpen` is for what it brings when it opens, and `pays: 2` doubles what the winner gets.
 
 Before a card is played, `clashes()` in `game.ts` lists what a room or an enemy card would stop. The match screen shows that list as crossed-out symbols.
-A new rule that stops an ability needs a line there, and a `blocked` event where it takes effect, so the player sees it both before and after.
+`rejects: true` sends played cards back to the hand. A new rule that stops an ability needs a line there, and a `blocked` event where it takes effect, so the player sees it both before and after.
 
 ## Sound
 
@@ -485,5 +497,5 @@ The gilded frame around every window is a Venetian carved frame from the 1600s (
 and the plainer one around rooms is from the Wellcome Collection ([source](https://commons.wikimedia.org/wiki/File:Picture_frame_Wellcome_L0051764.jpg), CC BY 4.0).
 Both were cropped and recoloured.
 
-The books on the shelves are 14 real bindings photographed by the British Library ([source](https://commons.wikimedia.org/wiki/Category:Book_spines), CC0), and the bookcase is the oak from
+The spines of the books are 14 real bindings photographed by the British Library ([source](https://commons.wikimedia.org/wiki/Category:Book_spines), CC0), and the bookcase is the oak from
 Anonimski's [16 wood samples](https://commons.wikimedia.org/wiki/File:16_wood_samples.jpg) (CC0). The tarot cards are from the Visconti-Sforza deck, painted by Bonifacio Bembo's workshop in the mid 15th century.

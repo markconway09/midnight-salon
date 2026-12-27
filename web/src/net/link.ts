@@ -104,6 +104,8 @@ export class Link {
   /** Nothing more will come from this one. */
   get dead(): boolean { return this.closed; }
   ready(deck: string[]): boolean { this.me.deck = deck; return this.send({ t: 'ready', deck }); }
+  /** Not ready any more. */
+  wait(): boolean { return this.send({ t: 'wait' }); }
   seen(): void { this.mine.seen = this.have; this.send({ t: 'seen', n: this.have }); }
   turn(intents: Intent[]): void { this.mine.turn = { n: this.have, intents }; this.send({ t: 'turn', n: this.have, intents }); }
   /** Ask for your turn back. Until the server agrees it stays sent, so the two of you can never disagree about it. */

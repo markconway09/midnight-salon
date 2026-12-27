@@ -102,6 +102,10 @@ export const VOICES: Record<string, (k: number) => void> = {
   'ruined-gallery': (k) => clip('rubble', 0.55 * k),
   'abbey-in-the-oaks': (k) => { clip('breeze', 0.5 * k); clip('crow', 0.22 * k, 0.9, 0.9); },
   'opera-stage': (k) => clip('applause', 0.5 * k),
+  // A boat pulled up the sand, and the sea behind it.
+  'homeward-beach': (k) => { clip('sea', 0.5 * k, 0, 1.12); clip('shove', 0.6 * k, 0.5, 0.8); clip('terns', 0.25 * k, 0.9); },
+  // Hammers on hot iron, and the engine that drives the rollers.
+  'iron-works': (k) => { clip('steam', 0.5 * k); for (const [t, r] of [[0.25, 0.6], [0.7, 0.56], [1.15, 0.62]]) clip('sword', 0.35 * k, t, r); clip('hearth', 0.5 * k, 0.3, 0.8); },
   'prison-of-stairs': (k) => clip('chain', 0.8 * k, 0, 0.9),
   'rainy-street': (k) => clip('rain', 0.6 * k),
   'night-cafe': (k) => clip('cafe', 0.65 * k),
@@ -190,6 +194,8 @@ export const sound = {
     if (now - (spoken.get(id) ?? -1e9) < 2400) return;
     spoken.set(id, now); VOICES[id]?.(k);
   },
+  /** A room is about to do something: the clock leans in, and then you hear the place itself. */
+  due: (id: string) => { clip('tock', 0.7, 0, 0.8); clip('tock', 0.8, 0.42, 0.8); setTimeout(() => sound.voice(id, 1.15), 640); },
   /** Someone locks a room behind them. */
   bolt: () => { clip('key', 0.6); clip('lock', 0.8, 0.3); },
   /** Midnight, and the last hour before dawn. */
@@ -218,6 +224,8 @@ export const sound = {
   /** Somebody is at the door. */
   visitor: () => { clip('knock', 0.9); clip('knock', 0.85, 0.22); clip('knock', 0.95, 0.46); clip('door', 0.5, 1, 1, 0.8); },
   touch: () => { clip('knock', 0.7); clip('knock', 0.5, 0.11, 1.15); clip('sheet', 0.5, 0.18); },
+  /** Somebody in the lobby is ready. */
+  knock: () => { clip('knock', 0.6); clip('knock', 0.5, 0.2); },
   tick: () => clip('pencil', 0.8),
   /** The patron signs, and it's settled. */
   paid: () => { clip('sign', 0.9); clip('gavel', 0.7, 0.75); },
@@ -260,6 +268,8 @@ export const sound = {
   takeBook: () => { clip('leather', 0.4); clip('book', 0.6, 0.09); },
   openBook: () => { clip('open', 0.6); clip('page', 0.45, 0.12); },
   closeBook: () => clip('close', 0.7),
+  /** Up to one shelf of the bookcase, or back from it. */
+  stepUp: () => { clip('step', 0.36); clip('leather', 0.3, 0.17); },
   browse: () => { clip('step', 0.35); clip('open', 0.6, 0.25); clip('page', 0.5, 0.4); clip('page', 0.4, 0.68, 1.1); },
   addCard: () => { clip('slide', 0.5); clip('place', 0.55, 0.1); },
   removeCard: () => { clip('flick', 0.4); clip('slide', 0.45, 0.06, 0.88); },

@@ -6,7 +6,7 @@ import { problems } from '../src/engine/trace';
 import { playOut } from './play';
 import type { Card, Intent, Side } from '../src/engine/types';
 
-const blank = STARTER_DECKS[3].cards, PLAIN = ['field-of-crows', 'lily-pond', 'steam-railway'];
+const blank = STARTER_DECKS[3].cards, PLAIN = ['field-of-crows', 'lily-pond', 'quiet-town'];
 /** A match with dark rooms, empty hands and plenty of candles. */
 function lab(hour = 1): Game {
   const g = Game.create({ seed: 5, decks: [blank, blank], rooms: PLAIN });

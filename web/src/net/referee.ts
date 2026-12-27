@@ -105,6 +105,9 @@ export class Referee {
         if (!isDeck(m.deck)) { this.tell(side, { t: 'no', why: 'deck' }); return; }
         s.deck = m.deck; s.ready = true;
         this.news(); this.begin(); return;
+      case 'wait':
+        if (r.playing || !s.ready) return;
+        s.ready = false; this.news(); return;
       case 'turn':
         if (!r.playing || m.n !== r.turn || r.plans[side]) return;
         r.plans[side] = m.intents; r.seen[side] = true;

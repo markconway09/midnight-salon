@@ -2,14 +2,16 @@ import { tr } from '../lang';
 import type { DeckList } from '../engine/decks';
 import { log } from '../net/backend';
 import { type Heard, Link, newKey } from '../net/link';
-import { readCode, type Refusal } from '../net/protocol';
+import { type Guest, readCode, type Refusal } from '../net/protocol';
 import { RemoteTable } from '../net/remote';
 import { h, modal, toast } from './dom';
+import { icon } from './icons';
 import { newMuseum } from './meta';
 import { sound } from './sound';
-import { dealDeck, isReady, save, store } from './store';
+import { dealDeck, isMine, isReady, save, store } from './store';
 
-// Meeting a friend: one of you gets a code, the other types it in, and the match begins.
+// Meeting a friend: one of you gets a code, the other types it in, and the match begins. After it you're both back in the lobby, which stays
+// open while either of you changes a deck or looks round the menus. The next match begins when you've both said you're ready.
 
 /** Where the match server is (see server/). VITE_SERVER points a build at another one. */
 const ADDRESS = 'wss://midnight-salon.conway09.workers.dev';
@@ -40,7 +42,20 @@ let lobby: { el: HTMLElement; draw: () => void } | null = null;
 
 /** Say what to do when a match begins. It can happen in any menu, for as long as your code is out there. */
 export function onMeeting(then: typeof begin): void { begin = then; }
-const draw = () => { if (lobby?.el.isConnected) lobby.draw(); };
+const draw = () => { if (lobby?.el.isConnected) lobby.draw(); showWayBack(); };
+
+/** You've played somebody who hasn't gone yet, so the two of you can play again. */
+export const inLobby = (): boolean => !!link && !link.dead && !!table?.over;
+/** They were ready the last time we heard. */
+let foeReady = false;
+/** Wherever else you are in the menus, the way back to the lobby hangs at the bottom of the screen. */
+const wayBack = h('a.way-back', { href: '#online', hidden: true });
+function showWayBack(): void {
+  const name = link?.foe?.name || tr('Your friend');
+  wayBack.hidden = !inLobby() || HERE.test(location.hash) || location.hash.endsWith('match');
+  if (!wayBack.hidden) wayBack.replaceChildren(icon('door'), h('span', null, h('b', null, tr('Back to the lobby')), h('small', null, link!.foe?.ready ? tr('{name} is ready', { name }) : tr('{name} is choosing a deck', { name }))));
+  if (!wayBack.isConnected) document.body.append(wayBack);
+}
 
 function call(deck: DeckList, code = '', key = newKey(), have = 0): void {
   hangUp();
@@ -63,44 +78,54 @@ function hear(l: Link, m: Heard): void {
   }
   if (m.t === 'no') {
     log(`online: ${m.why}`);
-    link = null; ready = false; trouble = returning && m.why === 'unknown' ? tr('That match is over.') : WHY()[m.why];
+    link = null; ready = false; trouble = returning && m.why === 'unknown' ? tr('That match is over.') : m.why === 'idle' && table?.over ? tr('Nothing happened for an hour, so the lobby has closed.') : WHY()[m.why];
     if (!table || table.over) { if (m.why !== 'offline') { store.online = null; save(); } if (!lobby?.el.isConnected) toast(trouble); }
   }
   table?.hear(m);
+  if (m.t === 'line' && m.up && inLobby()) { if (ready) l.ready(mine!.cards); else l.wait(); }
   // Once they've left after a match there's nobody to play again, and the code is no use to anyone.
-  if (m.t === 'room' && !m.foe && table?.over) { const who = table.opponent; hangUp(); trouble = tr('{who} has left.', { who }); }
+  if (m.t === 'room' && !m.foe && table?.over) {
+    const who = table.opponent;
+    hangUp(); trouble = tr('{who} has left the lobby.', { who });
+    if (!lobby?.el.isConnected) toast(trouble);
+  }
+  if (m.t === 'room' && m.foe && inLobby()) { if (m.foe.ready && !foeReady) sound.knock(); foeReady = m.foe.ready; }
   draw();
 }
 
 /** Give up your seat, or the code nobody has used yet. */
 export function hangUp(): void {
   link?.leave();
-  link = null; table = null; ready = returning = false; trouble = '';
+  link = null; table = null; ready = returning = foeReady = false; trouble = '';
+  showWayBack();
 }
-/** Going to another screen. A code goes on working in the other menus, but not during another match, and a friend you've just played isn't kept waiting. */
+/** Going to another screen. A code goes on working in the other menus, and a lobby stays open, but not during another match. */
 export function wander(to: string, from: string): void {
-  if (HERE.test(to) || !link) return;
-  if (table || to.endsWith('match')) hangUp();
-  else if (HERE.test(from) && link.code) toast(tr('Your code {code} still works. The match starts when your friend types it in.', { code: link.code }));
+  if (link && !HERE.test(to)) {
+    if (to.endsWith('match') || (table && !table.over)) hangUp();
+    // Nobody is taken out of the deck they're working on by a match that begins.
+    else if (table) unready();
+    else if (HERE.test(from) && link.code) toast(tr('Your code {code} still works. The match starts when your friend types it in.', { code: link.code }));
+  }
+  showWayBack();
 }
+function unready(): void { if (ready) { ready = false; link?.wait(); } }
 /** Somebody took another book off the shelf while waiting. */
 export function bring(): void {
   if (!link || !ready || (table && !table.over)) return;
   const deck = dealDeck();
   if (isReady(deck)) { mine = deck; link.ready(deck.cards); }
 }
-/** Another match against the same person. */
-export function again(): void {
+/** Ready for another match against the same person, with the deck on the desk. */
+function getReady(): void {
   const deck = dealDeck();
-  if (link?.dead) hangUp();
-  if (!link || !isReady(deck)) { location.hash = '#online'; return; }
-  const waited = link.foe?.ready;
+  if (!link || !isReady(deck)) return;
   mine = deck; ready = true;
   link.ready(mine.cards);
-  // If they've already asked for another one, it's about to begin.
-  if (!waited || !HERE.test(location.hash)) location.hash = '#online';
   draw();
 }
+/** After a match: back to where the two of you can choose other decks. */
+export const toLobby = (): void => { location.hash = '#online'; };
 
 /** If the game was closed in the middle of a match, there may still be time to go back to it. */
 export function offerReturn(): void {
@@ -148,15 +173,27 @@ export function meeting(deck: DeckList | null, el: HTMLElement, redraw: () => vo
     h('div', null, h('p', null, tr('Invite a friend')), h('button.primary.large', { disabled: !able, onclick: () => call(dealDeck()) }, tr('Get a code'))),
     h('div', null, h('p', null, tr('Or type in their code')), codeBox(able))), wrong);
 
+  if (foe && inLobby()) return waitingRoom(deck, able, name, foe, redraw);
   const code = link.code, copy = h('button.quiet', { onclick: () => { sound.copy(); navigator.clipboard.writeText(code).then(() => toast(tr('Code copied.')), () => toast(code)); } }, tr('Copy'));
   const what = !link.online ? tr('Knocking at the door…')
     : !foe ? tr('Give this code to your friend. The match starts as soon as they type it in.')
-      : !foe.here ? tr('{name} isn’t here any more.', { name })
-        : ready ? tr('Waiting for {name} to be ready.', { name }) : foe.ready ? tr('{name} wants to play again.', { name }) : tr('{name} is still here.', { name });
+      : !foe.here ? tr('{name} isn’t here any more.', { name }) : tr('Waiting for {name} to be ready.', { name });
   return h('div.against.meeting', null, h('h2', null, foe ? name : tr('Your friend')),
     h('div.coded', null, h('span.letters', { role: 'img', 'aria-label': code ? tr('Your code: {code}', { code }) : tr('No code yet') }, ...plates(code)), code && !foe ? copy : null),
     h('p.waiting', { role: 'status' }, ready ? h('i.candle', null, h('i.flame')) : null, h('span', null, what)),
+    h('div.row', null, h('button.quiet', { onclick: () => { hangUp(); redraw(); } }, foe ? tr('Leave') : tr('Stop waiting'))), wrong);
+}
+
+/** The lobby between two matches. Each of you has a candle, lit once you're ready. */
+function waitingRoom(deck: DeckList | null, able: boolean, name: string, foe: Guest, redraw: () => void): HTMLElement {
+  const sitter = (who: string, lit: boolean, what: string) => h('div.sits', null, h(`i.candle${lit ? '' : '.out'}` as 'i', null, h('i.flame')), h('div', null, h('b', null, who), h('span', null, what)));
+  return h('div.against.meeting.lobby', null, h('h2', null, tr('Lobby')),
+    h('div.sitters', { role: 'status' },
+      sitter(tr('You'), ready, ready ? tr('Ready with {deck}', { deck: mine!.name }) : able ? tr('Choosing a deck') : tr('This deck isn’t finished')),
+      sitter(name, foe.here && foe.ready, !foe.here ? tr('Lost the connection') : foe.ready ? tr('Ready') : tr('Choosing a deck'))),
+    h('p.hint', null, ready ? tr('The match starts when you’re both ready. You can still take another deck.') : tr('Take another deck off the shelves or change this one. The match starts when you’re both ready.')),
     h('div.row', null,
-      !ready && foe?.here ? h('button.primary.large', { disabled: !able, onclick: again }, tr('Play again')) : null,
-      h('button.quiet', { onclick: () => { hangUp(); redraw(); } }, foe ? tr('Leave') : tr('Stop waiting'))), wrong);
+      ready ? h('button.large', { onclick: () => { unready(); sound.snuff(); draw(); } }, tr('Not ready yet')) : h('button.primary.large', { disabled: !able, onclick: () => { sound.toggle(); getReady(); } }, tr('Ready')),
+      deck && !store.onboarding ? h('button.quiet', { onclick: () => { location.hash = `#edit=${deck.id}`; } }, isMine(deck) ? tr('Edit this deck') : tr('Edit a copy')) : null,
+      h('button.quiet', { onclick: () => { hangUp(); redraw(); } }, tr('Leave the lobby'))));
 }

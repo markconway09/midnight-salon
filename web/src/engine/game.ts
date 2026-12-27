@@ -10,9 +10,11 @@ import {
 const newPlayer = (): Player => ({
   deck: [], hand: [], discard: [], destroyed: [], banished: [], candles: 0, purse: 0, bonus: 0, next: 0, finale: 0, taxHour: 0,
   raised: false, stats: { destroyed: 0, discarded: 0, moved: 0, returned: 0, unveils: 0, touches: 0, commissions: 0, sketches: 0, repaints: 0, distorts: 0, duels: 0, drained: 0, full: 0 }, history: [],
-  lastDisplay: '', hunt: 0, playedThisHour: 0, fullHour: 0, flatHour: 0, last: 0, vows: [], read: '', senses: [], calls: [],
+  lastDisplay: '', hunt: 0, wide: 0, playedThisHour: 0, fullHour: 0, flatHour: 0, last: 0, vows: [], read: '', senses: [], calls: [],
 });
 
+/** Costs that the Nightmare raises don't go any higher than this. */
+const TAX_TOP = 6;
 /** Cards you start with, before you draw for hour 1. */
 const OPENING = 3;
 
@@ -235,7 +237,9 @@ export class Game {
   /** Extra Power this side's cards duel with. */
   arms(side: Side): number { return this.lent(side, (x) => x.duel); }
   /** Cards this side's hand can hold. */
-  holds(side: Side): number { return HAND_LIMIT + this.lent(side, (x) => x.hand); }
+  holds(side: Side): number { return HAND_LIMIT + this.player(side).wide + this.lent(side, (x) => x.hand); }
+  /** This side's hand can hold more cards for the rest of the match. */
+  widen(side: Side, n: number): void { this.player(side).wide += n; this.emit('widen', { side, n }); }
   private full(side: Side): boolean { return this.player(side).hand.length >= this.holds(side); }
   /** Something this side's On Display abilities add up. `but` is a card that doesn't count its own. */
   private lent(side: Side, of: (x: Display) => number | undefined, but?: Card): number {
@@ -339,7 +343,7 @@ export class Game {
     if (c.free && c.free === this.s.hour) return 0;
     let v = c.cost + c.costMod + (this.def(c).costShift?.(this, c) ?? 0);
     if (this.house?.thrift && c.cost >= this.house.thrift) v = Math.min(v, Math.max(1, v - 1));
-    if (this.player(c.owner).taxHour === this.s.hour) v += 1;
+    if (this.player(c.owner).taxHour === this.s.hour && v < TAX_TOP) v += 1;
     v = Math.max(0, v);
     if (this.player(c.owner).flatHour === this.s.hour) v = 4;
     if (cuts) for (const x of this.discounts(c)) v = Math.min(v, Math.max(1, v + x.n));
@@ -388,20 +392,22 @@ export class Game {
     if (hush) stop('stone', tr('{cards} will take its abilities', { cards: CARDS[hush.def].name }), hush);
     if (c.veiled || this.veiler(c, room)) stop('veil', tr('It will stay face down until the end of the last hour'));
     if (d.unveil) {
-      const pump = this.active('vacuum-philosopher', foe, room);
+      const pump = this.pump(room);
       if (rule?.noUnveil) stop('unveil', tr('Its Unveil won’t happen here'));
       else if (pump) stop('unveil', tr('The Vacuum Philosopher will stop its Unveil'), pump);
     }
     if (rule?.noDisplay && d.display) stop('display', tr('Its On Display won’t work here'));
-    if (rule?.noHour && d.hour) stop('hour', tr('Its Hour’s end won’t happen here'));
-    if (rule?.noTouch && d.touch) stop('touch', tr('You can’t use its Touch here'));
-    if (rule?.sealed && (d.mobile || d.shifts)) stop('pinned', d.mobile ? tr('It won’t be able to leave') : tr('Cards here can’t be moved or destroyed'));
+    if (rule?.sealed && (d.mobile || d.shifts)) stop('pinned', d.mobile ? tr('It won’t be able to leave') : tr('Cards here can’t leave'));
     if (rule?.forget && d.later) stop('stone', tr('It will lose its abilities'));
     if (rule?.swaps) stop('change', tr('It will turn into another card'));
+    if (rule?.rejects && this.loose(c)) stop('back', tr('It will go back to your hand'));
     if (rule?.dooms?.(this, room, c.owner) && !this.ahead(c, room)) stop('doom', tr('It will be destroyed'));
     if (rule?.crosses?.(this, room, c.owner) && !this.ahead(c, room) && this.loose(c) && this.hasSpace(room, foe)) stop('cross', tr('It will change sides'));
     return out;
   }
+
+  /** The card that lets no air into this room, whoever's it is, so nobody's Unveil happens there. */
+  private pump(room: number): Card | undefined { return this.active('vacuum-philosopher', 0, room) ?? this.active('vacuum-philosopher', 1, room); }
 
   /** Is another of this side's cards already waiting here, face down, to be turned over before this one? */
   private ahead(c: Card, room: number): boolean {
@@ -475,7 +481,6 @@ export class Game {
 
   whyNotTouch(c: Card): string | null {
     if (!this.def(c).touch || !c.revealed || c.room < 0) return tr('This card has nothing to touch.');
-    if (this.rule(c.room)?.noTouch) return tr('Touch abilities don’t work in {room}.', { room: this.rule(c.room)!.name });
     if (c.touched) return tr('This card has already been touched.');
     if (this.s.queue.some((q) => q.kind === 'touch' && q.uid === c.uid)) return tr('You’re already touching this card.');
     return null;
@@ -562,6 +567,7 @@ export class Game {
       this.step();
       for (const side of [0, 1] as Side[]) { const c = this.make(side, lent); c.costMod = -2; c.maker = 'house'; this.give(side, c); }
     }
+    for (const p of s.players) for (const c of p.hand.slice()) { const f = this.def(c).handStart; if (f) { this.step(); this.by(c, () => f(this, c)); } }
     for (const side of [s.first, other(s.first)]) for (const c of this.table(side)) {
       const f = this.def(c).start;
       if (!f || c.room < 0) continue;
@@ -571,10 +577,9 @@ export class Game {
     }
     // A room that opened, or an Hour's start ability, may have changed who's winning. It's the table you plan on that counts.
     const now = this.leader(), first = now ?? (lead === null ? s.first : this.coin());
-    if (first === s.first) return;
-    s.first = first;
-    this.step();
-    this.emit('first', { side: first });
+    if (first !== s.first) { s.first = first; this.step(); this.emit('first', { side: first }); }
+    // Whatever is about to happen when this hour ends, both players hear of it before they plan.
+    s.rooms.forEach((_, r) => { if (this.rule(r)?.due === s.hour) { this.step(); this.emit('due', { room: r }); } });
   }
   private coin(): Side { return this.rnd() < 0.5 ? 0 : 1; }
 
@@ -687,7 +692,7 @@ export class Game {
     else this.emit('promise', { uid: c.uid, ...(what === 'stone' ? { what } : { n: mark }) });
   }
   /** Whether this card's `mark` says how a promise of its own is doing. */
-  private vows(c: Card): boolean { return !!(this.def(c).tarot || this.def(c).hushes || this.acts(c) === 'young-listener'); }
+  private vows(c: Card): boolean { return !!(this.def(c).tarot || this.def(c).hushes || this.def(c).pledges); }
   /** Keep a promise. The card that made it may be in the lost pile, back in hand or painted over by now. */
   private keep(v: { uid: number; what: string }, side: Side, c: Card, room: number): void {
     const from = this.find(v.uid);
@@ -724,10 +729,8 @@ export class Game {
     c.touched = true;
     this.player(c.owner).stats.touches++;
     const f = this.def(c).touch;
-    for (let i = this.rule(c.room)?.echoTouch ? 2 : 1; i > 0; i--) {
-      this.emit('touch', { uid: c.uid });
-      this.by(c, () => f?.(this, c));
-    }
+    this.emit('touch', { uid: c.uid });
+    this.by(c, () => f?.(this, c));
   }
 
   /** Run a card's Touch ability without using it up. */
@@ -787,7 +790,7 @@ export class Game {
   trigger(c: Card, late = false): void {
     const d = this.def(c), room = late ? this.spot(c) : c.room;
     if (!d.unveil || room < 0) return;
-    const pump = this.active('vacuum-philosopher', other(c.owner), room);
+    const pump = this.pump(room);
     if (this.rule(room)?.noUnveil || pump) {
       this.as(pump ? { src: pump.uid } : { srcRoom: room }, () => this.emit('blocked', { uid: c.uid, what: 'unveil' }));
       return;
@@ -812,16 +815,13 @@ export class Game {
   tick(c: Card): void {
     const f = this.def(c).hour;
     if (!f || c.room < 0 || !c.revealed) return;
-    if (this.rule(c.room)?.noHour) { this.as({ srcRoom: c.room }, () => this.emit('blocked', { uid: c.uid, what: 'hour' })); return; }
-    for (let i = this.rule(c.room)?.echoHour ? 2 : 1; i > 0; i--) {
-      this.emit('tick', { uid: c.uid });
-      this.by(c, () => f(this, c));
-    }
+    this.emit('tick', { uid: c.uid });
+    this.by(c, () => f(this, c));
   }
 
   /** The end of an hour always runs in this order: rooms, then cards, then Commissions. */
   private endHour(order: Side[]): void {
-    this.s.rooms.forEach((_, r) => { this.step(); this.as({ srcRoom: r }, () => this.rule(r)?.onHour?.(this, r)); });
+    this.s.rooms.forEach((_, r) => { this.step(); const rule = this.rule(r); if ((rule?.due ?? this.s.hour) === this.s.hour) this.as({ srcRoom: r }, () => rule?.onHour?.(this, r)); });
     for (const side of order) {
       for (const c of this.table(side)) { this.step(); this.tick(c); }
       for (const c of this.player(side).hand.slice()) { this.step(); this.by(c, () => this.def(c).handHour?.(this, c)); }
@@ -972,7 +972,7 @@ export class Game {
   destroy(c: Card | undefined, by?: Card): boolean {
     if (!c || c.room < 0) return false;
     const room = c.room;
-    if (this.def(c).steady || this.rule(room)?.sealed || (by && by.owner !== c.owner && this.guarded(c.owner))) {
+    if (this.def(c).steady || (by && by.owner !== c.owner && this.guarded(c.owner))) {
       this.emit('resist', { uid: c.uid });
       return false;
     }
@@ -1045,9 +1045,14 @@ export class Game {
     this.emit('open', { room: r });
     this.as({ srcRoom: r }, () => this.roomDef(r).onOpen?.(this, r));
   }
-  /** Turn a room into a random one that isn't part of this match. The cards stay where they are. */
+  /** A room that has done the one thing it does, and won't do anything any more. */
+  finished(r: number): boolean {
+    const rule = this.rule(r);
+    return !!rule && (rule.spent?.(this, r) ?? (rule.due ?? HOURS) < this.s.hour);
+  }
+  /** Turn a room into a random one that isn't part of this match, and that still has something to do. The cards stay where they are. */
   redecorate(r: number): void {
-    const def = this.pick(Object.keys(ROOMS).filter((id) => !this.s.rooms.some((x) => x.def === id)));
+    const def = this.pick(Object.keys(ROOMS).filter((id) => !this.s.rooms.some((x) => x.def === id) && (ROOMS[id].due ?? HOURS) >= this.s.hour));
     if (!def) return;
     Object.assign(this.s.rooms[r], { def, mark: [0, 0] });
     this.unlock(r);
@@ -1187,14 +1192,15 @@ export class Game {
    * Paint a card over: it becomes a random painting that costs 1 more, and Power it has gained or lost stays.
    * On the table its new Unveil happens straight away, before anything else that was going on carries on. Each coat costs
    * more than the last, so this always ends; the limit only keeps freak chains short.
-   * With `sameCost`, it can still be played for what it cost before.
+   * With `sameCost`, it can still be played for what it cost before. With `dream`, the new card has that card's abilities instead of its own.
    */
-  repaint(c: Card | undefined, sameCost = false): boolean {
+  repaint(c: Card | undefined, sameCost = false, dream = ''): boolean {
     if (!c || this.isSketch(c)) return false;
     const d = this.pick(STRAYS.filter((x) => x.cost === this.price(c) + 1));
     if (!d) { this.emit('resist', { uid: c.uid }); return false; }
     this.become(c, d.id);
     c.base = d.power;
+    if (dream) { c.dream = dream; c.omens = ''; }
     if (sameCost) c.costMod--;
     c.repaints++;
     this.player(c.owner).stats.repaints++;
@@ -1217,6 +1223,30 @@ export class Game {
     this.emit('distort', { uid: c.uid });
     if (v < 0) this.weakened(c, -v, by);
     return true;
+  }
+
+  /** Give a card another Cost and Power, as if they had been printed on it. Whatever it had gained or lost stays on top. */
+  reprint(c: Card, cost: number, power: number): void { c.cost = cost; c.base = power; this.emit('reprint', { uid: c.uid }); }
+
+  /** Take a card out of the other side's deck and put it on your own side of a room. Its Unveil happens for you. */
+  lure(c: Card, room: number, by: Card): void {
+    const to = by.owner;
+    if (this.guarded(c.owner)) { this.emit('resist', { uid: by.uid }); return; }
+    if (!this.hasSpace(room, to)) return;
+    this.lift(c); this.own(c, to);
+    this.arrive(to, c, room);
+  }
+  /** Take one of the candles the other side has right now. */
+  pinch(side: Side): void {
+    const from = this.player(other(side)), to = this.player(side);
+    from.candles--; from.purse--; to.candles++; to.purse++;
+    this.emit('candles', { side, n: 1, when: 'stolen' });
+  }
+  /** Set how many candles a side has every hour, counted as the number it would have in this one. They go up by 1 an hour from there. */
+  pace(side: Side, n: number): void {
+    const p = this.player(side), by = n - this.s.hour - p.bonus;
+    p.bonus += by;
+    if (by) this.emit('candles', { side, n: by, when: 'always' });
   }
 
   steal(c: Card, by: Card): boolean {

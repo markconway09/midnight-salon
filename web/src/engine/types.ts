@@ -88,6 +88,8 @@ export interface Player {
   history: string[];
   /** Def id of the last On Display card this side played. */
   lastDisplay: string;
+  /** More cards the hand can hold, for the rest of the match. */
+  wide: number;
   /** Wild Hunt Power that is waiting for space in the hand. */
   hunt: number;
   playedThisHour: number;
@@ -167,11 +169,11 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'due' | 'widen' | 'reprint';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
-  what: 'unveil' | 'display' | 'hour' | 'touch' | 'sketch' | 'pinned' | 'stone' | 'change' | 'cross' | 'doom' | 'veil';
+  what: 'unveil' | 'display' | 'sketch' | 'pinned' | 'stone' | 'change' | 'back' | 'cross' | 'doom' | 'veil';
   text: string;
   /** The enemy card behind it, if it isn't the room itself. */
   by?: number;
@@ -205,8 +207,8 @@ export interface GameEvent {
   /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */
   foe?: number;
   odds?: [number, number];
-  /** For 'candles': when the change counts. */
-  when?: 'now' | 'next' | 'always' | 'last';
+  /** For 'candles': when the change counts. A stolen one counts now, and comes from the other side. */
+  when?: 'now' | 'next' | 'always' | 'last' | 'stolen';
   snap: State;
 }
 

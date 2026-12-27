@@ -124,5 +124,5 @@ export function studioScreen(): HTMLElement {
   return h('main.studio-room', null, signs(tr('Studio'), '#menu'), h('div.tab-body', null,
     h('p.lead', null, tr('Every match you win gives each card in your deck 1 mastery point, and paintings in your museum bring more. Here is what each level opens. It only changes how the card looks. The borders that move also cost {n} florins for each card you want them on.', { n: MOVING_COST })),
     key,
-    filters((list) => fill(grid, list.slice().sort((a, b) => (store.wins[b.id] ?? 0) - (store.wins[a.id] ?? 0)), portrait, Math.ceil(innerWidth / 140) * Math.max(2, Math.ceil((innerHeight - 480) / 250))), false), grid));
+    ...filters((list) => fill(grid, list.slice().sort((a, b) => (store.wins[b.id] ?? 0) - (store.wins[a.id] ?? 0)), portrait, Math.ceil(innerWidth / 140) * Math.max(2, Math.ceil((innerHeight - 480) / 250))), false), grid));
 }

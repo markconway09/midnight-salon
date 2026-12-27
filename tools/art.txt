@@ -58,7 +58,7 @@ crystal-gazer|=|The Crystal Ball|John William Waterhouse|1902|.05,.02,.95
 sorceress|=|Circe Offering the Cup to Odysseus|John William Waterhouse|1891|0,.08,1
 cantina-dancer|=|El Jaleo|John Singer Sargent|1882|.42,.2,.4
 allegory-of-painting|=|Self-Portrait as the Allegory of Painting|Artemisia Gentileschi|c. 1638–39|0,0,1
-golden-procession|=|The Golden Stairs|Edward Burne-Jones|1880|0,.3,1
+golden-procession|Lawrence Alma-Tadema - Spring - Google Art Project.jpg|Spring|Lawrence Alma-Tadema|1894|.2,.54,.76
 insolent-letter|=|Reply of the Zaporozhian Cossacks|Ilya Repin|1880–91|.32,.1,.38
 morning-star|=|Lucifer|Franz von Stuck|1890|.25,.02,.74
 monarch-of-the-glen|=|The Monarch of the Glen|Edwin Landseer|1851|.2,0,.74
@@ -337,7 +337,7 @@ samson|Unknown maker, Italian, probably Genoese School - The Death of Samson - G
 anubis|Weighing of the heart3.jpg|The Weighing of the Heart, from the Papyrus of Hunefer|Egyptian|c. 1275 BC|0.16,0.24,0.42
 tanuki|Bunbuku chagama LCCN2008660401.jpg|Lucky Tea Kettle of Morin Temple|Tsukioka Yoshitoshi|1889–92|0.32,0.3,0.6
 rokurokubi|Kunisada-I-Onoe-Kikugoro-III-as-koshimoto-Hirosaki-1825.jpg|Onoe Kikugoro III as a Rokurokubi|Utagawa Kunisada|1825|0.02,0.03,0.96
-prizefighter|Both Members of This Club George Bellows.jpeg|Both Members of This Club|George Bellows|1909|0.15,0.04,0.52
+prizefighter|George Bellows (American, 1882-1925) - Stag at Sharkey's - 1922.1133 - Cleveland Museum of Art.jpg|Stag at Sharkey’s|George Bellows|1909|.08,0,.56
 pied-piper|Pied Piper2.jpg|The Pied Piper of Hamelin|Kate Greenaway|1888|0.46,0,0.54
 sleeping-king|Burne-Jones Last Sleep of Arthur in Avalon v2.jpg|The Last Sleep of Arthur in Avalon|Edward Burne-Jones|1881–98|0.33,0.05,0.3
 king-arthur|Charles Ernest Butler - King Arthur.jpg|King Arthur|Charles Ernest Butler|1903|0.08,0,0.8
@@ -441,3 +441,10 @@ sense-hearing|(Toulouse) L'Ouïe (La Dame à la licorne) - Musée de Cluny Paris
 sense-smell|(Toulouse) L'Odorat (La Dame à la licorne) - Musée de Cluny Paris.jpg|Smell, from The Lady and the Unicorn|Unknown weavers|c. 1500|.265,.245,.42,1920
 sense-taste|(Toulouse) Le Goût (La Dame à la licorne) - La Dame - Musée de Cluny Paris.jpg|Taste, from The Lady and the Unicorn|Unknown weavers|c. 1500|.195,0,.58,1920
 sense-touch|(Toulouse) Le toucher (La Dame à la licorne) - Musée de Cluny Paris.jpg|Touch, from The Lady and the Unicorn|Unknown weavers|c. 1500|.33,.24,.46,1920
+candle-thief|Peter Paul Rubens - Night Scene - WGA20423.jpg|Old Woman and Boy with Candles|Peter Paul Rubens|c. 1616–17|0,0,.92
+drummer-boy|Thomas Couture - Drummer Boy - 76.23 - Detroit Institute of Arts.jpg|Drummer Boy|Thomas Couture|1857|0,0,1
+saint-martin|El Greco (Domenikos Theotokopoulos), Saint Martin and the Beggar, 1597-1599, NGA 1164.jpg|Saint Martin and the Beggar|El Greco|1597–99|0,0,1
+chameleon|A chameleon by Ustad Mansur.jpg|A Chameleon|Ustad Mansur|1612|.03,.02,.57
+apotheosis-of-war|Vasily Vereshchagin - Апофеоз войны - Google Art Project.jpg|The Apotheosis of War|Vasily Vereshchagin|1871|.35,0,.47
+room.iron-works|Adolph Menzel - Eisenwalzwerk - Google Art Project.jpg|The Iron Rolling Mill|Adolph Menzel|1872–75|.03,0,.93
+room.homeward-beach|Joaquín Sorolla y Bastida - La vuelta de la pesca.jpg|Return from Fishing|Joaquín Sorolla|1894|.02,0,.97

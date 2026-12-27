@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { CARDS } from '../src/engine/cards';
+import { STARTER_DECKS } from '../src/engine/decks';
+import { Game } from '../src/engine/game';
+import { ROOM_LIST, ROOMS } from '../src/engine/rooms';
+import { problems } from '../src/engine/trace';
+import { type Card, HAND_LIMIT, type Intent, type Side } from '../src/engine/types';
+
+const blank = STARTER_DECKS[3].cards, QUIET = ['quiet-town', 'field-of-crows', 'lily-pond'], both = [0, 1] as Side[];
+/** Only the rooms named are open, and nobody has any cards. */
+function lab(hour: number, ...open: string[]): Game {
+  const g = Game.create({ seed: 7, decks: [blank, blank], rooms: [...open, ...QUIET].slice(0, 3) });
+  g.s.rooms.forEach((r, i) => { r.open = i < open.length; r.cards = [[], []]; });
+  g.s.hour = hour;
+  for (const p of g.s.players) { p.hand = []; p.deck = []; p.candles = 20; p.purse = 3; p.wide = 0; }
+  return g;
+}
+const put = (g: Game, side: Side, id: string, room = 0): Card => g.summon(side, id, room)!;
+function play(g: Game, side: Side, id: string, room = 0): Card {
+  const c = g.give(side, id)!, plan: Intent[] = [{ type: 'play', uid: c.uid, room }];
+  g.player(side).candles = 20;
+  g.resolve(side === 0 ? [plan, []] : [[], plan]);
+  expect(problems(g.s)).toEqual([]);
+  return c;
+}
+const rest = (g: Game) => { g.resolve([[], []]); expect(problems(g.s)).toEqual([]); };
+/** A match in which this room has just opened. */
+const opened = (id: string, seed = 3) => Game.create({ seed, decks: [blank, blank], rooms: [id, 'quiet-town', 'field-of-crows'] });
+
+describe('rooms that bring something when they open', () => {
+  it('a card with Touch, or with a Commission, for each side', () => {
+    for (let seed = 1; seed < 12; seed++) for (const [id, kind] of [['great-hall', 'touch'], ['iron-works', 'commission']] as const) {
+      const g = opened(id, seed);
+      for (const s of both) { const [c, ...more] = g.at(0, s); expect(more.length, id).toBe(0); expect(!!CARDS[c.def][kind], `${c.def} in ${id}`).toBe(true); }
+      expect(problems(g.s)).toEqual([]);
+    }
+  });
+  it('the Slow Ford makes hands bigger for good, and both sides draw', () => {
+    const g = opened('slow-ford'), quiet = opened('quiet-town');
+    for (const s of both) { expect(g.player(s).hand.length).toBe(quiet.player(s).hand.length + 1); expect(g.holds(s)).toBe(HAND_LIMIT + 2); }
+    g.redecorate(0); expect(g.holds(0)).toBe(HAND_LIMIT + 2);
+    while (g.give(0, 'milkmaid')); expect(g.player(0).hand.length).toBe(HAND_LIMIT + 2);
+  });
+  it('the Silent Sphinx has Rubble for everybody, and likes it', () => {
+    const g = opened('silent-sphinx');
+    for (const s of both) {
+      expect(g.at(0, s).map((c) => [c.def, g.power(c)])).toEqual([['rubble', 3]]);
+      expect([...g.player(s).deck, ...g.player(s).hand].filter((c) => c.def === 'rubble').length).toBe(1);
+    }
+    expect(g.power(put(g, 0, 'rubble', 1))).toBe(0);
+  });
+});
+
+describe('rooms that act at the end of one hour', () => {
+  it('say so when that hour starts, and never at any other time', () => {
+    for (const r of ROOM_LIST.filter((x) => x.due)) {
+      const g = lab(r.due! - 1, r.id); g.recording = true;
+      rest(g); expect(g.takeEvents().filter((e) => e.t === 'due'), r.id).toMatchObject([{ room: 0, snap: { hour: r.due } }]);
+      rest(g); expect(g.takeEvents().filter((e) => e.t === 'due'), r.id).toEqual([]);
+    }
+  });
+  it('are every room whose rule names an hour', () => {
+    for (const r of ROOM_LIST) expect(r.due, r.id).toBe(Number(/end of hour (\d)/.exec(r.text)?.[1] ?? 0) || undefined);
+  });
+  it('are used up afterwards, and never turn up again once their hour is over', () => {
+    const g = lab(3, 'steam-railway'); expect(g.finished(0)).toBe(false);
+    rest(g); expect(g.finished(0)).toBe(true);
+    for (let i = 0; i < 60; i++) { g.s.hour = 5; g.redecorate(0); expect(ROOMS[g.s.rooms[0].def].due ?? 6).toBeGreaterThanOrEqual(5); g.s.rooms[0].cards = [[], []]; }
+  });
+  it('the Last Day takes only the side that’s losing', () => {
+    let g = lab(4, 'last-day'); const a = put(g, 0, 'red-dragon'), b = put(g, 1, 'milkmaid'), c = put(g, 1, 'goose');
+    rest(g); expect([a.room, b.room, c.room]).toEqual([0, -1, -1]);
+    g = lab(4, 'last-day'); const d = put(g, 0, 'milkmaid'), e = put(g, 1, 'milkmaid');
+    rest(g); expect([d.room, e.room]).toEqual([0, 0]);
+    g = lab(3, 'last-day'); const f = put(g, 0, 'red-dragon'), h = put(g, 1, 'milkmaid');
+    rest(g); expect([f.room, h.room]).toEqual([0, 0]);
+  });
+  it('the Steam Railway brings two cards of the same Cost', () => {
+    for (let k = 0; k < 10; k++) {
+      const g = lab(3, 'steam-railway'); g.s.rng = k * 977 + 1; g.recording = true;
+      rest(g);
+      const [a, b] = g.takeEvents().filter((e) => e.t === 'summon' && e.srcRoom === 0 && e.src === undefined).map((e) => new Game(e.snap).find(e.uid!)!);
+      expect(CARDS[a.def].cost).toBe(CARDS[b.def].cost); expect([a.owner, b.owner]).toEqual([0, 1]);
+    }
+  });
+});
+
+describe('reworked rooms', () => {
+  it('the Sea of Ice no longer asks for more candles', () => {
+    const g = lab(3, 'sea-of-ice'), c = g.give(0, 'milkmaid')!; expect(g.costOf(c, 0)).toBe(g.costOf(c));
+    put(g, 1, 'goose'); expect([g.total(0, 0), g.total(0, 1)]).toEqual([4, 1]);
+  });
+  it('the Masked Ball lets the new card use its Unveil', () => {
+    let used = 0;
+    for (let k = 0; k < 30; k++) {
+      const g = lab(3, 'masked-ball'); g.s.rng = k * 131 + 7; g.recording = true;
+      const c = play(g, 0, 'milkmaid'), at = g.events.findIndex((e) => e.t === 'transform' && e.uid === c.uid);
+      expect(at).toBeGreaterThan(0);
+      const now = new Game(g.events[at].snap).find(c.uid)!.def, went = g.events.slice(at).some((e) => e.t === 'unveil' && e.uid === c.uid && e.srcRoom === 0);
+      expect(went, now).toBe(!!CARDS[now].unveil); if (went) used++;
+    }
+    expect(used).toBeGreaterThan(3);
+  });
+  it('a Shade has the Power of the card it replaces, and a lost Shade leaves nothing', () => {
+    const g = lab(3, 'isle-of-the-dead', 'quiet-town'), c = put(g, 0, 'red-dragon', 1); g.buff(c, 3);
+    g.destroy(c);
+    const [shade] = g.at(0, 0); expect([shade.def, g.raw(shade)]).toEqual(['shade', CARDS['red-dragon'].power + 3]);
+    g.destroy(shade); expect(g.at(0, 0)).toEqual([]);
+    g.discard(g.give(1, 'milkmaid')!); expect(g.at(0, 1).map((x) => g.raw(x))).toEqual([CARDS.milkmaid.power]);
+    expect([CARDS.shade.cost, CARDS.shade.power]).toEqual([2, 0]);
+  });
+  it('the Unfinished Tower pays one card of the first to fill it, for good and only once', () => {
+    const g = lab(2, 'unfinished-tower', 'quiet-town'), cs = [0, 1, 2, 3].map(() => put(g, 0, 'goose'));
+    rest(g); expect(cs.map((c) => g.raw(c)).sort()).toEqual([1, 1, 1, 7]); expect(g.finished(0)).toBe(true);
+    const lucky = cs.find((c) => g.raw(c) === 7)!; g.move(lucky, 1); expect(g.power(lucky)).toBe(7);
+    put(g, 0, 'goose'); const theirs = [0, 1, 2, 3].map(() => put(g, 1, 'goose'));
+    rest(g); expect(theirs.map((c) => g.raw(c))).toEqual([1, 1, 1, 1]); expect(g.at(0, 0).map((c) => g.raw(c))).toEqual([1, 1, 1, 1]);
+  });
+  it('the Moonlit River lifts the card, not the room, and only while it’s alone', () => {
+    const g = lab(3, 'moonlit-river'), c = put(g, 0, 'milkmaid'); expect([g.power(c), g.raw(c)]).toEqual([6, 1]);
+    const d = put(g, 0, 'goose'); expect([g.power(c), g.power(d)]).toEqual([1, 1]);
+  });
+  it('the Prison of Stairs holds cards, but doesn’t protect them', () => {
+    const g = lab(3, 'prison-of-stairs'), c = put(g, 0, 'milkmaid');
+    expect([g.moveRandom(c), g.returnToHand(c)]).toEqual([false, false]); expect(g.destroy(c)).toBe(true);
+  });
+  it('the Homeward Beach sends back what you play, after its Unveil, but not what arrives', () => {
+    const g = lab(3, 'homeward-beach'), h = g.give(0, 'goose')!, c = play(g, 0, 'milkmaid');
+    expect([c.room, g.player(0).hand.includes(c), g.raw(h)]).toEqual([-1, true, 4]);
+    const stuck = play(g, 0, 'chained-goldfinch'); expect(stuck.room).toBe(0);
+    expect(g.arrive(0, 'goose', 0)!.room).toBe(0);
+  });
+});

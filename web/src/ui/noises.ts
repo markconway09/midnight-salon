@@ -3,14 +3,14 @@ import { sound } from './sound';
 // What each control sounds like. One listener for the whole page, so a new button only needs a line here if it should sound different.
 // A null means the thing already makes its own sound: a card in a match, or anything that opens or shuts a sheet of paper.
 const CLICKS: [string, (() => void) | null][] = [
-  ['.book.blank', sound.openBook], ['.book', sound.takeBook], ['.lucky', sound.dice], ['.open-desk', sound.openBook], ['.shut-desk', sound.closeBook],
+  ['.cubby.lucky', sound.dice], ['.cubby.next', sound.takeBook], ['.cubby:not(.blank), .to-case', null], ['.blank', sound.openBook], ['.book', sound.takeBook], ['.open-desk', sound.openBook], ['.shut-desk', sound.closeBook],
   ['.of-museum', sound.plaque], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
   ['.look, .promo, .thing-pick, .priced, .lot button.primary, .undo', null], ['summary', sound.leaf],
   ['.match button, .card, .offered, .room-tile, .pile, a, .thing, dialog button, .gear, .deck-panel li button', null],
   ['button.primary', sound.press], ['button', sound.tap],
 ];
 /** Things you might pick up answer a mouse very quietly. */
-const HOVERS: [string, () => void][] = [['.rule, .thing', sound.overFrame], ['.book', sound.overBook], ['.hand .card, .offered', sound.overCard]];
+const HOVERS: [string, () => void][] = [['.rule, .thing', sound.overFrame], ['.book, .cubby', sound.overBook], ['.hand .card, .offered', sound.overCard]];
 const WRITING = 'input[type=search], .deck-name, .museum-name, textarea';
 
 /** Every screen is somewhere else in the museum, so each one is reached differently. A match has its curtain. */

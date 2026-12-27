@@ -131,6 +131,8 @@ describe('the painters you play against', () => {
     expect(all.every(Boolean)).toBe(true);
     expect(new Set(all.map((r) => r.name)).size).toBe(STARTER_DECKS.length);
     for (const r of all) expect(r.deck.cards, r.name).toContain(r.face);
+    // The bookcase shows a small picture of each. A missing one means tools/covers.mjs has to run again.
+    expect(readdirSync(new URL('../public/ui/covers/', import.meta.url)).sort()).toEqual(all.map((r) => `${r.face}.webp`).sort());
   });
   it('never brings your own deck, or the same painter twice in a row', () => {
     let last = '';

@@ -11,7 +11,7 @@ export const TURN = 60_000;
 export const BEAT = 5_000;
 
 /** Go up by one when the messages change in a way an older game or server can't live with. One it doesn't know is ignored. */
-const PROTOCOL = 1;
+const PROTOCOL = 2;
 /** Two games can only play each other by the same rules. This changes with any card, room or number, so the server has to be put online again too. */
 export const RULES = (() => {
   let n = 2166136261;
@@ -41,6 +41,8 @@ export type ToServer =
   | { t: 'hello'; rules: string; key: string; name: string; deck: string[]; have: number }
   /** Ready for a match, or for another one. Also changes the deck you're waiting with. */
   | { t: 'ready'; deck: string[] }
+  /** Not ready after all, or busy with a deck. It means nothing once a match has begun. */
+  | { t: 'wait' }
   | { t: 'turn'; n: number; intents: Intent[] }
   /** Take back the turn you sent for this hour. If the hour has already been played out, nothing happens. */
   | { t: 'undo'; n: number }
@@ -78,7 +80,7 @@ export function readMessage(raw: unknown): ToServer | null {
     case 'hello': return typeof m.rules === 'string' && typeof m.key === 'string' && m.key.length >= 16 && m.key.length <= 64 && typeof m.name === 'string' && whole(m.have) ? m : null;
     case 'turn': return whole(m.n) && Array.isArray(m.intents) && m.intents.length <= 60 && m.intents.every(isIntent) ? m : null;
     case 'seen': case 'undo': return whole(m.n) ? m : null;
-    case 'ready': case 'raise': case 'retreat': case 'leave': return m;
+    case 'ready': case 'wait': case 'raise': case 'retreat': case 'leave': return m;
     default: return null;
   }
 }

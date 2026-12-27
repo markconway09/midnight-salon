@@ -33,6 +33,9 @@ export function nameFit(name: string): number {
   return Math.min(1, Math.max(BRASS / two, Math.min(0.78, BRASS / three)));
 }
 
+/** How long a name is on one line, in ems. */
+export const ems = (name: string): number => widths(name)[0];
+
 /** The biggest a title can be on a label this long and this wide, on one line or two. All in pixels. */
 export function spineFit(title: string, long: number, wide: number, most: number): number {
   const [one, two] = widths(title);

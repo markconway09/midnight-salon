@@ -15,7 +15,10 @@ const BEFORE = () => ({ '#menu': tr('Main menu'), '#play': tr('Back to Play'), '
 /** What every screen has: a small arrow to the one before it, its name, and whatever goes with it. Escape and the right mouse button go back too. */
 export const signs = (title: string, before: keyof ReturnType<typeof BEFORE>, ...rest: (Node | null)[]) => {
   const way = BEFORE()[before];
-  return h('header.signs', null, h('a.way-out', { href: before, 'aria-label': way, title: tr('{way} (right-click or Esc)', { way }) }, icon('arrow')), h('h1.sign', null, title), ...rest, gear());
+  const bar = h('header.signs', null, h('a.way-out', { href: before, 'aria-label': way, title: tr('{way} (right-click or Esc)', { way }) }, icon('arrow')), h('h1.sign', null, title), ...rest, gear());
+  // It stays in view, and what stays in view below it (the filters) has to know how tall it is.
+  new ResizeObserver(() => bar.parentElement?.style.setProperty('--signs', `${bar.offsetHeight}px`)).observe(bar);
+  return bar;
 };
 
 /** Something in a painting that takes you somewhere: a box around it, in parts of the painting, and where its light falls. */
