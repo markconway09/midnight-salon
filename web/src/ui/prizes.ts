@@ -43,7 +43,7 @@ const FIRST: Record<Place, [string, string]> = {
 };
 export const PLACES: [Place, string][] = [['candle', 'Candlestick'], ['watch', 'Clock'], ['cloth', 'Tray cloth'], ['hall', 'Hall'], ['back', 'Card back'], ['pointer', 'Pointer']];
 /** How the prizes are laid out, in the draft and in your museum. */
-export const SHELVES: [string, Place[]][] = [['For your table', ['candle', 'watch', 'cloth']], ['Halls for your museum', ['hall']], ['Card backs', ['back']], ['Pointers', ['pointer']]];
+export const SHELVES: [string, Place[]][] = [['Table', ['candle', 'watch', 'cloth']], ['Halls', ['hall']], ['Card backs', ['back']], ['Pointers', ['pointer']]];
 /** Paid instead of a prize once you own them all, in florins. */
 export const SPARE = 15;
 
@@ -69,7 +69,7 @@ export function pointerOf(id: string, lit: boolean): string {
 /** The hall your paintings hang in, as you see it at night. */
 export const hallOf = (m: Museum) => `/ui/rooms/${m.table.hall || FIRST.hall[0]}.webp`;
 /** Everything that could be in one place, starting with what everybody has. */
-export const thingsFor = (place: Place): { id: string; name: string; does?: string }[] => [{ id: '', name: FIRST[place][1] }, ...PRIZES.filter((p) => p.place === place)];
+export const thingsFor = (place: Place): { id: string; name: string; made?: string; rare?: boolean; does?: string }[] => [{ id: '', name: FIRST[place][1] }, ...PRIZES.filter((p) => p.place === place)];
 export const wonAll = (m: Museum) => PRIZES.every((p) => m.prizes.includes(p.id));
 
 /** A draft is over: say what it pays in florins, and whether there's a prize to choose. */

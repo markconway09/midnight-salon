@@ -1,6 +1,7 @@
 import { lang, tr } from '../lang';
 import { creditEs } from '../es/art';
 import credits from '../art-credits.json';
+import { AUGMENTS } from '../engine/augments';
 import { ARCANA, CARDS, type CardDef, MAKES, saying } from '../engine/cards';
 import { type RoomDef, ROOMS } from '../engine/rooms';
 import type { Card, Clash } from '../engine/types';
@@ -13,7 +14,7 @@ import { type Look, type Origin, worn } from './looks';
 import { sound } from './sound';
 import { store } from './store';
 import { customise } from './studio';
-import { tagNames } from './tags';
+import { labels } from './tags';
 
 interface Credit { title: string; artist: string; year: string; licence: string; source: string }
 /** Where a picture comes from, in the player's language. */
@@ -72,10 +73,13 @@ export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', d
 /** Which of those cross out an ability, rather than being something that happens to the card. */
 export const strikes = (x: Clash) => ['unveil', 'display', 'sketch'].includes(x.what);
 
+/** The picture of an augment, in a small gilt frame. */
+export const medal = (id: string) => h('span.medal', null, h('img', { src: artUrl(AUGMENTS[id].art), alt: '' }));
 /** Symbols for a card's abilities. On the table they also show whether a Touch is left, how far a Commission has got, and what the room is stopping. */
 function badges(d: CardDef, c?: Card, off: Clash[] = [], count?: string): HTMLElement | null {
   const kinds: IconName[] = c?.stone ? ['stone'] : [...(d.dreams ? ['dream' as const] : []), ...(d.hushes && c?.mark ? ['stone' as const] : kindsOf(d))], extra = off.filter((x) => !strikes(x));
-  if (!kinds.length && !extra.length) return null;
+  const augment = c?.stone ? undefined : d.extra;
+  if (!kinds.length && !extra.length && !augment) return null;
   const hung = !!c && c.room >= 0;
   return h('span.badges', { 'aria-hidden': 'true' }, ...extra.map((x) => { const b = h('span.badge', null, icon(CLASH_ICON[x.what])); b.classList.add('fate'); return b; }), ...kinds.map((k) => {
     const b = h('span.badge', null, icon(k === 'commission' && c?.done ? 'check' : k));
@@ -85,7 +89,7 @@ function badges(d: CardDef, c?: Card, off: Clash[] = [], count?: string): HTMLEl
     if (k === 'display' && count) b.append(h('em', null, count));
     if (hung && ((k === 'touch' && c.touched) || (k === 'commission' && c.done))) b.classList.add('spent');
     return b;
-  }));
+  }), augment && h(`span.badge.k-extra${(augment === 'on-tour' && c?.lent) || (augment === 'insured' && c?.claimed) ? '.spent' : ''}` as 'span', null, medal(augment)));
 }
 
 /** The picture an effect is made of. It's the stylesheet that draws it, and that moves to another folder when the game is built, so the path has to start at the root. */
@@ -146,11 +150,19 @@ function provenance(id: string): HTMLElement | null {
 
 export function describe(def: CardDef, n?: Numbers): string {
   const stats = def.sketch ? tr('Sketch. Cost {cost}.', { cost: n?.cost ?? def.cost }) : tr('Cost {cost}, Power {power}.', { cost: n?.cost ?? def.cost, power: n?.power ?? def.power });
-  return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : def.text.replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
+  return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : wordsOf(def).replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
 }
 
 /** Rules text, with a way to say there isn't any. */
-export const textOf = (def: CardDef) => (def.text ? rules(def.text) : h('i', null, tr('No abilities.')));
+export const textOf = (def: CardDef): Node => {
+  const a = AUGMENTS[def.extra ?? ''];
+  if (!a) return def.text ? rules(def.text) : h('i', null, tr('No abilities.'));
+  const f = document.createDocumentFragment();
+  f.append(rules(def.text), h('span.extra', null, medal(a.id), h('span', null, h('b', null, `${a.name}.`), ' ', rules(a.text))));
+  return f;
+};
+/** Everything a card says, its augment's line included, as plain text. */
+export const wordsOf = (def: CardDef): string => { const a = AUGMENTS[def.extra ?? '']; return [def.text, a && `${a.name}: ${a.text}`].filter(Boolean).join(' '); };
 const warnings = (n?: Numbers) => (n?.off ?? []).map((x) => { const p = h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`); return p; });
 
 /** How things stand for a card you can still do something about. */
@@ -204,10 +216,12 @@ export function showCard(def: CardDef, n?: Numbers): void {
       ...warnings(n), outlook(n),
       n?.live && progress(n.live, def),
       n?.live && n.live.distorts % 2 ? h('p.state', null, icon('distort'), tr('Distorted: its Cost and Power have traded places.')) : null,
-      n?.live?.risen ? h('p.state', null, icon('exhume'), tr('It has been exhumed, which can’t happen twice in a match.')) : null,
+      n?.live?.extra === 'on-tour' && n.live.lent ? h('p.state', null, icon('check'), tr('On Tour: it has already been moved once.')) : null,
+      n?.live?.extra === 'insured' && n.live.claimed ? h('p.state', null, icon('check'), tr('Insured: it has already come back once.')) : null,
+      n?.live?.risen ? h('p.state', null, icon('exhume'), tr('It has been exhumed.')) : null,
       n && !def.sketch && sum(n),
       brings(def), spread(def),
-      def.tags.length ? h('p.tags', null, tagNames(def.tags)) : null,
+      labels(def) ? h('p.tags', null, labels(def)) : null,
       provenance(def.id), h('div.row', null, canCustomise(def, n) ? h('button.primary', { onclick: () => { d.close(); customise(def.id); } }, tr('Customise')) : null, close))));
 }
 /** Looks can't be changed while a match is on. */

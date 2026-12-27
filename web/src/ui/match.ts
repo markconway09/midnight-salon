@@ -1,20 +1,22 @@
 import { lang, tr, trn } from '../lang';
+import { AUGMENTS } from '../engine/augments';
 import { ARCANA, CARDS, SENSES } from '../engine/cards';
 import { DARK_ROOM, ROOMS } from '../engine/rooms';
 import { Game, cloneState } from '../engine/game';
 import { HOUSE } from '../engine/house';
-import { type Card, type Clash, type GameEvent, type Intent, isPlayedOut, type Side, type State, HOURS, ROOM_SPACES, lastLost, other } from '../engine/types';
+import { type Card, type Clash, type GameEvent, type Intent, isPlayedOut, type Side, type State, ROOM_SPACES, lastLost, other } from '../engine/types';
 import { log } from '../net/backend';
 import { TURN } from '../net/protocol';
 import type { Live, Table } from '../net/table';
 import { candleNote, chronicle } from './chronicle';
-import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, lookOf, type Numbers, showCard, showRoom, textOf, tipFor } from './card';
+import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, lookOf, medal, type Numbers, showCard, showRoom, textOf, tipFor, wordsOf } from './card';
 import { burn, layFire } from './fire';
 import { shrink } from './fit';
 import { bend, carry, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
 import { type Fate, openPiles, pile } from './piles';
 import { calm, h, iconButton, joined, minus, modal, signed, sleep } from './dom';
 import { mentions, rules } from './keywords';
+import { flick, type Paint } from './brush';
 import { gleam, shine, sink } from './light';
 import { type CardShift, cutOf, Ledger, type Parts, partsOf, type RoomShift, same } from './ledger';
 import { icon, type IconName } from './icons';
@@ -221,19 +223,20 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   /** How things stand for a card in a room. Says nothing when its ability won't happen there anyway, or only at the very end. */
   const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
   const numbers = (g: Game, c: Card): Numbers => {
-    const d = defOf(c), seen = seenOf(g, c), own = g.raw(c);
+    // What a draft added to its Power has a line of its own, unless a Distort has swapped it with the Cost since.
+    const d = defOf(c), seen = seenOf(g, c), own = g.raw(c), gift = c.distorts % 2 ? 0 : (c.printed ? c.printed[1] - d.power : 0) + (c.gift ?? 0);
     // A discount is only on the card once it has been seen arriving.
     const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost ?? g.costOf(c, undefined, false) : undefined;
-    const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === 'house' ? tr('House rule: {rule}', { rule: g.house?.name ?? '' }) : from === String(c.uid) ? tr('Its own ability') : CARDS[g.find(Number(from))?.def ?? '']?.name ?? tr('A card that has left'));
+    const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === 'house' ? tr('House rule: {rule}', { rule: g.house?.name ?? '' }) : from === 'extra' ? AUGMENTS[c.extra ?? '']?.name ?? tr('Its own ability') : from === String(c.uid) ? tr('Its own ability') : CARDS[g.find(Number(from))?.def ?? '']?.name ?? tr('A card that has left'));
     return {
       power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c), count: d.display?.claims && c.def !== 'hidden' ? `${g.player(c.owner).senses.length}/${SENSES.length}` : undefined, outlook: () => (busy || over || c.owner !== me || c.def === 'hidden' ? undefined : outlookOf(g, c, c.room)),
-      why: () => [[tr('Printed on the card'), d.power], ...(own === d.power ? [] : [[tr('Lasting changes'), own - d.power] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
+      why: () => [[tr('Printed on the card'), d.power], ...(gift ? [[tr('Enhanced in the draft'), gift] as [string, number]] : []), ...(own === d.power + gift ? [] : [[tr('Lasting changes'), own - d.power - gift] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
     };
   };
 
   /** Give a card the face it should have now. Returns the one it had, if that was different. */
   function dress(x: Held, c: Card, n: Numbers, visible: boolean): HTMLElement | null {
-    const key = visible ? [c.def, c.dream, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.wears, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.veiled, c.progress, c.done, c.stone, c.risen, n.count, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
+    const key = visible ? [c.def, c.dream, c.extra, c.lent, c.claimed, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.wears, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.veiled, c.progress, c.done, c.stone, c.risen, n.count, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
     x.n = n;
     if (x.key === key) return null;
     const next = visible ? face(defOf(c), n, false, c.owner === me) : back(c.owner === me);
@@ -245,9 +248,12 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   /** What it says about a room that somebody wins whatever the Power there. */
   const wonBy = (g: Game, r: number, side: Side) => tr(side === me ? 'Yours, whatever the Power: {card}' : 'Theirs, whatever the Power: {card}', { card: CARDS[g.claimant(r, side)?.def ?? '']?.name ?? '' });
 
+  /** And about a room that's level when somebody wins ties. */
+  const tieBy = (g: Game) => { const ace = g.trump(); return ace ? tr(ace.owner === me ? 'You win ties: {card}' : 'They win ties: {card}', { card: CARDS[ace.def]?.name ?? '' }) : ''; };
+
   /** Put the Power of each side on the rooms. */
   function tally(g: Game): void {
-    const totals = busy ? ledger.count(g) : g.totals();
+    const totals = busy ? ledger.count(g) : g.totals(), ace = g.trump();
     g.s.rooms.forEach((_, r) => {
       const b = bays[r], t = totals[r];
       // During an hour, a room only changes hands this way once you've seen it happen.
@@ -259,10 +265,12 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(t[side] > b.was[side] ? 'up' : 'down');
           b.was[side] = t[side];
         }
-        el.classList.toggle('ahead', b.claim === null ? t[side] > t[other(side)] : side === b.claim);
+        // A card may win its side every tie, and then the room says so.
+        const tie = b.claim === null && ace?.owner === side && g.s.rooms[r].open && t[0] === t[1];
+        el.classList.toggle('ahead', tie || (b.claim === null ? t[side] > t[other(side)] : side === b.claim)); el.classList.toggle('tie', tie);
         el.classList.toggle('claimed', side === b.claim);
-        el.setAttribute('aria-label', [tr(side === me ? 'Your Power here: {n}' : 'Their Power here: {n}', { n: t[side] }), ...(side === b.claim ? [wonBy(g, r, side)] : [])].join('. '));
-        el.title = side === b.claim ? wonBy(g, r, side) : '';
+        el.setAttribute('aria-label', [tr(side === me ? 'Your Power here: {n}' : 'Their Power here: {n}', { n: t[side] }), ...(side === b.claim ? [wonBy(g, r, side)] : tie ? [tieBy(g)] : [])].join('. '));
+        el.title = side === b.claim ? wonBy(g, r, side) : tie ? tieBy(g) : '';
       }
     });
   }
@@ -277,7 +285,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   /** While the other side's cards are being laid down: how long each one waits for its turn. */
   let laying = new Map<number, number>();
   function paint(g: Game): void {
-    const s = g.s, turned: [Held, HTMLElement][] = [], prior = drawn;
+    const s = g.s, dawn = g.dawn, turned: [Held, HTMLElement][] = [], prior = drawn;
     drawn = s;
     const before = new Map<number, DOMRect>();
     for (const [uid, x] of held) if (x.el.isConnected) { before.set(uid, x.el.getBoundingClientRect()); arrive(x.el); }
@@ -320,9 +328,9 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         b.rows[side].style.setProperty('--spaces', String(g.spaces(r) ?? ROOM_SPACES)); b.rows[side].style.setProperty('--n', String(room.cards[side].length));
       }
       b.el.classList.toggle('locked', room.lock[me] === s.hour);
-      const due = room.open && def.due === s.hour && !s.result, gone = room.open && g.finished(r), note = due ? tr('At the end of this hour') : gone ? tr('Used up') : '';
-      b.el.classList.toggle('due', due); b.el.classList.toggle('used', gone);
-      if (b.soon.textContent !== note) { b.soon.hidden = !note; b.soon.replaceChildren(...(note ? [icon(due ? 'hour' : 'check'), note] : [])); b.fit(); }
+      const due = room.open && def.due === s.hour && !s.result, gone = room.open && g.finished(r), last = room.open && def.ends === s.hour && !s.result, note = last ? tr('The last hour') : due ? tr('At the end of this hour') : gone ? tr('Used up') : '';
+      b.el.classList.toggle('due', due || last); b.el.classList.toggle('used', gone);
+      if (b.soon.textContent !== note) { b.soon.hidden = !note; b.soon.replaceChildren(...(note ? [icon(due || last ? 'hour' : 'check'), note] : [])); b.fit(); }
     });
     tally(g);
     // Both hands are held in a fan, yours a shallow one. A bigger hand is spread flatter.
@@ -397,13 +405,15 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     candles.title = tr('{left} of {lives} candles left', { left: p.candles, lives: all }); candles.setAttribute('aria-label', candles.title);
     candles.classList.toggle('many', all > 7); candles.style.setProperty('--all', String(all)); root.style.setProperty('--lit', (p.candles / Math.max(1, all)).toFixed(2));
     candleCount.replaceChildren(h('b', null, String(p.candles)), `/${all}`);
-    hourCount.replaceChildren(tr('Hour'), ' ', h('b', null, String(s.hour)), `/${HOURS}`);
+    hourCount.replaceChildren(tr('Hour'), ' ', h('b', null, String(s.hour)), `/${dawn}`);
+    const early = s.rooms.find((r) => r.open && ROOMS[r.def]?.ends === dawn);
+    hourCount.classList.toggle('early', !!early); hourCount.title = early ? `${ROOMS[early.def].name}: ${ROOMS[early.def].text}` : '';
 
     // Stake
     if (coins.children.length !== s.stake) coins.replaceChildren(...Array.from({ length: Math.min(16, s.stake) }, (_, i) => { const x = icon('coin'); x.style.setProperty('--i', String(i)); x.style.left = `${(i % 2) * 22}px`; x.style.bottom = `${Math.floor(i / 2) * 7 - 10}px`; return x; }));
     stakeNow.textContent = String(s.stake);
-    const next = s.stake * 2 ** s.pending * (s.hour >= HOURS ? 2 : 1);
-    stakeNext.textContent = s.result || next === s.stake ? '' : `${next} ${s.hour >= HOURS ? tr('at dawn') : tr('next hour')}`;
+    const next = s.stake * 2 ** s.pending * (s.hour >= dawn ? 2 : 1);
+    stakeNext.textContent = s.result || next === s.stake ? '' : `${next} ${s.hour >= dawn ? tr('at dawn') : tr('next hour')}`;
     seals.forEach((x, side) => x.classList.toggle('on', s.players[side].raised));
     raiseBtn.disabled = busy || over || p.raised;
     raiseBtn.classList.toggle('raised', p.raised);
@@ -414,7 +424,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const free = undoable();
     endBtn.disabled = over || (busy && !free);
     endBtn.classList.toggle('done', idle); endBtn.classList.toggle('running', busy && !over && !free);
-    endLabel.textContent = over ? tr('Dawn') : free ? tr('Undo end turn') : busy && !watching && table.live ? tr('Waiting') : busy ? tr('Revealing') : s.hour === HOURS ? tr('Finish') : tr('End hour');
+    endLabel.textContent = over ? tr('Dawn') : free ? tr('Undo end turn') : busy && !watching && table.live ? tr('Waiting') : busy ? tr('Revealing') : s.hour >= dawn ? tr('Finish') : tr('End hour');
     undoBtn.disabled = still || !plan.length;
     leaveBtn.disabled = busy && !over && !(table.live && !watching);
 
@@ -650,32 +660,24 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   }
 
   /** A small label over a card, naming the ability that is running. */
-  function ribbon(uid: number, name: IconName, text: string, cls = ''): void {
+  function ribbon(uid: number, name: IconName | HTMLElement, text: string, cls = ''): void {
     const r = rectOf(uid);
     if (!r) return;
-    const el = h('span.ribbon', { style: `left:${r.left + r.width / 2}px;top:${r.top}px` }, cls === 'no' ? h('span.struck-icon', null, icon(name)) : icon(name), text);
+    const el = h('span.ribbon', { style: `left:${r.left + r.width / 2}px;top:${r.top}px` }, typeof name !== 'string' ? name : cls === 'no' ? h('span.struck-icon', null, icon(name)) : icon(name), text);
     if (cls) el.classList.add(cls);
     root.append(el);
     setTimeout(() => el.remove(), pace(900));
   }
 
   /** A brush stroke from whatever caused an effect to whatever it hit. */
-  function stroke(from: DOMRect | undefined, to: DOMRect | undefined, cls: string): void {
+  function stroke(from: DOMRect | undefined, to: DOMRect | undefined, cls: Paint): void {
     if (!from || !to || calm.matches || hurry) return;
     const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2, x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
     const far = Math.hypot(x1 - x0, y1 - y0);
     if (far < 30) return;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('class', `stroke ${cls}`);
     // Bow the stroke to one side, like a flick of the wrist.
     const bow = Math.min(90, far * 0.22) * (x1 >= x0 ? 1 : -1), mx = (x0 + x1) / 2 + ((y1 - y0) / far) * bow, my = (y0 + y1) / 2 - ((x1 - x0) / far) * bow;
-    path.setAttribute('d', `M${x0} ${y0}Q${mx} ${my} ${x1} ${y1}`);
-    svg.append(path);
-    root.append(svg);
-    const len = path.getTotalLength();
-    path.style.strokeDasharray = String(len);
-    path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0, offset: 0.45 }, { strokeDashoffset: 0, opacity: 1, offset: 0.6 }, { strokeDashoffset: 0, opacity: 0 }], { duration: Math.max(320, pace(620)), easing: 'ease-out', fill: 'forwards' })
-      .onfinish = () => svg.remove();
+    flick(root, [[x0, y0], [mx, my], [x1, y1]], cls, Math.max(420, pace(900)));
   }
 
   /** Light from the things that lend something to the things they lend it to, all at once. Says whether any had a way to go. */
@@ -716,7 +718,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       big.animate([{ transform: home() }, { transform: near }], { duration: pace(560), easing: 'cubic-bezier(.3,.7,.2,1)' });
       if (flip) turn(leaf, back(mine), pace(560));
     }
-    await wait(560 + Math.min(2700, 950 + d.text.length * 13));
+    await wait(560 + Math.min(2700, 950 + wordsOf(d).length * 13));
     box.classList.add('leaving');
     if (!calm.matches) big.animate([{ transform: near }, { transform: home() }], { duration: pace(380), easing: 'cubic-bezier(.6,0,.7,.4)', fill: 'forwards' });
     await wait(380);
@@ -752,7 +754,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   async function fortune(e: GameEvent): Promise<void> {
     const omen = ARCANA[e.def!], from = rectOf(e.src), to = rectOf(e.uid), mine = new Game(e.snap).find(e.src!)?.owner === me;
     const big = h('div.tarot', null, h('img', { src: artUrl('tarot.' + e.def), alt: '' }));
-    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, h('p.spot-head', null, icon('tarot'), tr('The tarot comes true')), h('h2', null, omen.name), h('p.rules', null, rules(tr('After you play your next card, {text}', { text: omen.text })))));
+    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, h('p.spot-head', null, icon('tarot'), tr('The tarot comes true')), h('h2', null, omen.name), h('p.rules', null, rules(omen.text))));
     box.classList.add(mine ? 'mine' : 'theirs');
     root.append(box);
     const over = (a?: DOMRect) => (a ? `translate(${a.left + a.width / 2 - big.offsetLeft - big.offsetWidth / 2}px,${a.top + a.height / 2 - big.offsetTop - big.offsetHeight / 2}px) scale(${a.width / big.offsetWidth * 0.5})` : 'scale(.4)');
@@ -858,12 +860,15 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     if (cards.length || rooms.length) {
       // Cards on the move get there before anything points at them.
       if (cards.some((x) => held.get(x.uid)?.el.getAnimations().length)) await wait(480);
-      const roomOf = (x: { uid: number }) => g.find(x.uid)!.room, lit = new Set(cards.filter((x) => x.fresh.includes('room')).map(roomOf)), by = new Set([...cards, ...rooms].flatMap((x) => x.fresh).filter((id) => id !== 'room' && id !== 'house')), ruled = cards.some((x) => x.fresh.includes('house'));
+      const roomOf = (x: { uid: number }) => g.find(x.uid)!.room, lit = new Set(cards.filter((x) => x.fresh.includes('room')).map(roomOf)), by = new Set([...cards, ...rooms].flatMap((x) => x.fresh).filter((id) => id !== 'room' && id !== 'house' && id !== 'extra')), ruled = cards.some((x) => x.fresh.includes('house'));
       for (const r of lit) roomActs(r, s);
       if (ruled) houseActs();
       announce(by);
-      if (lit.size || by.size || ruled) await wait(300);
-      const others = (x: CardShift) => x.givers.filter((id) => id !== String(x.uid)), outside = (x: RoomShift) => x.givers.filter((id) => id !== 'room'), scoreOf = (x: RoomShift) => bays[x.room].scores[x.side];
+      // A card's own augment is named the first time it adds something.
+      const own = cards.filter((x) => x.fresh.includes('extra')).flatMap((x) => { const id = g.find(x.uid)?.extra; return id ? [[x.uid, id] as const] : []; });
+      for (const [uid, id] of own) { ribbon(uid, medal(id), AUGMENTS[id].name); flash(uid, 'glow'); }
+      if (lit.size || by.size || own.length || ruled) await wait(300);
+      const others = (x: CardShift) => x.givers.filter((id) => id !== String(x.uid) && id !== 'extra'), outside = (x: RoomShift) => x.givers.filter((id) => id !== 'room'), scoreOf = (x: RoomShift) => bays[x.room].scores[x.side];
       for (const id of new Set([...cards.flatMap(others), ...rooms.flatMap(outside)])) if (id !== 'room' && id !== 'house' && !by.has(id)) flash(Number(id), 'lends');
       const lent = lend([...cards.flatMap((x) => others(x).map((id) => ({ from: spot(id, roomOf(x)), to: rectOf(x.uid), good: x.n > 0 }))),
         ...rooms.flatMap((x) => outside(x).map((id) => ({ from: spot(id, x.room), to: scoreOf(x).getBoundingClientRect(), good: x.n > 0 })))]);
@@ -947,7 +952,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       const who = nameOf(e.snap, e.uid), from = sourceOf(e);
       switch (e.t) {
         case 'hour': {
-          const rule = HOUSE[e.snap.house], extra = (rule?.candles ?? 0) + (e.n === HOURS ? rule?.finale ?? 0 : 0);
+          const rule = HOUSE[e.snap.house], dawn = new Game(e.snap).dawn, last = e.n! >= dawn, extra = (rule?.candles ?? 0) + (last ? rule?.finale ?? 0 : 0);
           // The house rule is read out before anything else happens.
           if (rule && e.n === 1) { redraw(); houseActs(); banner(null, rule.name); say(tr('**House rule:** {text}', { text: rule.text })); await wait(1700); } else redraw();
           await settleUp(e.snap);
@@ -957,12 +962,12 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
             sink(root, to, candleCount.getBoundingClientRect(), true, signed(extra), sumTime()); await wait(LAND * 0.92);
             sound.gain(); await wait(260);
           }
-          if (e.n === HOURS) music.scene('last');
+          if (last) music.scene('last');
           setClock(e.n!);
           sound.clock();
-          if (e.n === 1) sound.owl(); else if (e.n === HOURS) sound.dawn();
-          banner(null, e.n === HOURS ? tr('Last hour') : tr('Hour {n}', { n: e.n! }));
-          say([e.n === HOURS ? tr('The last hour before dawn.') : tr('Hour {n} of {hours}.', { n: e.n!, hours: HOURS }), e.snap.players[me].flatHour === e.n ? tr('Every card costs 4.') : e.snap.players[me].taxHour === e.n ? tr('Your cards cost 1 more, up to 6.') : ''].join(' ').trim());
+          if (e.n === 1) sound.owl(); else if (last) sound.dawn();
+          banner(null, last ? tr('Last hour') : tr('Hour {n}', { n: e.n! }));
+          say([last ? tr('The last hour before dawn.') : tr('Hour {n} of {hours}.', { n: e.n!, hours: dawn }), e.snap.players[me].flatHour === e.n ? tr('Every card costs 4.') : e.snap.players[me].taxHour === e.n ? tr('Your cards cost 1 more, up to 6.') : ''].join(' ').trim());
           await wait(950); break;
         }
         case 'open': {
@@ -1017,7 +1022,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           redraw(); sound.tick(); flash(e.uid, 'note', `${e.n}/${card ? defOf(card).commission?.goal : ''}`); await wait(480); break;
         case 'sense': redraw(); sound.tick(); flash(e.uid, 'note', tr('Sense {n} of 5', { n: e.n! })); await wait(560); break;
         case 'call': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr('Next hour, a card can move here')); sound.unveil(); await wait(760); break;
-        case 'assist': redraw(); ribbon(e.src!, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); sound.unveil(); await wait(560); break;
+        case 'assist': redraw(); if (e.what === 'tie') say(tr('{who} wins the tie.', { who })); ribbon(e.src!, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); sound.unveil(); await wait(560); break;
         case 'omen': {
           redraw();
           if (!visible || !card) break;
@@ -1094,12 +1099,19 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           const tick = e.t !== 'unveil';
           if (visible) ribbon(e.uid!, e.t === 'tick' ? 'hour' : e.t, { unveil: tr('Unveil'), tick: tr('Hour’s end'), start: tr('Hour’s start') }[e.t]);
           (tick ? sound.tickTock : sound.unveil)();
-          if (card && visible) say(`${who}: ${defOf(card).text}`);
+          if (card && visible) say(`${who}: ${wordsOf(defOf(card))}`);
           await wait(tick ? 620 : 520); break;
+        }
+        case 'extra': {
+          redraw();
+          const a = AUGMENTS[card?.extra ?? ''];
+          if (!a || !visible) break;
+          ribbon(e.uid!, medal(a.id), a.name); flash(e.uid, 'glow'); say(`${who}: ${a.name}. ${a.text}`);
+          await wait(420); break;
         }
         case 'blocked': {
           redraw();
-          const what = e.what ?? 'unveil', name = { unveil: tr('Unveil'), display: tr('On Display') }[what as string];
+          const what = (e.what ?? 'unveil') as Clash['what'], name = { unveil: tr('Unveil'), display: tr('On Display') }[what as string];
           // The room has already lit up if it's the room's doing. A card gets the same treatment.
           if (e.src !== undefined) { ribbon(e.src, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'loss'); await wait(380); }
           flash(e.uid, 'shake'); ribbon(e.uid!, CLASH_ICON[what], name ? tr('No {name}', { name }) : tr('Stopped'), 'no');
@@ -1278,7 +1290,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     checkScreen();
     if (view.result) { finish(); return; }
     busy = false; hurry = false;
-    say(view.hour === HOURS ? tr('Last hour. Win two of the three rooms.') : tr('Play cards, then end the hour.'));
+    say(view.hour >= new Game(view).dawn ? tr('Last hour. Win two of the three rooms.') : tr('Play cards, then end the hour.'));
     draw();
     table.seen?.();
     while (later.length && !busy) later.shift()!();
@@ -1385,16 +1397,17 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       h('p', null, why),
       !isPlayedOut(r) ? null : h('div.verdict', null, ...bays.map((b, i) => {
         const x = h('div', null, h('img', { src: artUrl('room.' + view.rooms[i].def), alt: ROOMS[view.rooms[i].def]?.name ?? '' }), h('b', null, minus(b.was[me])), h('span', null, minus(b.was[foe])));
-        const w = new Game(view).winning(i);
+        const end = new Game(view), w = end.winning(i);
         x.classList.add(w === me ? 'won' : w === null ? 'level' : 'lost');
-        if (b.claim !== null) x.append(h('small', null, h('i.unicorn'), wonBy(new Game(view), i, b.claim)));
+        if (b.claim !== null) x.append(h('small', null, h('i.unicorn'), wonBy(end, i, b.claim)));
+        else if (w !== null && b.was[me] === b.was[foe]) x.append(h('small', null, tieBy(end)));
         return x;
       })),
       more?.news,
       h('ul.earned', null, ...[...pay.lines, ...(extra ? [[tr('Draft winnings'), extra] as const] : [])].map(([what, n]) => h('li', null, h('span', null, what), h('b', null, n ? signed(n) : '0'))),
         h('li.total', null, h('span', null, tr('Your purse')), h('span', null, icon('coin'), purse))),
       pay.shown.length ? h('p.twice', null, tr(won ? 'On show in your museum, so 2 mastery points instead of 1: {cards}.' : 'On show in your museum, so 1 mastery point even without a win: {cards}.', { cards: named(pay.shown) })) : null,
-      pay.loved.length ? h('p.twice', null, tr('Visitors loved these, so 1 mastery point each: {cards}.', { cards: named(pay.loved) })) : null,
+      pay.farewell.length ? h('p.twice', null, tr('Their time in your museum is over, so 1 mastery point each: {cards}.', { cards: named(pay.farewell) })) : null,
       pay.market && h('p.twice', null, tr('{room} doubled your florins and mastery points.', { room: pay.market.name })),
       promotions(pay.promoted),
       more?.note,

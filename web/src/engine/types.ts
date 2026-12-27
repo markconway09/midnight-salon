@@ -17,6 +17,15 @@ export interface Card {
   mod: number;
   cost: number;
   costMod: number;
+  /** How much of `mod` it was given in a draft, before the match. */
+  gift?: number;
+  /** The Cost and Power painted over the printed ones in a draft. They count as printed until it turns into another card. */
+  printed?: [cost: number, power: number];
+  /** The augment it was given in a draft. It stays with the card whatever becomes of it, and copies have it too. */
+  extra?: string;
+  /** On Tour has used its move, and Insured has paid out. */
+  lent?: boolean;
+  claimed?: boolean;
   /** Room index while on the table, otherwise -1. */
   room: number;
   revealed: boolean;
@@ -58,7 +67,7 @@ export interface Card {
   veiled: boolean;
   /** How many cards its side had lost when this one was, itself included. The newest on the lost pile has the most. */
   lostAt: number;
-  /** It has been Exhumed, which only happens once per match. */
+  /** It has been Exhumed this match, however often. */
   risen: boolean;
   /** The thing it does just once per match has happened. */
   once: boolean;
@@ -161,6 +170,8 @@ export interface State {
   veil: { hour: number; by: number };
   /** The house rule both players play by, or ''. */
   house: string;
+  /** The last hour has started, and brought its extra candles. A room that ends the match early may still make way for another one. */
+  late?: boolean;
   result: Result | null;
 }
 
@@ -169,7 +180,7 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'due' | 'widen' | 'reprint';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'due' | 'widen' | 'reprint' | 'extra';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
@@ -201,7 +212,7 @@ export interface GameEvent {
   side?: Side;
   n?: number;
   /** For 'blocked': which kind of ability was stopped. */
-  what?: Clash['what'];
+  what?: Clash['what'] | 'tie';
   /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. */
   def?: string;
   /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */

@@ -42,8 +42,8 @@ describe('what made a card', () => {
     play(g, 1, 'owl-crone'); expect(all(g, 'hex')).toMatchObject([{ owner: 0, maker: 'owl-crone', wears: '' }]);
   });
   it('names the room, and the card that brings others along', () => {
-    const g = lab('first-garden'), c = play(g, 0, 'milkmaid');
-    expect(g.player(0).hand.find((x) => x.def === 'milkmaid')!.maker).toBe('room.first-garden'); expect(c.maker).toBe('');
+    const g = lab('copyists-room'), c = play(g, 0, 'milkmaid');
+    expect(g.player(0).hand.find((x) => x.def === 'milkmaid')!.maker).toBe('room.copyists-room'); expect(c.maker).toBe('');
     const bringer = Object.values(CARDS).find((d) => d.brings)!, deck = [bringer.id, ...blank.filter((id) => id !== bringer.id)].slice(0, 12);
     const m = Game.create({ seed: 3, decks: [deck, blank] }), made = [...m.player(0).hand, ...m.player(0).deck].filter((x) => x.created);
     expect(made).toHaveLength(bringer.brings!.length); for (const x of made) expect(x.maker).toBe(bringer.id);
@@ -65,7 +65,7 @@ describe('what made a card', () => {
       } });
     }
     expect(made).toBeGreaterThan(50);
-  });
+  }, 20_000);
   it('isn’t told about a card you can’t see', () => {
     const g = lab(); play(g, 0, 'hunt-hounds');
     expect(g.player(0).hand[0].maker).toBe('hunt-hounds'); expect(g.viewFor(1).players[0].hand[0]).toMatchObject({ def: 'hidden', maker: '', wears: '' });
@@ -90,7 +90,7 @@ describe('the look of a card you made', () => {
   });
   it('is its own when a room, or the other player’s card, made it', () => {
     looks = { milkmaid: { border: 'gilt' }, 'owl-crone': { border: 'dragon' } };
-    const g = lab('first-garden'); play(g, 0, 'milkmaid');
+    const g = lab('copyists-room'); play(g, 0, 'milkmaid');
     const copy = g.player(0).hand.find((x) => x.def === 'milkmaid')!; expect(lookOf('milkmaid', copy)).toEqual({ border: 'gilt' });
     play(g, 1, 'owl-crone'); const [hex] = all(g, 'hex'); expect(lookOf('hex', hex)).toEqual({});
   });

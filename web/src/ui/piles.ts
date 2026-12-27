@@ -46,7 +46,7 @@ export function openPiles(s: State, side: Side, me: Side, deck: { name: string; 
   const p = s.players[side], mine = side === me, body = h('div.pile-body');
 
   const deckTab = () => {
-    const left = p.deck.map((c) => ({ id: c.def, power: c.base + c.mod, made: c }));
+    const left = p.deck.map((c) => ({ id: c.def, def: saying(c), power: c.base + c.mod, made: c }));
     const table = (who: Side) => s.rooms.flatMap((r) => [...r.cards[who], ...r.sketches[who]]);
     // Their side comes last: a card there is only yours if it was stolen, and they may own the same one.
     const places: [string, Card[]][] = [[tr('In your hand'), p.hand], [tr('On the table'), table(side)], [tr('Discarded#one'), p.discard], [tr('Destroyed#one'), p.destroyed], [tr('Banished#one'), p.banished], [tr('On their side'), table(side === 0 ? 1 : 0)]];
@@ -56,7 +56,7 @@ export function openPiles(s: State, side: Side, me: Side, deck: { name: string; 
       if (at >= 0) return { ...left.splice(at, 1)[0], note: tr('In deck') };
       for (const [note, cards] of places) {
         const c = cards.find((x) => x.def === id && !x.created && !taken.has(x.uid));
-        if (c) { taken.add(c.uid); return { id, note, faded: true }; }
+        if (c) { taken.add(c.uid); return { id, def: saying(c), note, faded: true }; }
       }
       return { id, note: tr('Gone'), faded: true };
     }).sort(byCost);
@@ -68,7 +68,7 @@ export function openPiles(s: State, side: Side, me: Side, deck: { name: string; 
       left.length ? shelf('deck', left.sort(byCost).map((c) => ({ ...c, note: tr('In deck') })), mine, '') : null,
     ];
   };
-  const lostTab = (fate: Fate, cards: Card[], none: string) => () => [shelf(fate, cards.slice().reverse().map((c) => ({ id: c.def, def: c.dream ? saying(c) : undefined, power: c.base + c.mod, made: c, note: c.risen ? tr('Already exhumed') : undefined })), mine, none)];
+  const lostTab = (fate: Fate, cards: Card[], none: string) => () => [shelf(fate, cards.slice().reverse().map((c) => ({ id: c.def, def: c.dream || c.extra ? saying(c) : undefined, power: c.base + c.mod, made: c })), mine, none)];
 
   type Tab = [string, string, number, () => (HTMLElement | null)[]];
   const tabs: Tab[] = [

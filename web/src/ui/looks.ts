@@ -58,10 +58,10 @@ export function keepWorn(looks: Record<string, Look>, wins: Wins): Bought {
 export const opens = (level: number) => PARTS.flatMap(([p]) => CHOICES[p].filter((c) => c.level === level).map((c) => c.name));
 
 export interface Promotion { id: string; level: number }
-/** A match is over. A win gives every card in your deck a point, and one more if it's on show in your museum. That second point comes without a win too. Paintings you didn't play with get one if visitors loved them. `times` multiplies it all. Returns the cards that reached a new level. */
-export function practise(wins: Wins, won: boolean, deck: string[], shown: string[] = [], loved: string[] = [], times = 1): Promotion[] {
+/** A match is over. A win gives every card in your deck a point, and one more if it's on show in your museum. That second point comes without a win too. Paintings you didn't play with get one when they leave your museum. `times` multiplies it all. Returns the cards that reached a new level. */
+export function practise(wins: Wins, won: boolean, deck: string[], shown: string[] = [], farewell: string[] = [], times = 1): Promotion[] {
   const out: Promotion[] = [];
-  for (const id of new Set([...deck, ...loved])) {
+  for (const id of new Set([...deck, ...farewell])) {
     const points = times * (deck.includes(id) ? Number(won) + Number(shown.includes(id)) : 1);
     if (!points || !CARDS[id] || CARDS[id].token) continue;
     const was = levelOf(wins[id]), now = levelOf(wins[id] = (wins[id] ?? 0) + points);

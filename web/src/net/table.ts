@@ -1,4 +1,4 @@
-import { Game } from '../engine/game';
+import { type Boosts, Game } from '../engine/game';
 import type { Level } from '../engine/bot';
 import { tr } from '../lang';
 import { board, tag, Tracer } from '../engine/trace';
@@ -48,7 +48,7 @@ export interface Live {
 }
 
 /** One line of a match's replay. */
-export type Step = { start: { seed: number; decks: [string[], string[]]; level: Level; house?: string } } | { turn: [Intent[], Intent[]] } | { raise: Side } | { retreat: Side };
+export type Step = { start: { seed: number; decks: [string[], string[]]; level: Level; house?: string; boosts?: [Boosts, Boosts] } } | { turn: [Intent[], Intent[]] } | { raise: Side } | { retreat: Side };
 
 export interface BotReply { intents: Intent[]; raise: boolean; retreat: boolean }
 
@@ -63,12 +63,12 @@ export class LocalTable implements Table {
   private closed = false;
   private trace = new Tracer(this.side);
 
-  constructor(deck: string[], botDeck: string[], private level: Level, seed: number, house = '', name = '') {
+  constructor(deck: string[], botDeck: string[], private level: Level, seed: number, house = '', name = '', boosts?: [Boosts, Boosts]) {
     this.opponent = name || tr('Your opponent');
-    this.game = Game.create({ seed, decks: [deck, botDeck], house }, true);
+    this.game = Game.create({ seed, decks: [deck, botDeck], house, boosts }, true);
     matchLog();
     log(`Midnight Salon match. p0 is the player, p1 is ${this.opponent}, a bot at level ${level}`, `p0 deck ${deck.join(' ')}`, `p1 deck ${botDeck.join(' ')}`, `house rule ${house || 'none'}`);
-    this.act({ start: { seed, decks: [deck, botDeck], level, ...(house ? { house } : {}) } });
+    this.act({ start: { seed, decks: [deck, botDeck], level, ...(house ? { house } : {}), ...(boosts ? { boosts } : {}) } });
   }
 
   /** Everything that decides how a match goes, one step per line. `npm run replay` plays these lines back. */

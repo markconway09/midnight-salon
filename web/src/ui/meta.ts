@@ -37,8 +37,6 @@ export const WALL = 6, STAY = 3, LOTS = 8;
 /** What each extra place on the walls costs, one after the other, and what it costs to see eight other paintings. */
 export const PLACE_COST = [50, 100, 150, 200], CHANGE_COST = 5;
 export const wallOf = (m: Museum) => WALL + m.extra;
-/** The chance that visitors love a painting you didn't play with. Its card gets a point of mastery, and nothing else. */
-export const LOVED = 0.33;
 /** What a painting costs. Even a bargain in a good set earns back no more than its price, so a museum is where florins go, not where they come from. */
 export const price = (id: string) => 6 + CARDS[id].cost;
 export const asking = (m: Museum, id: string) => (id === m.sale ? Math.ceil(price(id) / 2) : price(id));
@@ -164,8 +162,8 @@ export interface Payday {
   gone: string[];
   /** Cards you played with while they were on show, which learn more from a win and something from a loss. */
   shown: string[];
-  /** Paintings you didn't play with that visitors loved: a point of mastery for each. */
-  loved: string[];
+  /** Paintings you didn't play with whose time here is over: a point of mastery for each. */
+  farewell: string[];
   promoted: Promotion[];
   before: number;
   after: number;
@@ -186,13 +184,14 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
   if (dawn) lines.push([tr('Ticket sales'), DOOR]);
   // Visitors come during every match, also the last one a painting is here for.
   if (m.show.length) lines.push([tr('Museum visitors'), m.show.length]);
-  const hung = m.show.map((x) => x.id), sets = setsOf(hung), shown = hung.filter((id) => deck.includes(id)), loved = hung.filter((id) => !deck.includes(id) && rnd() < LOVED);
+  const hung = m.show.map((x) => x.id), sets = setsOf(hung), shown = hung.filter((id) => deck.includes(id));
   if (sets.length) lines.push([trn(sets.length, 'Set: {name}', 'Sets: {name}', { name: sets.map((x) => x.name).join(', ') }), setPay(hung)]);
   // Some rooms pay the winner more. Whoever loses never loses more for it.
   const stall = won ? view.rooms.find((r) => r.open && ROOMS[r.def]?.pays) : undefined, market = stall ? { name: ROOMS[stall.def].name, times: ROOMS[stall.def].pays! } : null;
-  const promoted = practise(wins, won, deck, shown, loved, market?.times);
   for (const x of m.show) { x.left--; delete x.bought; }
-  const gone = m.show.filter((x) => x.left <= 0).map((x) => x.id);
+  // A painting you played with has just had its points. Any other one gets its point when its time here is over.
+  const gone = m.show.filter((x) => x.left <= 0).map((x) => x.id), farewell = gone.filter((id) => !deck.includes(id));
+  const promoted = practise(wins, won, deck, shown, farewell, market?.times);
   const requests = m.requests.map((r) => {
     const k = KINDS[r.kind], from = r.have;
     r.have = Math.min(k.goal, from + k.count(o, r.tag));
@@ -203,6 +202,6 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
   restock(m, true, wins, rnd);
   m.changed = false;
   const after = Math.max(0, lines.reduce((n, [, v]) => n + v, purse));
-  return { lines, requests, gone, shown, loved, promoted, before: purse, after, market };
+  return { lines, requests, gone, shown, farewell, promoted, before: purse, after, market };
 }
 export const florins = (n: number) => trn(n, '{n} florin', '{n} florins');

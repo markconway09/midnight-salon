@@ -2,11 +2,11 @@ import { tr, trn } from '../lang';
 import { CARDS } from '../engine/cards';
 import { openJars } from './brush';
 import { credit, describe, face, infoFor, showCard, tipFor } from './card';
-import { askFirst, h, toast } from './dom';
+import { askFirst, h, modal, toast } from './dom';
 import { icon } from './icons';
 import { requestRow } from './match';
 import { signs } from './menu';
-import { addPlace, asking, CHANGE_COST, changeLots, florins, giveBack, hang, KINDS, LOVED, newMuseum, PLACE_COST, price, requestText, setPay, setsOf, STAY, takeDown, takings, wallOf } from './meta';
+import { addPlace, asking, CHANGE_COST, changeLots, florins, giveBack, hang, KINDS, newMuseum, PLACE_COST, price, requestText, setPay, setsOf, STAY, takeDown, takings, wallOf } from './meta';
 import { hallOf, isBrush, pictureOf, PLACES, type Place, pointerOf, PRIZES, SHELVES, thingsFor } from './prizes';
 import { sound } from './sound';
 import { save, store } from './store';
@@ -29,7 +29,44 @@ export const applyTable = () => {
 /** The sound of putting a prize to use. */
 const PLACED: Partial<Record<Place, () => void>> = { hall: sound.steps, back: sound.addCard, pointer: () => (isBrush(store.museum.table.pointer) ? sound.daub() : sound.takeUp()) };
 
-/** Your own museum: the paintings on show, tonight's auction, what the patrons want, and the prizes you've won. */
+/** A prize as you'd see it on a shelf. */
+export const thing = (place: Place, id: string) => { const x = h('span.object', null, h('img', { src: pictureOf(place, id), alt: '' })); x.classList.add(`o-${place}`); return x; };
+const owns = (id: string) => !id || store.museum.prizes.includes(id);
+
+/** Every prize there is, in a cabinet with a door for each kind. The ones that are yours can be put to use here. It opens at the kind you ask for. */
+export function prizeCabinet(changed: () => void = () => {}, start = 0): void {
+  const m = store.museum, shelves = h('div.cabinet'), bare = (when: string) => { const x = h('span.prize.bare'); x.classList.add(when); return x; };
+  const doors = SHELVES.map(([title, places], i) => {
+    const all = PRIZES.filter((p) => places.includes(p.place));
+    return h('button.brass', { role: 'tab', onclick: () => open(i) }, tr(title), h('b', null, `${all.filter((p) => owns(p.id)).length}/${all.length}`));
+  });
+  const place = (p: Place) => thingsFor(p).map((x) => {
+    const mine = owns(x.id), used = m.table[p] === x.id, name = tr(x.name), made = x.made ? tr(x.made) : '', about = x.rare ? tr('{made}. Rare', { made }) : made;
+    const inside = [thing(p, x.id), h('b', null, name), h('small', null, used ? tr('In use') : mine ? tr('Yours') : about)];
+    if (!mine) return h('span.prize.locked', { title: tr('{name}: a draft prize', { name }) }, ...inside, icon('lock'));
+    return h('button.prize', { 'aria-pressed': String(used), title: [name, about, x.does && tr(x.does)].filter(Boolean).join('. '), onclick: () => { m.table[p] = x.id; save(); applyTable(); (PLACED[p] ?? sound.arrive)(); fill(); changed(); } }, ...inside);
+  });
+  let at = start;
+  const fill = () => {
+    const places = SHELVES[at][1], table = places.length > 1;
+    shelves.className = `cabinet of-${places[0]}`;
+    // The empty ends of a shelf are there too. On a phone the shelves are shorter, so other ends are empty.
+    shelves.replaceChildren(...places.flatMap((p) => [...place(p), ...(p === 'watch' ? [bare('narrow')] : [])]), ...(table ? [1, 2, 3].map(() => bare('broad')) : places[0] === 'back' ? [bare('any')] : []));
+  };
+  const open = (i: number) => { at = i; doors.forEach((b, n) => { b.setAttribute('aria-selected', String(n === i)); b.tabIndex = n === i ? 0 : -1; }); fill(); };
+  open(start);
+  const d = modal(h('div.showcase.prizes', null,
+    h('header', null, h('h2', null, tr('Prizes')), h('div.plates', { role: 'tablist' }, ...doors), h('button.quiet', { onclick: () => d.close() }, tr('Close'))),
+    h('div.pile-body', null, h('p.hint', null, tr('Win a draft for another one, and press one of yours to use it.')), shelves)));
+}
+
+/** One shelf with a few of the prizes. Press it to open the whole cabinet. */
+export function prizeShelf(things: [Place, string][], label: string, changed?: () => void): HTMLElement {
+  return h('button.shelf-of-prizes', { onclick: () => prizeCabinet(changed) }, h('span.cabinet', null, ...things.map(([p, id]) => h('span.prize', null, thing(p, id)))),
+    h('span.shelf-tag', null, label, h('b', null, `${store.museum.prizes.length}/${PRIZES.length}`)));
+}
+
+/** Your own museum: the paintings on show, tonight's auction, what the patrons want, and the prizes you use. */
 export function museumScreen(): HTMLElement {
   const m = store.museum, root = h('main.museum'), full = () => m.show.length >= wallOf(m);
 
@@ -87,14 +124,6 @@ export function museumScreen(): HTMLElement {
     if (sale) { x.classList.add('sale'); c.append(h('span.half', null, tr('Half price'))); }
     return x;
   }
-  const picks = (place: Place, label: string) => h('div.picks', { role: 'group', 'aria-label': label }, ...thingsFor(place).map((thing) => {
-    const { id } = thing, name = tr(thing.name), does = tr(thing.does ?? '');
-    const open = !id || m.prizes.includes(id), b = h('button.thing-pick', { disabled: !open, 'aria-pressed': String(m.table[place] === id), title: open ? [name, does].filter(Boolean).join('. ') : tr('{name}: a draft prize', { name }), 'aria-label': name,
-      onclick: () => { m.table[place] = id; save(); applyTable(); (PLACED[place] ?? sound.arrive)(); draw(); } }, h('img', { src: pictureOf(place, id), alt: '' }), open ? null : icon('lock'));
-    b.classList.add(`o-${place}`);
-    return b;
-  }));
-
   function draw(): void {
     const name = h('input.museum-name', { value: museumName(), 'aria-label': tr('Museum name'), maxlength: '28', oninput: () => { const typed = name.value.trim(); m.name = !typed || typed === tr('My museum') ? newMuseum().name : typed; save(); } });
     const sets = setsOf(m.show.map((x) => x.id));
@@ -102,7 +131,7 @@ export function museumScreen(): HTMLElement {
     root.replaceChildren(signs(tr('Your museum'), '#menu', purse()),
       h('div.museum-body', null,
         h('section', null,
-          h('div.plaque', null, name, h('p', null, tr('A painting hangs here for {stay} matches, and visitors pay to see it. Meanwhile, that card gets 2 mastery points from a win and 1 from a loss. If it isn’t in your deck, it has a {chance}% chance of 1 mastery point.', { stay: STAY, chance: Math.round(100 * LOVED) }))),
+          h('div.entry', null, h('div.plaque', null, name, h('p', null, tr('A painting hangs here for {stay} matches, and visitors pay to see it. Meanwhile, that card gets 2 mastery points from a win and 1 from a loss. If it isn’t in your deck, it gets 1 when it leaves.', { stay: STAY }))), prizeShelf((['candle', 'watch', 'back', 'pointer'] as Place[]).map((p) => [p, m.table[p]]), tr('Prizes'), draw)),
           wall(),
           h('div.takings', null, h('b', null, icon('coin'), m.show.length ? tr('{m} after your next match', { m: florins(takings(m)) }) : tr('Nobody visits bare walls')),
             ...sets.map((x) => h('span', null, `${x.name} `, h('b', null, `+${x.pay}`))),
@@ -112,8 +141,7 @@ export function museumScreen(): HTMLElement {
           h('p.hint', null, full() ? tr('Your walls are full. A place opens when a painting leaves.') : m.lots.length ? tr('New paintings after every match. The one with the least mastery is half price.') : tr('Everything is sold. New paintings come after your next match.')),
           h('button.quiet.change-lots.priced', { disabled: m.changed || store.record.florins < CHANGE_COST, title: tr('Eight other paintings, with a new one at half price. Once after every match.'), onclick: change }, m.changed ? tr('Changed. You can do it again after a match.') : tr('Bring in other paintings'), m.changed ? null : h('b', null, icon('coin'), String(CHANGE_COST))),
           h('h2', null, tr('Patrons’ requests')), h('div.requests', null, ...m.requests.map((r) => requestRow(requestText(r), r.have, KINDS[r.kind].goal, KINDS[r.kind].pay)))),
-        h('section.trophies', null, h('h2', null, tr('Your prizes')), h('p.hint', null, tr('Win a draft for another one.')),
-          ...SHELVES.filter(([, places]) => PRIZES.some((p) => places.includes(p.place))).map(([title, places]) => h('div', null, h('h3', null, tr(title)), ...places.map((p) => picks(p, tr(PLACES.find(([x]) => x === p)![1]))))))));
+      ));
   }
   draw();
   return root;

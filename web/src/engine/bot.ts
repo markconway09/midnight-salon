@@ -1,6 +1,6 @@
-import { CARDS } from './cards';
+import { CARDS, printedOn } from './cards';
 import { Game } from './game';
-import { type Card, type Intent, type Side, type State, HOURS, other } from './types';
+import { type Card, type Intent, type Side, type State, other } from './types';
 
 export type Level = 'visitor' | 'critic' | 'curator';
 
@@ -14,14 +14,14 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Chance of winning at least two of three rooms, judged from the table as it stands. */
 export function winChance(g: Game, side: Side): number {
-  const left = HOURS - g.s.hour;
+  const left = g.dawn - g.s.hour;
   const spread = g.s.result ? 0.4 : 1.6 + left * 1.5;
-  const totals = g.totals();
+  const totals = g.totals(), ace = g.trump();
   // Cards that stay face down until the end count for what they'll be worth then. Nobody knows what the other side is hiding.
   if (!g.s.result) for (const x of g.s.held) { const c = g.find(x.uid); if (c?.veiled && c.room >= 0) totals[c.room][c.owner] += c.def === 'hidden' ? 5 : g.raw(c); }
   const p = totals.map((t, r) => {
     const claim = g.claim(r);
-    return claim === null ? sigmoid((t[side] - t[other(side)]) / spread) : claim === side ? 1 - 0.02 * left : 0.02 * left;
+    return claim === null ? sigmoid((t[side] - t[other(side)] + (ace ? (ace.owner === side ? 0.5 : -0.5) : 0)) / spread) : claim === side ? 1 - 0.02 * left : 0.02 * left;
   });
   const [a, b, c] = p;
   const two = a * b * (1 - c) + a * c * (1 - b) + b * c * (1 - a) + a * b * c;
@@ -37,12 +37,12 @@ function score(g: Game, side: Side): number {
   const sure = r ? 0.12 * [0, 1, 2].filter((x) => g.claim(x) === side).length : 0;
   if (r) return sure + (r.winner === side ? 1 + chance * 0.01 : r.winner === null ? 0.45 : chance * 0.3);
   const me = g.player(side), foe = g.player(other(side));
-  const left = HOURS - g.s.hour + 1;
+  const left = g.dawn - g.s.hour + 1;
   let v = chance;
   // Things that will turn into Power later on.
   v += 0.03 * Math.min(me.candles - g.s.hour, 3) + 0.028 * me.bonus * left + 0.02 * me.finale;
   v += 0.006 * me.hand.length;
-  for (const c of me.hand) if (!g.def(c).handStart) v += 0.007 * (g.raw(c) - CARDS[c.def].power) - 0.02 * (c.cost + c.costMod - CARDS[c.def].cost);
+  for (const c of me.hand) if (!g.def(c).handStart) v += 0.007 * (g.raw(c) - printedOn(c)[1]) - 0.02 * (c.cost + c.costMod - printedOn(c)[0]);
   // A strong, cheap card that another card made is worth having.
   for (const c of me.hand) if (CARDS[c.def].token) v += 0.007 * Math.max(0, g.raw(c) - g.costOf(c));
   for (const c of g.table(side)) if (g.def(c).hour && c.def !== 'bubble-blower') v += 0.012 * left;
@@ -147,7 +147,7 @@ function bet(g: Game, side: Side, level: Level, chance: number): { raise: boolea
   const wantsStakes = [...g.player(side).hand, ...g.table(side)].some((c) => c.def === 'insolent-letter' || c.def === 'cardsharp' || c.def === 'medal-man');
   const raise = !players[side].raised && hour >= 2
     && ((hour >= 4 && chance > 0.78 && g.rnd() < nerve) || (hour >= 3 && wantsStakes && chance > 0.5));
-  const floor = hour >= HOURS ? 0.16 : hour >= 4 ? 0.12 : 0;
+  const floor = hour >= g.dawn ? 0.16 : hour >= 4 ? 0.12 : 0;
   const retreat = level !== 'visitor' && !raise && risk >= 2 && chance < floor && g.rnd() < 0.75;
   return { raise, retreat };
 }

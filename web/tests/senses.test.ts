@@ -89,7 +89,9 @@ describe('The Senses', () => {
   });
   it('draw another one, never a different card', () => {
     for (const id of SENSES.slice(0, 4)) {
-      const g = lab(), [, , next] = stack(g, 0, 'old-shoes', id, 'sense-touch', 'desire'), c = play(g, 0, id);
+      const g = lab(), [, , next] = stack(g, 0, 'old-shoes', id, 'sense-touch', 'desire'); g.s.rng = 5;
+      // With this number, the room that Sight brings doesn't do anything to the cards.
+      const c = play(g, 0, id);
       // The first card of the deck is what every hour brings.
       expect(g.player(0).hand.map((x) => x.uid)).toContain(next.uid); expect(g.player(0).hand).not.toContain(c);
       expect(g.player(0).deck.map((x) => x.def)).toEqual([id, 'desire']);
@@ -101,7 +103,7 @@ describe('The Senses', () => {
     expect(g.player(0).deck).toEqual([next]); g.player(0).hand.pop(); g.trigger(c); expect(g.player(0).hand).toContain(next);
   });
   it('Sight turns the room into a different one, and the cards stay', () => {
-    const g = lab(), old = put(g, 0, 'old-shoes'), c = play(g, 0, 'sense-sight');
+    const g = lab(), old = put(g, 0, 'old-shoes'); g.s.rng = 5; const c = play(g, 0, 'sense-sight');
     expect(g.s.rooms[0].def).not.toBe('quiet-town'); expect(old.room).toBe(0); expect(c.room).toBeGreaterThanOrEqual(0);
   });
   it('Smell weakens every enemy card in its room, for as long as it’s there', () => {

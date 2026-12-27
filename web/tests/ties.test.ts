@@ -29,6 +29,17 @@ const where = (cs: Card[]) => cs.map((c) => c.room), powers = (g: Game, cs: Card
 /** The only cards that hit every card that ties. All the others pick one of them, and rooms always hit them all. */
 const ALL = ['second-thoughts', 'watching-eye', 'upside-down', 'lute-player', 'proportions', 'banner-stitcher', 'gale-maiden', 'alchemist', 'poor-poet', 'three-riders', 'stolen-seascape', 'pact'];
 
+describe('Ace up the Sleeve', () => {
+  it('wins level rooms and level duels for its owner, and two of them cancel out', () => {
+    const g = lab('quiet-town', 'field-of-crows', 'lily-pond'), [a] = plain(g, 0, 0, 5), [b] = plain(g, 1, 0, 5); expect(g.winning(0)).toBeNull(); expect(g.duel(a, b)).toBe(0);
+    const ace = g.summon(0, 'ace-up-sleeve', 1)!; expect([g.winning(0), g.winning(1), g.winning(2)]).toEqual([0, 0, 0]); expect([g.duel(a, b), g.duel(b, a)]).toEqual([1, -1]); expect(g.trump()).toBe(ace);
+    g.buff(b, 1); expect(g.winning(0)).toBe(1); expect(g.duel(a, b)).toBe(-1); g.buff(b, -1);
+    const other = g.summon(1, 'ace-up-sleeve', 1)!; expect(g.winning(0)).toBeNull(); expect(g.duel(a, b)).toBe(0); expect(g.trump()).toBeUndefined();
+    g.destroy(ace); expect(g.winning(0)).toBe(1); other.snuffed = true; expect(g.winning(0)).toBeNull();
+  });
+  it('doesn’t win a room that nobody has seen yet', () => { const g = lab('quiet-town'); g.summon(0, 'ace-up-sleeve', 0); expect([g.winning(1), g.winning(2)]).toEqual([null, null]); });
+});
+
 describe('a card that says “card” hits one of those that tie', () => {
   const changed = (g: Game, cs: Card[], was: number) => cs.filter((c) => g.raw(c) !== was).length;
   it('when your opponent’s cards are weakened, moved, stolen or destroyed', () => {

@@ -5,7 +5,7 @@ import { sound } from './sound';
 const CLICKS: [string, (() => void) | null][] = [
   ['.cubby.lucky', sound.dice], ['.cubby.next', sound.takeBook], ['.cubby:not(.blank), .to-case', null], ['.blank', sound.openBook], ['.book', sound.takeBook], ['.open-desk', sound.openBook], ['.shut-desk', sound.closeBook],
   ['.of-museum', sound.plaque], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
-  ['.look, .promo, .thing-pick, .priced, .lot button.primary, .undo', null], ['summary', sound.leaf],
+  ['.look, .promo, .prize, .shelf-of-prizes, .gift, .priced, .lot button.primary, .undo', null], ['summary', sound.leaf],
   ['.match button, .card, .offered, .room-tile, .pile, a, .thing, dialog button, .gear, .deck-panel li button', null],
   ['button.primary', sound.press], ['button', sound.tap],
 ];

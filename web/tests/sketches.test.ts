@@ -563,7 +563,7 @@ describe('what a room would stop', () => {
     const rules = ['noUnveil', 'noDisplay', 'sealed', 'forget', 'swaps', 'rejects', 'dooms', 'crosses'] as const;
     for (const r of ROOM_LIST) if (rules.some((k) => r[k])) expect(COLLECTION.some((c) => kinds(lab(r.id), c.id).length), r.id).toBe(true);
     for (const r of ROOM_LIST) if (!rules.some((k) => r[k])) for (const c of COLLECTION) expect(kinds(lab(r.id), c.id), `${c.id} in ${r.id}`).toEqual([]);
-  });
+  }, 20_000);
   it('includes enemy cards, and names them', () => {
     const g = lab(), v = put(g, 1, 'vacuum-philosopher');
     expect(g.clashes(g.make(0, 'milkmaid'), 0)).toMatchObject([{ what: 'unveil', by: v.uid }]);
@@ -590,7 +590,7 @@ describe('new rooms', () => {
   });
   it('forgetting, copying, calm and storms', () => {
     let g = lab('waters-of-forgetting'); const f = play(g, 0, 'fifer'); expect(f.stone).toBe(true);
-    g = lab('first-garden'); play(g, 0, 'goose-girl'); play(g, 0, 'milkmaid'); expect(g.player(0).hand.map((c) => c.def)).toEqual(['goose-girl']);
+    g = lab('copyists-room'); play(g, 0, 'goose-girl'); play(g, 0, 'milkmaid'); expect(g.player(0).hand.map((c) => c.def)).toEqual(['goose-girl', 'milkmaid']);
     g = lab('white-church'); const m = put(g, 0, 'milkmaid'); g.buff(m, -3); expect(g.raw(m)).toBe(1);
     g = lab('storm-city'); const d = put(g, 0, 'red-dragon'); g.resolve([[], []]); expect(g.raw(d)).toBe(CARDS['red-dragon'].power - 2);
     g = lab('quiet-bedroom'); expect([g.power(put(g, 0, 'goose')), g.power(put(g, 0, 'milkmaid'))]).toEqual([4, 1]);

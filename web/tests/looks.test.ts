@@ -46,7 +46,7 @@ describe('mastery', () => {
     expect(practise(wins, false, deck, [deck[0]])).toEqual([{ id: deck[0], level: 1 }]); expect(wins).toEqual({ [deck[0]]: 1, [deck[1]]: 4 });
     expect(practise(wins, false, deck)).toEqual([]); expect(wins).toEqual({ [deck[0]]: 1, [deck[1]]: 4 });
   });
-  it('gives a painting that visitors loved a point, won or not', () => {
+  it('gives a painting that leaves your museum a point, won or not', () => {
     const other = Object.keys(CARDS).find((id) => !CARDS[id].token && !deck.includes(id))!;
     for (const won of [true, false]) { const wins: Wins = {}; practise(wins, won, deck, [], [other]); expect(wins[other]).toBe(1); }
   });

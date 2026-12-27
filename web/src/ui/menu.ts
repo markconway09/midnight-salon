@@ -1,5 +1,5 @@
 import { tr, trn } from '../lang';
-import { back, describe, face, showCard, tipFor } from './card';
+import { back, describe, face, type Numbers, showCard, tipFor } from './card';
 import { calm, h } from './dom';
 import { draftNote } from './draft';
 import { icon } from './icons';
@@ -7,7 +7,7 @@ import { museumName, purse } from './museum';
 import { levelName, options } from './options';
 import { sound } from './sound';
 import { store } from './store';
-import { CARDS } from '../engine/cards';
+import { type CardDef, CARDS } from '../engine/cards';
 
 const gear = () => h('button.round.end.gear', { 'aria-label': tr('Options'), title: tr('Options'), onclick: () => options() }, icon('gear'));
 
@@ -88,12 +88,12 @@ export function menuScreen(): HTMLElement {
 /** The second menu: ways to play. */
 export const playScreen = (): HTMLElement => walkable('gallery.ways', tr('Ways to play'), WAYS(), signs(tr('Play'), '#menu'));
 
-/** A deck laid out in a velvet tray. Without a deck it's twelve cards face down. The cards you're looking for stand out. */
-export const tray = (ids: string[] | null, wanted?: (id: string) => boolean) => h('div.fan.tray', null, ...(ids
-  ? ids.slice().sort((a, b) => CARDS[a].cost - CARDS[b].cost).map((id) => {
-    const def = CARDS[id], b = h('button.card.small', { 'aria-label': describe(def), onclick: () => showCard(def) }, face(def));
+/** A deck laid out in a velvet tray. Without a deck it's twelve cards face down. The cards you're looking for stand out. In a draft some cards have been enhanced, and have numbers of their own. */
+export const tray = (ids: string[] | null, wanted?: (id: string) => boolean, numbers: (id: string) => Numbers | undefined = () => undefined, as: (id: string) => CardDef = (id) => CARDS[id]) => h('div.fan.tray', null, ...(ids
+  ? ids.slice().sort((a, b) => (numbers(a)?.cost ?? CARDS[a].cost) - (numbers(b)?.cost ?? CARDS[b].cost)).map((id) => {
+    const def = as(id), n = numbers(id), b = h('button.card.small', { 'aria-label': describe(def, n), onclick: () => showCard(def, n) }, face(def, n));
     if (wanted) b.classList.add(wanted(id) ? 'wanted' : 'faded');
-    tipFor(b, () => ({ def }));
+    tipFor(b, () => ({ def, n }));
     return b;
   })
   : Array.from({ length: 12 }, () => h('div.card.small', null, back()))));

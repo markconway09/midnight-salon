@@ -131,3 +131,58 @@ describe('reworked rooms', () => {
     expect(g.arrive(0, 'goose', 0)!.room).toBe(0);
   });
 });
+
+describe('the seaside, and a town that leans', () => {
+  const move = (g: Game, c: Card, room: number) => expect(g.move(c, room)).toBe(true);
+  it('The Crooked Town distorts a card after its own ability has happened', () => {
+    const g = lab(3, 'crooked-town'), c = play(g, 0, 'golden-helmet'), e = play(g, 1, 'golden-helmet', 1);
+    expect([c.distorts, e.distorts]).toEqual([1, 0]);
+    const d = CARDS['golden-helmet'], fresh = lab(3, 'crooked-town'), x = play(fresh, 1, 'milkmaid');
+    expect(d.cost + d.power).toBe(c.base + c.cost); expect(x.distorts).toBe(1);
+    expect(play(fresh, 0, 'giant-crossbow').distorts, 'a Sketch has nothing to swap').toBe(0);
+  });
+  it('The Bathing Hut takes every card 1 Power closer to what’s printed on it, on both sides', () => {
+    const g = lab(3, 'bathing-hut'), up = put(g, 0, 'golden-helmet'), down = put(g, 1, 'golden-helmet'), same = put(g, 0, 'magpie'), away = put(g, 0, 'magpie', 1), P = CARDS['golden-helmet'].power;
+    g.buff(up, 3); g.buff(down, -2); g.buff(away, 2);
+    rest(g); expect([g.raw(up), g.raw(down), g.raw(same), g.raw(away)]).toEqual([P + 2, P - 1, CARDS.magpie.power, CARDS.magpie.power + 2]);
+    rest(g); expect([g.raw(up), g.raw(down)]).toEqual([P + 1, P]);
+  });
+  it('Sheringham Beach takes 3 Power from a card that moves there, but not from one that’s played or moves on', () => {
+    const g = lab(3, 'sheringham-beach', 'quiet-town'), a = put(g, 0, 'golden-helmet', 1), b = put(g, 1, 'golden-helmet', 1), P = CARDS['golden-helmet'].power;
+    move(g, a, 0); move(g, b, 0); expect([g.raw(a), g.raw(b)]).toEqual([P - 3, P - 3]);
+    move(g, a, 1); expect(g.raw(a)).toBe(P - 3);
+    expect(g.raw(play(g, 0, 'magpie'))).toBe(CARDS.magpie.power);
+  });
+  it('Sheringham Gap gives each player a candle for their first card that moves there each hour', () => {
+    const g = lab(3, 'sheringham-gap', 'quiet-town'), [a, b] = ['golden-helmet', 'magpie'].map((id) => put(g, 0, id, 1)), e = put(g, 1, 'magpie', 1);
+    move(g, a, 0); move(g, b, 0); move(g, e, 0); rest(g);
+    // Hour 4 gives 4 candles, and 1 more for the first card that moved.
+    expect(both.map((s) => g.player(s).candles)).toEqual([5, 5]);
+    move(g, a, 1); move(g, a, 0); rest(g); expect(both.map((s) => g.player(s).candles)).toEqual([6, 5]);
+  });
+  it('Ramsgate Sands gives every card +1 Power for each other card there', () => {
+    const g = lab(3, 'ramsgate-sands'), a = put(g, 0, 'golden-helmet');
+    expect(g.power(a)).toBe(g.raw(a));
+    const b = put(g, 0, 'magpie'), e = put(g, 1, 'magpie'), away = put(g, 1, 'magpie', 1);
+    expect([a, b, e].map((c) => g.power(c) - g.raw(c))).toEqual([2, 2, 2]); expect(g.power(away)).toBe(g.raw(away));
+    g.destroy(e); expect(g.power(a) - g.raw(a)).toBe(1);
+  });
+});
+
+describe('the two who came along', () => {
+  it('The Pier Gardener makes your odd cards even at the end of the hour', () => {
+    const g = lab(3), c = put(g, 0, 'pier-gardener'), odd = put(g, 0, 'magpie'), even = put(g, 0, 'golden-helmet'), foe = put(g, 1, 'magpie'), away = put(g, 0, 'magpie', 1);
+    g.setPower(odd, 5); g.setPower(even, 4); g.setPower(foe, 5); g.setPower(away, 5);
+    expect(g.raw(c) % 2).toBe(1); const was = g.raw(c);
+    rest(g); expect([c, odd, even, foe, away].map((x) => g.raw(x))).toEqual([was + 1, 6, 4, 5, 5]);
+    g.setPower(odd, -3); rest(g); expect([g.raw(c), g.raw(odd)]).toEqual([was + 1, -2]);
+  });
+  it('The Regatta Dog has +4 Power for each room with more cards than its own', () => {
+    const g = lab(3), dog = put(g, 0, 'regatta-dog');
+    expect(g.power(dog)).toBe(0);
+    put(g, 0, 'magpie', 1); expect(g.power(dog), 'as many isn’t more').toBe(0);
+    put(g, 1, 'magpie', 1); expect(g.power(dog)).toBe(4);
+    put(g, 1, 'magpie', 2); put(g, 1, 'fifer', 2); expect(g.power(dog)).toBe(8);
+    put(g, 1, 'magpie', 0); expect(g.power(dog)).toBe(0);
+  });
+});

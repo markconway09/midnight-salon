@@ -3,6 +3,9 @@
 const TITLES: Record<string, string> = {
   'candle-thief': 'Anciana y niño con velas', 'drummer-boy': 'El niño del tambor', 'saint-martin': 'San Martín y el mendigo', chameleon: 'Un camaleón', 'apotheosis-of-war': 'La apoteosis de la guerra',
   'room.iron-works': 'El laminador de hierro', 'room.homeward-beach': 'La vuelta de la pesca',
+  'room.crooked-town': 'Media luna de casas II (Ciudad en la isla)', 'room.bathing-hut': 'La caseta de baño', 'room.sheringham-beach': 'La playa de Sheringham, Norfolk', 'room.sheringham-gap': 'La bajada a la playa de Sheringham',
+  'room.last-supper': 'La última cena', 'room.copyists-room': 'Las copistas del Louvre', 'room.plaster-casts': 'La colección de vaciados de yeso de Charlottenborg',
+  'room.ramsgate-sands': 'Las arenas de Ramsgate (La vida a la orilla del mar)', 'pier-gardener': 'El muelle oeste de Brighton', 'regatta-dog': 'Un distinguido miembro de la Sociedad Humanitaria',
   desire: 'A mi único deseo, de La dama y el unicornio', 'sense-sight': 'La vista, de La dama y el unicornio', 'sense-hearing': 'El oído, de La dama y el unicornio', 'sense-smell': 'El olfato, de La dama y el unicornio',
   'sense-taste': 'El gusto, de La dama y el unicornio', 'sense-touch': 'El tacto, de La dama y el unicornio',
   'premature-burial': 'El entierro prematuro', nada: 'Nada. Ello dirá, de Los desastres de la guerra', pesta: 'Pesta en la escalera', 'dead-man': 'El muerto devuelto a la vida', 'emperor-returns': 'Napoleón saliendo de su tumba',
@@ -72,7 +75,7 @@ export const PAINTERS: Record<string, string> = {
 
 const ROMAN: Record<string, string> = { '15th': 'XV', '16th': 'XVI', '17th': 'XVII', '19th': 'XIX' };
 const yearEs = (y: string): string => y.replace(/^mid (\d+th) century$/, (_, c: string) => `mediados del siglo ${ROMAN[c]}`).replace(/^(\d+th) century$/, (_, c: string) => `siglo ${ROMAN[c]}`)
-  .replace(/^(?:about|c\.) (\d{4})s$/, 'hacia $1').replace(/^(\d{4})s$/, 'década de $1').replace(/^before /, 'antes de ').replace(/^undated$/, 'sin fecha').replace(/^(?:about|c\.) /, 'hacia ').replace(/c\. /, 'hacia ').replace(/ BC$/, ' a. C.');
+  .replace(/^(?:about|c\.) (\d{4})s$/, 'hacia $1').replace(/^(\d{4})s$/, 'década de $1').replace(/^before /, 'antes de ').replace(/^undated$/, 'sin fecha').replace(/^exhibited /, 'expuesto en ').replace(/^(?:about|c\.) /, 'hacia ').replace(/c\. /, 'hacia ').replace(/ BC$/, ' a. C.');
 
 type Art = { title: string; artist: string; year: string };
 export const creditEs = (id: string, c: Art): Art => ({ title: TITLES[id] ?? c.title, artist: PAINTERS[c.artist] ?? c.artist, year: yearEs(c.year) });

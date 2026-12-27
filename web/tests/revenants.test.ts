@@ -57,10 +57,17 @@ describe('Exhume', () => {
     expect(g.exhume(c, 1)).toBe(true);
     expect([c.room, c.revealed, g.raw(c)]).toEqual([1, true, power('milkmaid') + 4]); expect(g.raw(h)).toBe(power('old-shoes') + 3); expect(g.graves(0)).toEqual([]);
   });
-  it('happens once per match to each card, and never to a Sketch', () => {
-    const g = lab(), c = bury(g, 0, 'old-shoes'); expect(g.exhume(c, 0)).toBe(true);
-    g.destroy(c); expect(g.player(0).destroyed).toContain(c); expect(g.exhume(c, 0)).toBe(false); expect(g.graves(0)).toEqual([]);
+  it('happens as often as the card is lost, and never to a Sketch', () => {
+    const g = lab(), c = bury(g, 0, 'emperor-returns');
+    for (let i = 1; i <= 3; i++) { expect(g.exhume(c, 0)).toBe(true); expect(g.raw(c)).toBe(power('emperor-returns') + 6 * i); g.destroy(c); expect(g.graves(0)).toEqual([c]); }
+    for (let i = 0; i < 2; i++) { g.exhume(c, 0); play(g, 0, 'premature-burial'); expect(c.room).toBe(0); g.destroy(c); }
     const s = bury(g, 0, 'piece-of-turf'); expect(g.exhume(s, 0)).toBe(false);
+  });
+  it('is what the Phoenix does, so everything that waits for one hears of it', () => {
+    const g = lab(), p = put(g, 0, 'phoenix'), pesta = put(g, 0, 'pesta', 1), foes = [0, 1, 2].map((r) => put(g, 1, 'old-shoes', r)); g.recording = true; g.takeEvents();
+    g.destroy(p); expect(p.risen).toBe(true); expect(seen(g)).toContain('exhume'); expect(g.raw(foes[p.room])).toBe(power('old-shoes') - 2); expect(pesta.room).toBe(1);
+    const at = g.raw(p); g.destroy(p); expect([p.room >= 0, g.raw(p)]).toEqual([true, at + 3]);
+    expect(CARDS.phoenix.text).toContain('**Exhume**');
   });
   it('needs a free space', () => {
     const g = lab(), c = bury(g, 0, 'old-shoes'); for (let i = 0; i < 4; i++) put(g, 0, 'stroller');
@@ -179,6 +186,10 @@ describe('the two rooms', () => {
   it('the Old Cemetery gives each player their first lost card back, and no more', () => {
     const g = lab('old-cemetery'), a = bury(g, 0, 'old-shoes'), b = bury(g, 0, 'old-shoes'), c = bury(g, 1, 'old-shoes'), d = put(g, 1, 'stroller', 1); g.destroy(d);
     expect([a.room, b.room, c.room, d.room]).toEqual([0, -1, 0, -1]);
+  });
+  it('the Old Cemetery doesn’t also bring back what the first card destroys on its way in', () => {
+    const g = lab('old-cemetery'), shoes = put(g, 0, 'old-shoes', 0), first = bury(g, 0, 'polyphemus');
+    expect([first.room, shoes.room]).toEqual([0, -1]); expect(g.player(0).destroyed).toContain(shoes);
   });
   it('the Old Cemetery and the Premature Burial don’t bring back the same card twice', () => {
     const g = lab('old-cemetery'), a = play(g, 0, 'emperor-returns'); play(g, 0, 'premature-burial'); expect([a.room, g.raw(a)]).toEqual([0, power('emperor-returns') + 6]); expect(g.table(0)).toHaveLength(1);

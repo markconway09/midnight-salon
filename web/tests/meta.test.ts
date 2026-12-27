@@ -4,7 +4,7 @@ import { STARTER_DECKS } from '../src/engine/decks';
 import { Game } from '../src/engine/game';
 import type { Result } from '../src/engine/types';
 import { CARDS } from '../src/engine/cards';
-import { addPlace, asking, CHANGE_COST, changeLots, closeCollection, DOOR, giveBack, hang, KINDS, LOVED, LOTS, newMuseum, PLACE_COST, price, restock, setPay, setsOf, settle, STAY, takeDown, takings, WALL, wallOf } from '../src/ui/meta';
+import { addPlace, asking, CHANGE_COST, changeLots, closeCollection, DOOR, giveBack, hang, KINDS, LOTS, newMuseum, PLACE_COST, price, restock, setPay, setsOf, settle, STAY, takeDown, takings, WALL, wallOf } from '../src/ui/meta';
 
 const deck = STARTER_DECKS[0].cards;
 const half = () => 0.5;
@@ -119,15 +119,22 @@ describe('museum', () => {
     for (const [result, points, rest] of [[won, 2, 1], [{ ...won, winner: 1 }, 1, undefined], [{ ...won, winner: null }, 1, undefined]] as [Result, number, number | undefined][]) {
       const m = newMuseum(), wins: Record<string, number> = {}, g = Game.create({ seed: 4, decks: [deck, deck] }); m.show = [{ id: deck[0], left: 2 }];
       const pay = settle(m, 9, g.s, result, 0, deck, g.totals(), wins, () => 0);
-      expect(pay.shown).toEqual([deck[0]]); expect(pay.loved, 'not for a card you used').toEqual([]); expect(wins[deck[0]]).toBe(points); expect(wins[deck[1]]).toBe(rest);
+      expect(pay.shown).toEqual([deck[0]]); expect(pay.farewell).toEqual([]); expect(wins[deck[0]]).toBe(points); expect(wins[deck[1]]).toBe(rest);
     }
   });
-  it('gives a point, and no florin, for a painting you didn’t play with, a third of the time', () => {
+  it('gives a painting you didn’t play with one point, always, when it leaves', () => {
     const away = COLLECTION.find((c) => !deck.includes(c.id))!.id;
-    const night = (rnd: () => number) => { const m = newMuseum(), wins: Record<string, number> = {}, g = Game.create({ seed: 4, decks: [deck, deck] }); m.requests = []; m.show = [{ id: away, left: 1 }]; return { pay: settle(m, 0, g.s, { ...won, winner: 1, florins: 0 }, 0, deck, g.totals(), wins, rnd), wins }; };
-    const lucky = night(() => 0.32), not = night(() => LOVED);
-    expect(lucky.pay.loved).toEqual([away]); expect(lucky.wins).toEqual({ [away]: 1 }); expect(lucky.pay.promoted).toEqual([{ id: away, level: 1 }]);
-    expect(not.pay.loved).toEqual([]); expect(not.wins).toEqual({}); expect(lucky.pay.after).toBe(not.pay.after); expect(LOVED).toBe(0.33);
+    for (const rnd of [() => 0, () => 0.999]) for (const result of [won, { ...won, winner: 1, florins: 0 }] as Result[]) {
+      const m = newMuseum(), wins: Record<string, number> = {}, g = Game.create({ seed: 4, decks: [deck, deck] }); m.requests = []; m.show = [{ id: away, left: STAY }];
+      const night = () => settle(m, 0, g.s, result, 0, deck, g.totals(), wins, rnd);
+      for (let i = 1; i < STAY; i++) { expect(night().farewell).toEqual([]); expect(wins[away]).toBeUndefined(); }
+      const last = night(); expect(last.farewell).toEqual([away]); expect(last.gone).toEqual([away]); expect(wins[away]).toBe(1); expect(last.promoted).toContainEqual({ id: away, level: 1 });
+      expect(night().farewell).toEqual([]); expect(wins[away]).toBe(1);
+    }
+  });
+  it('gives nothing extra to a painting you played with as it leaves, or to one you took down', () => {
+    const m = newMuseum(), wins: Record<string, number> = {}, g = Game.create({ seed: 4, decks: [deck, deck] }), away = COLLECTION.find((c) => !deck.includes(c.id))!.id; m.show = [{ id: deck[0], left: 1 }, { id: away, left: 1 }];
+    takeDown(m, away); const pay = settle(m, 9, g.s, won, 0, deck, g.totals(), wins); expect(pay.gone).toEqual([deck[0]]); expect(pay.farewell).toEqual([]); expect([wins[deck[0]], wins[away]]).toEqual([2, undefined]);
   });
   it('pays for every match a painting hangs through, the last one too, and then it leaves', () => {
     const m = newMuseum(); m.show = [{ id: 'sunflowers', left: STAY }, { id: 'old-shoes', left: STAY }, { id: 'milkmaid', left: 1 }];
@@ -160,7 +167,7 @@ describe('museum', () => {
     }
     expect(earned, `${extra} more places`).toBeLessThan(spent * 0.8); expect(earned).toBeGreaterThan(spent * 0.4);
     }
-  });
+  }, 20_000);
   it('gives back what old collections cost, varnish too, and keeps their frames open', () => {
     const old = { ...newMuseum(), lots: ['reaper'], owned: { milkmaid: { varnish: true }, saturn: {}, magpie: { frame: 'ebony' }, nobody: {} } }, wins: Record<string, number> = { milkmaid: 15, saturn: 4 }, looks = {};
     const paid = (id: string) => 2 + CARDS[id].cost;

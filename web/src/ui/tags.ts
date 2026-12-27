@@ -1,5 +1,6 @@
 import { tr } from '../lang';
 import { ARCHETYPES } from '../engine/decks';
+import type { CardDef } from '../engine/cards';
 import type { Archetype } from '../engine/types';
 
 /** What an archetype does, in a word or two, for whoever would rather not guess what Wayfarers are. */
@@ -21,6 +22,8 @@ export const setFancy = (on: boolean): void => { fancied = on; };
 /** An archetype by the name you've chosen to see. The rules and saved decks only know the English one. */
 export const tagName = (tag: Archetype, fancy = fancied): string => (fancy ? FANCY : PLAIN)()[tag];
 export const tagNames = (tags: Archetype[]): string => tags.map((x) => tagName(x)).join(', ');
+/** What kind of card it is, in words: its archetypes, and whether there's an animal in the painting. */
+export const labels = (def: CardDef): string => [tagNames(def.tags), def.animal ? tr('Animal') : ''].filter(Boolean).join(', ');
 /** Everything somebody might type to find an archetype: both of its names. */
 export const tagWords = (tags: Archetype[]): string => tags.map((x) => `${tagName(x, true)} ${tagName(x, false)}`).join(' ');
 export const TAGS = Object.keys(ARCHETYPES) as Archetype[];

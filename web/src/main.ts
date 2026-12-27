@@ -4,7 +4,7 @@ import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 import './style.css';
 import { tr, trn } from './lang';
-import { botDraft, drafted, LIVES, record } from './engine/draft';
+import { augmenting, boostsOf, botDraft, botGifts, drafted, enhanced, enhancing, LIVES, record } from './engine/draft';
 import { log } from './net/backend';
 import { LocalTable, type Table } from './net/table';
 import { stepBack } from './ui/back';
@@ -74,12 +74,12 @@ function startTutorial(): void {
 /** The next match of a draft, against a bot that drafted its own deck. */
 function startDraftMatch(): void {
   const d = store.draft;
-  if (!d || !drafted(d) || d.over) { location.replace('#draft'); return; }
+  if (!d || !drafted(d) || d.over || enhancing(d)) { location.replace('#draft'); return; }
   table?.close();
   tidyUp();
-  const home = () => { location.hash = '#draft'; }, theirs = botDraft(), foe = meetDrafter(theirs);
-  void curtainTo(app, (ready) => matchScreen(table = new LocalTable(d.picks, theirs, store.level, (Math.random() * 2 ** 32) >>> 0, d.house, foe.short), d.picks, {
-    deckName: tr('Your draft'), face: foe.face, fullName: foe.name, home: tr('Back to the draft'), ready, leave: home, again: () => (d.over ? home() : startDraftMatch()),
+  const home = () => { location.hash = '#draft'; }, theirs = botDraft(), foe = meetDrafter(theirs), gifts = enhanced(d.boosts);
+  void curtainTo(app, (ready) => matchScreen(table = new LocalTable(d.picks, theirs, store.level, (Math.random() * 2 ** 32) >>> 0, d.house, foe.short, gifts.some((n) => n) ? [boostsOf(d.boosts), boostsOf(botGifts(theirs, gifts))] : undefined), d.picks, {
+    deckName: tr('Your draft'), face: foe.face, fullName: foe.name, home: tr('Back to the draft'), ready, leave: home, again: () => (d.over || enhancing(d) ? home() : startDraftMatch()),
     finished: (won) => {
       if (record(d, won)) closeDraft(d);
       save();
@@ -87,7 +87,7 @@ function startDraftMatch(): void {
       const left = LIVES - d.losses;
       return {
         note: h('div.standing', null, lives(d), h('div', null, wins(d), h('p', null, d.wins >= GOAL ? tr('You won the draft!') : d.over ? tr('The last candle is out, so the draft closes.') : trn(left, '{more} more to win the draft, with {n} candle left.', '{more} more to win the draft, with {n} candles left.', { more: GOAL - d.wins })))),
-        next: d.due ? tr('Open your prize') : d.over ? tr('See the draft') : tr('Next match'), last: d.over,
+        next: d.due ? tr('Open your prize') : d.over ? tr('See the draft') : augmenting(d) ? tr('Augment a card') : enhancing(d) ? tr('Enhance a card') : tr('Next match'), last: d.over,
       };
     },
   }));

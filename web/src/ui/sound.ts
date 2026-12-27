@@ -48,7 +48,7 @@ const STUDIO = {
 export const OUTSIDE = {
   rubble: 1022, breeze: 155, gale: 146, applause: 21, chain: 359, rain: 2679, cafe: 481, 'cafe-2': 481, hearth: 2857, burn: 987, terns: 267, snow: 3363, eruption: 1023, falls: 219, stream: 823,
   crows: 956, crow: 3464, crickets: 1020, sea: 266, frog: 819, horn: 261, party: 3515, fireworks: 1050, steam: 228, train: 3009, blackbird: 3474, countryside: 97, playground: 2746, ice: 2205, 'ice-2': 2207,
-  gallop: 611, neigh: 863, thunder: 3114, 'thunder-2': 3113, market: 3346, bee: 1000, sword: 129, dogs: 2953, owl: 1763, organ: 598, spade: 1305, harbour: 1444,
+  gallop: 611, neigh: 863, thunder: 3114, 'thunder-2': 3113, market: 3346, sword: 129, dogs: 2953, owl: 1763, organ: 598, spade: 1305, harbour: 1444,
 };
 type Clip = keyof typeof CLIPS | keyof typeof STUDIO | keyof typeof OUTSIDE;
 const TAKES: Record<Clip, number> = { ...CLIPS, ...STUDIO, ...Object.fromEntries(Object.keys(OUTSIDE).map((k) => [k, 0])) as Record<keyof typeof OUTSIDE, number> };
@@ -117,6 +117,15 @@ export const VOICES: Record<string, (k: number) => void> = {
   'northern-lights': (k) => { clip('gale', 0.45 * k, 0, 1.1); clip('ice-2', 0.3 * k, 1.1); },
   'moonlit-river': (k) => clip('stream', 0.6 * k),
   'field-of-crows': (k) => clip('crows', 0.55 * k),
+  // Old beams leaning on each other.
+  'crooked-town': (k) => { for (const [t, r] of [[0, 0.62], [0.45, 0.8], [0.95, 0.55]]) clip('wood', 0.8 * k, t, r); clip('breeze', 0.25 * k, 0.2, 0.85); },
+  // The hut's door, a few steps from the water.
+  'bathing-hut': (k) => { clip('door', 0.8 * k); clip('sea', 0.4 * k, 0.3, 1.05); },
+  'sheringham-beach': (k) => { clip('gale', 0.35 * k, 0, 0.95); clip('sea', 0.5 * k, 0, 0.88); },
+  // Boats hauled up from the beach.
+  'sheringham-gap': (k) => { clip('shove', 0.7 * k, 0, 0.75); clip('shove', 0.6 * k, 0.6, 0.85); clip('terns', 0.35 * k, 0.2, 1.05); },
+  // A whole beach of children, somebody's dog, and the sea they came for.
+  'ramsgate-sands': (k) => { clip('playground', 0.45 * k, 0, 0.96); clip('sea', 0.35 * k); clip('dogs', 0.14 * k, 0.9, 1.15); },
   // Masons at work.
   'unfinished-tower': (k) => { for (const [t, r] of [[0, 1.5], [0.34, 1.4], [0.68, 1.55]]) clip('knock', 0.7 * k, t, r); clip('rubble', 0.35 * k, 0.9, 1.1); },
   'starry-village': (k) => { clip('crickets', 0.38 * k); clip('owl', 0.16 * k, 1); },
@@ -148,11 +157,19 @@ export const VOICES: Record<string, (k: number) => void> = {
   'storm-city': (k) => { clip('thunder-2', 0.8 * k); clip('rain', 0.4 * k); },
   'quiet-town': (k) => clip('countryside', 0.4 * k),
   'carpet-bazaar': (k) => clip('market', 0.6 * k),
-  'first-garden': (k) => { clip('bee', 0.32 * k); clip('blackbird', 0.3 * k, 0.3, 1.05); },
+  // Animals of every kind, some of them a long way off.
+  'first-garden': (k) => { clip('stream', 0.24 * k); clip('frog', 0.3 * k, 0.1); clip('blackbird', 0.26 * k, 0.5, 0.9); clip('neigh', 0.15 * k, 1.1, 1.1); },
+  // A pencil here and a brush there, and somebody walking between the easels.
+  'copyists-room': (k) => { clip('step', 0.4 * k, 0, 0.9); clip('step', 0.4 * k, 0.5, 0.95); clip('pencil', 0.8 * k, 0.3); clip('stroke', 0.6 * k, 0.8); },
+  // Plaster scraped smooth, and a cast set down on its stand.
+  'plaster-casts': (k) => { clip('scrape', 0.6 * k, 0, 1.15); clip('scrape', 0.5 * k, 0.4, 0.95); clip('knock', 0.6 * k, 0.9, 0.8); clip('rubble', 0.16 * k, 0.95, 1.3); },
+  // Thirteen at a table, and the hour striking.
+  'last-supper': (k) => { clip('cafe', 0.4 * k, 0, 0.85); clip('strike', 0.6 * k, 0.7, 0.8); },
   'hall-of-the-slain': (k) => { clip('sword', 0.7 * k); clip('sword', 0.6 * k, 0.38, 0.82); },
   'cabinet-of-wonders': (k) => { clip('key', 0.5 * k); clip('wood', 0.7 * k, 0.4, 0.9); clip('wood', 0.7 * k, 0.8, 1.05); clip('leaf', 0.6 * k, 1.1); },
   'ninth-wave': (k) => { clip('sea', 0.95 * k, 0, 0.9); clip('gale', 0.4 * k); },
-  'almond-orchard': (k) => clip('bee', 0.45 * k),
+  // Wind in the branches, and the petals it shakes off.
+  'almond-orchard': (k) => { clip('breeze', 0.55 * k, 0, 1.2); clip('leaf', 0.35 * k, 0.5, 1.2); clip('leaf', 0.3 * k, 1.05, 1.35); },
   'white-church': (k) => clip('organ', 0.5 * k),
   // Somebody is digging, a little way off.
   'old-cemetery': (k) => { clip('spade', 0.6 * k, 0.2, 0.9); clip('breeze', 0.4 * k, 0, 0.8); },
@@ -261,6 +278,8 @@ export const sound = {
   effect: () => { clip('sheet', 0.5, 0, 1.1); clip('stroke', 0.45, 0.2, 0.8); },
   leaf: () => clip('leaf', 0.35),
   daub: () => clip('stroke', 0.32, 0, 1.15),
+  /** A card is enhanced: two strokes of the brush, and it goes back in its frame. */
+  gild: () => { clip('stroke', 0.55, 0, 0.95); clip('stroke', 0.5, 0.26, 1.12); clip('place', 0.8, 0.6); },
   takeUp: () => { clip('slide', 0.35, 0, 1.2); clip('latch', 0.3, 0.09, 1.2); },
   write: () => clip('pencil', 0.22, 0, 1.2, 0.16),
   copy: () => { clip('sign', 0.7); clip('leaf', 0.3, 0.5); },

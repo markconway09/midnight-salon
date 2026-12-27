@@ -1,4 +1,5 @@
 import { tr, trn } from '../lang';
+import { AUGMENTS } from '../engine/augments';
 import { ARCANA, CARDS } from '../engine/cards';
 import { Game } from '../engine/game';
 import { HOUSE } from '../engine/house';
@@ -68,7 +69,7 @@ export function chronicle(me: Side, opponent: string) {
     shift(s: State, uid: number, n: number, now: number, from: string[]): void {
       const g = new Game(s), c = g.find(uid);
       if (!c || c.room < 0) return;
-      const givers = from.filter((id) => id !== String(uid)).map((id) => (id === 'room' ? document.createTextNode(place(s, c.room)) : id === 'house' ? document.createTextNode(tr('the house rule')) : card(g.find(Number(id)))));
+      const givers = from.filter((id) => id !== String(uid)).map((id) => (id === 'room' ? document.createTextNode(place(s, c.room)) : id === 'house' ? document.createTextNode(tr('the house rule')) : id === 'extra' ? strong(AUGMENTS[c.extra ?? '']?.name ?? '') : card(g.find(Number(id)))));
       if (givers.length) say(true, 'display', '{card} {change} from {givers}, now {now}', { card: card(c), change: tone(n), givers: listed(givers), now: minus(now) });
       else say(true, 'display', '{card} {change}, now {now}', { card: card(c), change: tone(n), now: minus(now) });
     },
@@ -147,7 +148,7 @@ export function chronicle(me: Side, opponent: string) {
         case 'distort': if (c && c.def !== 'hidden') say(sub, 'distort', '{card} is Distorted: Cost {cost}, Power {power}', { card: it, cost: g.costOf(c), power: minus(g.raw(c)) }); else say(sub, 'distort', '{card} is Distorted', { card: it }); break;
         case 'steal': say(sub, null, '{card} changes sides', { card: it }); break;
         case 'snuff': say(sub, null, '{card} is put out', { card: it }); break;
-        case 'assist': say(true, 'coin', '{by} counts as raising the stakes for {card}', { by: by!, card: it }); break;
+        case 'assist': if (e.what === 'tie') say(true, 'duel', '{by} wins the tie for {card}', { by: by!, card: it }); else say(true, 'coin', '{by} counts as raising the stakes for {card}', { by: by!, card: it }); break;
         case 'dream': say(sub, 'dream', e.src === e.uid ? '{card} learns from {other}' : '{card} dreams it’s {other}', { card: it, other: c && c.dream ? strong(CARDS[c.dream].name) : tr('another card') }); break;
         case 'omen': if (c && c.def !== 'hidden') say(sub, 'tarot', '{card} turns up {omen}', { card: it, omen: strong(ARCANA[c.omens.split(' ')[0]].name) }); break;
         case 'fate': say(true, 'tarot', '{omen} comes true for {card}', { omen: strong(ARCANA[e.def!].name), card: it }); break;
@@ -161,6 +162,7 @@ export function chronicle(me: Side, opponent: string) {
         case 'due': say(sub, 'hour', '{room} acts at the end of this hour', { room: room() }); break;
         case 'widen': add(sub, null, tr(mine ? 'Your hand can hold {n} more cards' : 'Their hand can hold {n} more cards', { n: e.n! })); break;
         case 'reprint': if (c && c.def !== 'hidden') say(sub, 'change', '{card} now has Cost {cost} and Power {power}', { card: it, cost: g.costOf(c), power: minus(g.raw(c)) }); break;
+        case 'extra': if (c?.extra && c.def !== 'hidden') say(true, null, '{card}: {augment}', { card: it, augment: strong(AUGMENTS[c.extra].name) }); break;
         case 'room': if (e.room !== undefined) say(sub, null, '{room} takes effect', { room: room() }); break;
         case 'stake': add(false, 'coin', mine ? tr('You raise the stakes') : tr('{opponent} raises the stakes', { opponent })); break;
         case 'end':

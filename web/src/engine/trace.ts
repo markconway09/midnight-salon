@@ -3,14 +3,14 @@ import { type Card, type EventType, type GameEvent, type Side, type State, ROOM_
 
 // Plain-text views of a match for the technical log and the tests. Nothing here changes a match.
 
-export const tag = (c: Card) => `${c.def}#${c.uid}${c.dream ? `~${c.dream}` : ''}${c.omens ? `:${c.omens.split(' ')[0]}` : ''}`;
+export const tag = (c: Card) => `${c.def}#${c.uid}${c.dream ? `~${c.dream}` : ''}${c.extra ? `*${c.extra}` : ''}${c.omens ? `:${c.omens.split(' ')[0]}` : ''}`;
 const signed = (n: number) => (n < 0 ? String(n) : `+${n}`);
 
 /** "5 = printed 1, changes +3, lacemaker#12 +1" */
 export function explain(g: Game, c: Card): string {
   const own = [`printed ${g.def(c).power}`], lasting = g.raw(c) - g.def(c).power;
   if (lasting) own.push(`changes ${signed(lasting)}`);
-  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from === 'house' ? `house rule ${g.s.house}` : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
+  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from === 'house' ? `house rule ${g.s.house}` : p.from === 'extra' ? c.extra : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
 }
 
 /** The whole table, one line per card. */

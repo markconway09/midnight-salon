@@ -147,6 +147,13 @@ describe('The Card Reader', () => {
   });
   const after = (omen: string, id: string, prepare?: (g: Game) => void) => { const g = lab(); prepare?.(g); reader(g, omen); return { g, c: play(g, 0, [id])[0] }; };
   it('The Magician', () => { const { g, c } = after('magician', 'laughing-cavalier'); expect(g.player(0).stats.unveils).toBe(3); expect(c.room).toBe(0); });
+  it('gives Power before the Unveil, and does everything else after it', () => {
+    // The Cavalier only gains Power if you're winning his room when he's turned over, and here that takes the promise.
+    const won = (omen: string) => { const { g, c } = after(omen, 'laughing-cavalier', (x) => { const e = put(x, 1, 'old-shoes'); e.base = CARDS['laughing-cavalier'].power + 1; }); return g.raw(c) - CARDS['laughing-cavalier'].power; };
+    expect(won('strength')).toBe(8); expect(won('chariot')).toBe(7); expect(won('moon')).toBe(0);
+    const g = lab(), boy = put(g, 0, 'young-listener', 1); const e = put(g, 1, 'old-shoes'); e.base = CARDS['laughing-cavalier'].power + 1; g.resolve([[{ type: 'touch', uid: boy.uid }], []]);
+    const [c] = play(g, 0, ['laughing-cavalier']); expect(g.raw(c)).toBe(CARDS['laughing-cavalier'].power + 3 + 4);
+  });
   it('The Chariot', () => { const { g, c } = after('chariot', 'old-shoes'); expect(c.room).not.toBe(0); expect(g.raw(c)).toBe(CARDS['old-shoes'].power + 3); });
   it('Justice', () => { let e!: Card; const { g } = after('justice', 'old-shoes', (x) => { e = put(x, 1, 'hanging-quince'); }); expect(g.raw(e)).toBe(CARDS['hanging-quince'].power - 4); });
   it('The Wheel of Fortune', () => { const { g, c } = after('wheel', 'old-shoes'); expect([c.cost, c.repaints, g.player(0).stats.repaints]).toEqual([2, 1, 1]); });

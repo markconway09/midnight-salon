@@ -100,6 +100,74 @@ function stroke(x0: number, y0: number): { to(x: number, y: number): void; lift(
   };
 }
 
+/** The paint for what a card does to another one: green for what's gained, red for what's lost and gold for anything else, each from its darkest to its lightest. */
+const PAINTS = {
+  gain: ['#1f5c3c', '#3f9a66', '#63c98b', '#8fe6ab', '#d4f7d2'],
+  loss: ['#6e1713', '#ad2a21', '#de4b3a', '#f47c63', '#ffc9b0'],
+  plain: ['#7a4c14', '#b97f2a', '#e2ae4c', '#f6d583', '#fff2cc'],
+};
+export type Paint = keyof typeof PAINTS;
+/** One quick stroke along a curve through three points, painted hair by hair. It dries and is gone after `ms`. */
+export function flick(root: HTMLElement, [a, b, z]: [number, number][], paint: Paint, ms: number): void {
+  const wide = Math.max(20, Math.min(44, Math.min(innerWidth, innerHeight) * 0.042)), room = wide * 1.2, k = Math.min(2, devicePixelRatio);
+  // The canvas is only as big as the stroke, since there can be a dozen at once.
+  const left = Math.min(a[0], b[0], z[0]) - room, top = Math.min(a[1], b[1], z[1]) - room, w = Math.max(a[0], b[0], z[0]) + room - left, t = Math.max(a[1], b[1], z[1]) + room - top;
+  // It's painted whole on a second canvas that nobody sees, and uncovered along its path, so there are no joins in it.
+  const cv = h('canvas.flick', { 'aria-hidden': 'true' }), shown = cv.getContext('2d')!, whole = document.createElement('canvas'), c = whole.getContext('2d')!;
+  cv.width = whole.width = Math.ceil(w * k); cv.height = whole.height = Math.ceil(t * k); cv.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${t}px`;
+  for (const x of [shown, c]) { x.scale(k, k); x.translate(-left, -top); }
+  c.lineCap = 'round';
+  root.append(cv);
+  const inks = PAINTS[paint], n = Math.round(wide * 1.45), far = Math.hypot(z[0] - a[0], z[1] - a[1]), steps = Math.max(14, Math.ceil(far / 9));
+  const hairs = Array.from({ length: n }, (_, i) => {
+    const at = (i / (n - 1)) * 2 - 1 + (Math.random() - 0.5) * 0.14, edge = Math.abs(at);
+    // Most of it is the middle colours, dark paint gathers along one edge, and the light catches a few ridges.
+    const tone = Math.random() < 0.09 ? 4 : Math.max(0, Math.min(3, Math.floor(2 + at * 1.1 + (Math.random() - 0.5) * 2.6)));
+    return { at, ink: inks[tone], thick: 0.5 + Math.random() ** 1.8 * 2.3, late: Math.random() ** 2 * 26 / far, ends: 1 - Math.random() ** 1.6 * 0.3, dry: 0.12 + Math.random() * 1.15 - edge * 0.2, beat: Math.random() * 6.3, stray: (Math.random() - 0.5) * 0.1 };
+  }).sort(() => Math.random() - 0.5);
+  // The thick of the paint goes on first, and gives out before the single hairs do.
+  hairs.unshift(...Array.from({ length: 9 }, (_, i) => { const at = (i / 8) * 1.7 - 0.85; return { at, ink: inks[1 + Math.floor(Math.random() * 2)], thick: wide * (0.13 + Math.random() * 0.07), late: Math.random() * 7 / far, ends: 0.62 + Math.random() * 0.3, dry: 0.34 + Math.random() * 0.45, beat: Math.random() * 6.3, stray: 0.04 }; }));
+  const point = (u: number, i: 0 | 1) => (1 - u) ** 2 * a[i] + 2 * u * (1 - u) * b[i] + u ** 2 * z[i];
+  /** Where the brush is at one step: the middle of it, and out to one end of its width. It lands flat, is pressed down, and gets lighter towards the end. */
+  const spots = Array.from({ length: steps + 1 }, (_, s) => {
+    const u = s / steps, dx = 2 * (1 - u) * (b[0] - a[0]) + 2 * u * (z[0] - b[0]), dy = 2 * (1 - u) * (b[1] - a[1]) + 2 * u * (z[1] - b[1]), d = Math.hypot(dx, dy) || 1;
+    const press = (wide / 2) * Math.min(1, 0.72 + u * 2.4) * (1 - 0.34 * Math.max(0, (u - 0.45) / 0.55) ** 1.5) * (1 + 0.05 * Math.sin(u * 17 + a[0]) + 0.03 * Math.sin(u * 41));
+    return [point(u, 0), point(u, 1), (-dy / d) * press, (dx / d) * press];
+  });
+  // A shadow goes under all of it, so the paint stands out on a picture of any colour.
+  for (const under of [false, true]) for (const q of hairs) {
+    if (under && q.thick < 1.3) continue;
+    c.globalCompositeOperation = under ? 'destination-over' : 'source-over';
+    c.strokeStyle = under ? '#10080670' : q.ink; c.lineWidth = under ? q.thick + 2 : q.thick; c.beginPath();
+    let down = false;
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps, [x, y, nx, ny] = spots[s];
+      // Once a hair runs dry, it only leaves paint now and then.
+      if (u < q.late || u > q.ends || (u > q.dry && Math.sin(u * far * 0.045 + q.beat) < Math.min(0.8, (u - q.dry) * 1.6 - 0.35))) { down = false; continue; }
+      const at = q.at + q.stray * Math.sin(u * 5 + q.beat), px = x + nx * at, py = y + ny * at + (under ? 2 : 0);
+      if (down) c.lineTo(px, py); else c.moveTo(px, py);
+      down = true;
+    }
+    c.stroke();
+  }
+  let done = 0;
+  const upTo = (to: number) => {
+    done = to;
+    shown.clearRect(left, top, w, t); shown.save();
+    if (to < steps) {
+      // Everything the brush has passed over, with some room on both sides, and behind where it landed.
+      const side = (m: number) => spots.slice(0, to + 1).map(([x, y, nx, ny]) => [x + nx * m, y + ny * m]), [x, y, nx, ny] = spots[0];
+      shown.beginPath(); for (const [px, py] of [...side(1.7), ...side(-1.7).reverse(), [x - nx * 1.7 - ny, y - ny * 1.7 + nx], [x + nx * 1.7 - ny, y + ny * 1.7 + nx]]) shown.lineTo(px, py);
+      shown.clip();
+    }
+    shown.drawImage(whole, left, top, w, t); shown.restore();
+  };
+  const start = performance.now(), draw = ms * 0.36;
+  const frame = (now: number) => { const p = Math.min(1, Math.max(0, (now - start) / draw)), to = Math.round((1 - (1 - p) ** 2) * steps); if (to > done) upTo(to); if (p < 1) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  cv.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: ms, easing: 'linear', fill: 'forwards' }).onfinish = () => cv.remove();
+}
+
 /** Listen for the brushes. They only paint while one of them is the pointer you've chosen. */
 export function takeUpBrush(): void {
   openJars();

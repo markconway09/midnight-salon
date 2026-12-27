@@ -44,6 +44,31 @@ export const HOUSE_ES: Texts = {
   loan: ['En préstamo', 'Los dos empezáis con una copia de la misma carta al azar que cuesta 5 o más. Cuesta 2 menos.'],
 };
 
+/** What a card can be given between two matches of a draft. */
+export const ENHANCEMENTS_ES: Texts = {
+  varnish: ['Barniz fresco', '+2 de Poder para cualquier cuadro.'],
+  miniature: ['Marco en miniatura', '+3 de Poder para un cuadro que cueste 1 o 2.'],
+  'small-study': ['Pequeño estudio', 'El Coste de un cuadro pasa a ser 2 y su Poder pasa a ser 2.'],
+  altarpiece: ['Retablo', 'El Coste de un cuadro pasa a ser 6 y su Poder pasa a ser 12.'],
+  'heavy-frame': ['Gran marco dorado', '+6 de Poder para un cuadro que cueste 5 o menos, pero cuesta 1 más.'],
+  'light-frame': ['Marco ligero', 'Una carta que cueste 2 o más cuesta 1 menos.'],
+  'travel-case': ['Caja de viaje', 'Un cuadro que cueste 4 o más cuesta 2 menos, pero tiene −2 de Poder.'],
+};
+
+/** The extra ability a card can get in a draft. */
+export const AUGMENTS_ES: Texts = {
+  'second-coat': ['Segunda capa', 'Su Desvelo se activa una vez más.'],
+  'permanent-exhibition': ['Exposición permanente', 'Su habilidad En exposición cuenta dos veces.'],
+  'late-hours': ['Horario nocturno', 'Su habilidad de Fin de hora se activa dos veces.'],
+  'grand-opening': ['Gran inauguración', '**Desvelo:** +3 de Poder.'],
+  'opening-night': ['Noche de estreno', 'Siempre está en tu mano inicial.'],
+  'on-tour': ['De gira', 'Puedes mover esta carta una vez por partida.'],
+  insured: ['Asegurada', 'La primera vez que se destruye o se descarta, vuelve a tu mano con +2 de Poder.'],
+  candlelight: ['A la luz de las velas', 'Tienes +1 vela cada hora mientras vayas ganando esta sala.'],
+  'group-portrait': ['Retrato de grupo', '+1 de Poder por cada otra carta que tengas aquí.'],
+  'red-glaze': ['Veladura roja', '**Desvelo:** **Bebe 2**.'],
+};
+
 export const DECKS_ES: Texts = {
   embers: ['Que arda la colección', 'Destruye tus propias cartas y recibe más a cambio. Pon pronto a Koschéi, el fénix o la hidra en una sala y luego dáselos de comer al fantasma de la pulga, a David o al rey de la hoguera. El león hambriento o el dragón rojo vacían una sala llena al final, y la Muerte en su caballo o el espectro de hueso cobran por cada pérdida. Las cartas que quieras conservar, lejos de la sala que vas a quemar.'],
   vanitas: ['Todo es vanidad', 'Descarta a propósito. El pregonero ciego y el avaro tiran tus cartas más baratas, que deberían ser la mariposa emperador, la reina de la granada o el poeta pobre, porque las tres te lo pagan. La nave de los locos descarta cada hora desde la hora 4. Remata con Memento mori y el espectro de hueso, que cuentan todo lo que has perdido.'],
@@ -55,7 +80,7 @@ export const DECKS_ES: Texts = {
   forgers: ['La red de falsificadores', 'Gana con cartas que no son tuyas. Cuelga pronto al entendido, porque todo lo que no empezó en tu mazo recibe +2 de Poder. El mono falsificador y el prestidigitador te ponen cartas así en la mano, la madre de Whistler copia la de más a la izquierda y el arca de Noé las sube a bordo gratis. La seductora se trae a tu lado la primera carta de su mazo. Cuelga al niño cambiado en la hora 1: cada hora es alguien más caro, y el entendido paga por todos.'],
   blight: ['Carcoma', 'En vez de mejorar tu lado, empeora el suyo. Llena pronto de trastos su mano y sus salas, y luego encoge lo que quede con la peste, el banquete de rosas y el dios del trueno. La hechicera de la copa se encarga de la única carta que haya crecido, y la pesadilla le encarece la última hora. Pelea en las salas donde tenga más cartas, que es donde más Poder le quitas.'],
   grand: ['Grandes obras', 'Cuelga pronto cuadros enormes. El astrónomo encuentra tu carta más grande, la gran esfera la abarata y el maestro del planetario te da tantas velas como Poder tiene, así que cuanto antes cuelgue, más ventaja llevas. El flautista de Hamelín y Neptuno cuelgan gigantes por nada. Juega el huevo del ave roc antes de tu primera carta de Coste 5 y mantén al coleccionista en la mesa. El sembrador paga el carro del Sol en la hora 6.'],
-  solitude: ['Una por pared', 'Una carta fuerte en cada sala. El fraile encapuchado, Narciso y el perro semihundido solo sirven a solas, y Madame de negro necesita una sala vacía, así que repártete desde el principio. La concha solitaria suma 5 de Poder a una carta sin compañía. Juega al rey Sol junto a tu carta más grande, o a los tres jinetes en la sala que das por perdida.'],
+  solitude: ['Una por pared', 'Una carta fuerte en cada sala. El fraile encapuchado, Narciso y el perro semihundido solo sirven a solas, y Madame de negro necesita una sala vacía, así que repártete desde el principio. La concha solitaria suma 5 de Poder a una carta sin compañía, y el perro de la regata quiere la sala más tranquila que haya. Juega al rey Sol junto a tu carta más grande, o a los tres jinetes en la sala que das por perdida.'],
   nocturne: ['Nocturno', 'Tus cartas trabajan al final de cada hora, así que juégalas cuanto antes. La bruja del mortero y el banquete de rosas agotan al otro lado mientras crecen el bufón y la Noche en su caballo negro. El gato negro y el padre Tiempo tocan la campana una vez más. Una carta jugada en la hora 6 solo tiene un turno, así que empieza con estas y termina con el padre Tiempo.'],
   echo: ['Cámara de eco', 'Repite tus Desvelos. Cuelga a la sacerdotisa de los vapores en la hora 3 y juega a su lado tu mejor Desvelo cada hora, porque el primero se activa dos veces. El grito y la vidente repiten otro. La bailaora gana +2 de Poder con cada uno, así que hasta los baratos cuentan. La seductora a su lado se trae dos cartas de su mazo. Evita las salas que impiden los Desvelos y remata con el dios del trueno.'],
   gamblers: ['Con dinero ajeno', 'Sube la apuesta pronto, en la hora 2 o 3. A partir de ahí nada depende del azar: el tahúr y la carta insolente disparan su Poder, el hombre de la medalla gana +2 cada vez que uno de los dos sube la apuesta, los jugadores de cartas siempre ganan 6, el genio concede dos deseos y la rueda de la Fortuna da 4 a todos. Llena una sala antes de girarla. Si empiezas mal, no subas, y vete mientras la partida siga siendo barata.'],
@@ -111,7 +136,7 @@ export const DECKS_ES: Texts = {
   procession: ['Hasta la última vela', 'Que no quede una vela encendida. Mercurio siempre está en tu mano inicial y el cartero siempre llega en la hora 2, así que las dos primeras horas se resuelven solas. Los fuegos de los zorros queman lo que sobre. Juega un 3 en la hora 3 y los Reyes Magos en la hora 4, y tendrás siete velas en la hora 5 y ocho en la hora 6. Eso es el carro del Sol y después el olímpico.'],
   'marching-band': ['Seguid a la banda', 'Las cartas pequeñas aprovechan las velas que sobran: un 2 y un 1, o dos 2 y un 1. El Coste del camaleón cambia cada hora y puede ser justo el que falta. Si no salen las cuentas, los fuegos de los zorros queman el resto. Saca pronto el derby y la parábola de los ciegos, porque los dos crecen cada hora en que lo gastas todo. Los sirgadores piden ocho velas gastadas, y a las tres Parcas les gusta todo lo que cuesta 3. Luego la procesión en Venecia reparte el Poder.'],
   'perfect-ten': ['Un diez perfecto', 'Haz las cuentas. Luca Pacioli quiere exactamente 10 o 20 de Poder en su sala y él trae 5, así que cuelga antes allí los limones. El compás de Newton redondea de 4 a 9 hasta 10. Los pitagóricos quieren que tus cartas en la mesa cuesten 10 en total, que es lo que sale si juegas un 1, un 2, un 3 y luego a ellos. Pon cualquier carta sobre una sala y te dirá el número.'],
-  'by-numbers': ['Pintar por números', 'Cartas con En exposición que cuentan cosas. Las tres Gracias y los dos embajadores quieren tres cartas en una sala, y la esfinge quiere tantas como tenga tu rival. La Gioconda cuenta a todos los de la sala. El geómetra lo deja todo en 5, así que juégalo donde tus cartas sean pequeñas y las suyas grandes. Termina con el rey de la cosecha, que cuenta tus Costes diferentes.'],
+  'by-numbers': ['Pintar por números', 'Cartas con En exposición que cuentan cosas. Las tres Gracias y los dos embajadores quieren tres cartas en una sala, y la esfinge quiere tantas como tenga tu rival. La Gioconda cuenta a todos los de la sala, y el jardinero del muelle redondea tus cartas impares. El geómetra lo deja todo en 5, así que juégalo donde tus cartas sean pequeñas y las suyas grandes. Termina con el rey de la cosecha, que cuenta tus Costes diferentes.'],
   veiled: ['Lo que ella no enseña', 'Cartas grandes con Desvelos terribles. Cuelga pronto a la dama del velo y juégalas a su lado: se quedan boca abajo hasta que acaba la última hora, cuando tienes la mano vacía y ya no queda nada que tirar. Los conspiradores hacen lo mismo con todo lo que se juegue la hora siguiente, también lo de tu rival. Sin ninguno de los dos, la reina de la granada es la carta que conviene perder.'],
   slings: ['Hondas y flechas', 'Aquí sufre todo el mundo, pero a los tuyos se les compensa. San Sebastián y el duelo a garrotazos quitan Poder a ambos lados, y las pompas de jabón pierden algo cada hora. Luego Job da a tus cartas el doble de lo que han perdido. Si no aparece, Anubis las devuelve a la normalidad.'],
   'unquiet-graves': ['Tumbas inquietas', 'Llena tu pila de cartas perdidas y luego sácalas de ahí. Nada entierra dos de tu mazo y el desesperado descarta una. El muerto resucitado trae de vuelta lo último que hayas perdido, y el arenque en escabeche tu carta más fuerte, si gana su duelo. La reina de la noche se destruye al llegar a 10 de Poder, pero solo una vez, así que exhúmala y seguirá creciendo. Pesta, el papa Formoso y el pintor esqueleto cobran por cada carta que exhumes, así que tenlos antes en la mesa. Deja espacios libres para el Juicio Final en la hora 6.'],

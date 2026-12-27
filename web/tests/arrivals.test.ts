@@ -183,6 +183,22 @@ describe('Late arrivals', () => {
     expect(big.room).toBe(-1); expect([1, 2].map((r) => s.at(r, 0).map((c) => [c.def, s.raw(c)]))).toEqual([[['medusa', P('medusa') + 4]], [['medusa', P('medusa') + 4]]]);
     const d = s.give(0, 'angel-of-death')!; s.destroy(put(s, 1, 'milkmaid')); expect(s.costOf(d)).toBe(CARDS['angel-of-death'].cost - 2);
   });
+  it('a King Solomon that copies another one sets it off, and never goes on for ever', () => {
+    const s = lab('quiet-town', 'field-of-crows', 'lily-pond'), twin = put(s, 0, 'king-solomon'); s.buff(twin, 20);
+    const one = put(s, 0, 'medusa', 1); put(s, 0, 'medusa', 2); play(s, 0, 'king-solomon');
+    // Both copies use their Unveil, and each destroys the strongest Medusa it finds and sends copies of her on.
+    expect([twin.room, one.room]).toEqual([-1, -1]); expect(s.player(0).stats.unveils).toBeGreaterThanOrEqual(3); expect(s.player(0).destroyed.filter((c) => c.def === 'medusa')).toHaveLength(2);
+    // One that made itself in an earlier hour counts as another card too.
+    const h = lab('quiet-town', 'field-of-crows', 'lily-pond'), first = put(h, 0, 'king-solomon'), copy = h.copyOf(first, 0); h.give(0, copy); put(h, 0, 'milkmaid', 1); play(h, 0, copy);
+    expect(first.room).toBe(-1); expect(h.at(1, 0).some((c) => c.def === 'milkmaid' && c.uid === first.uid)).toBe(false); expect(h.player(0).stats.unveils).toBeGreaterThanOrEqual(3);
+    for (let seed = 1; seed < 40; seed++) {
+      const g = lab('quiet-town', 'field-of-crows', 'lily-pond'); g.s.rng = seed * 7919; for (let i = 0; i < 9; i++) put(g, 0, 'king-solomon', i % 3);
+      play(g, 0, 'king-solomon', seed % 3); expect(g.player(0).stats.unveils).toBeLessThanOrEqual(7);
+    }
+  });
+  it('a copy a card makes of itself still doesn’t bring another', () => {
+    const g = lab('quiet-town', 'field-of-crows', 'lily-pond'); play(g, 0, 'twin-ladies'); expect(g.table(0).filter((c) => c.def === 'twin-ladies')).toHaveLength(2); expect(g.player(0).stats.unveils).toBe(1);
+  });
   it('play whole matches without breaking anything', () => {
     const fresh = STARTER_DECKS.slice(46, 61); expect(fresh.length).toBe(15);
     fresh.forEach((a, i) => fresh.forEach((b, k) => playOut(500 + i * 10 + k, [a.cards, b.cards], 'visitor', { check: (g) => expect(problems(g.s), `${a.id} ${b.id}`).toEqual([]) })));

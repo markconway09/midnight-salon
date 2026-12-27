@@ -448,3 +448,13 @@ chameleon|A chameleon by Ustad Mansur.jpg|A Chameleon|Ustad Mansur|1612|.03,.02,
 apotheosis-of-war|Vasily Vereshchagin - Апофеоз войны - Google Art Project.jpg|The Apotheosis of War|Vasily Vereshchagin|1871|.35,0,.47
 room.iron-works|Adolph Menzel - Eisenwalzwerk - Google Art Project.jpg|The Iron Rolling Mill|Adolph Menzel|1872–75|.03,0,.93
 room.homeward-beach|Joaquín Sorolla y Bastida - La vuelta de la pesca.jpg|Return from Fishing|Joaquín Sorolla|1894|.02,0,.97
+room.crooked-town|Egon Schiele - Crescent of Houses II (Island Town) - Google Art Project.jpg|Crescent of Houses II (Island Town)|Egon Schiele|1915|0,.08,1
+room.bathing-hut|James Ensor - Badkoets op het strand - 2972 - Royal Museum of Fine Arts Antwerp.tiff|The Bathing Hut|James Ensor|1876|.08,.39,.72
+room.sheringham-beach|Charles Catton the younger (1756-1819) - Sheringham Beach, Norfolk - 1401301 - National Trust.jpg|Sheringham Beach, Norfolk|Charles Catton the Younger|1794|0,.3,.85
+room.sheringham-gap|Bosworth Harcourt (1836-1914) - Sheringham Gap - SHMMT 2005.136 - Sheringham Museum.jpg|Sheringham Gap|Bosworth Harcourt|1870|.1,.1,.85
+room.ramsgate-sands|William Powell Frith (1819-1909) - Ramsgate Sands (Life at the Seaside) - RCIN 405068 - Royal Collection.jpg|Ramsgate Sands (Life at the Seaside)|William Powell Frith|1851–54|.3,.35,.6
+pier-gardener|The West Pier, Brighton.png|The West Pier, Brighton|Spencer Gore|1913|.08,.1,.62
+regatta-dog|A Distinguished Member of the Humane Society by Sir Edwin Landseer.jpg|A Distinguished Member of the Humane Society|Edwin Landseer|exhibited 1838|.03,0,.58
+room.last-supper|Leonardo da Vinci - The Last Supper high res.jpg|The Last Supper|Leonardo da Vinci|1495–98|.27,.33,.46,2560
+room.copyists-room|Louis Beroud - les copistes Louvre 1909.jpg|The Copyists in the Louvre|Louis Béroud|1909|0,.12,1,1920
+room.plaster-casts|Christen Købke - The View of the Plaster Cast Collection at Charlottenborg Palace.jpg|View of the Plaster Cast Collection at Charlottenborg|Christen Købke|1830|0,.24,1,1920

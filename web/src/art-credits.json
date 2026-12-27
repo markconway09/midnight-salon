@@ -1658,6 +1658,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Pied_Piper2.jpg"
  },
+ "pier-gardener": {
+  "title": "The West Pier, Brighton",
+  "artist": "Spencer Gore",
+  "year": "1913",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_West_Pier,_Brighton.png"
+ },
  "pig": {
   "title": "Two Sleeping Pigs",
   "artist": "Marcus de Bye",
@@ -1840,6 +1847,13 @@
   "licence": "No restrictions",
   "source": "https://commons.wikimedia.org/wiki/File:The_Great_Red_Dragon_and_the_Woman_Clothed_with_the_Sun.jpg"
  },
+ "regatta-dog": {
+  "title": "A Distinguished Member of the Humane Society",
+  "artist": "Edwin Landseer",
+  "year": "exhibited 1838",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:A_Distinguished_Member_of_the_Humane_Society_by_Sir_Edwin_Landseer.jpg"
+ },
  "reveller": {
   "title": "The Peasant Dance",
   "artist": "Pieter Bruegel the Elder",
@@ -1910,6 +1924,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Thomas_Cole_-_Architect%E2%80%99s_Dream_-_Google_Art_Project.jpg"
  },
+ "room.bathing-hut": {
+  "title": "The Bathing Hut",
+  "artist": "James Ensor",
+  "year": "1876",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:James_Ensor_-_Badkoets_op_het_strand_-_2972_-_Royal_Museum_of_Fine_Arts_Antwerp.tiff"
+ },
  "room.cabinet-of-wonders": {
   "title": "Chamber of Art and Curiosities",
   "artist": "Frans Francken the Younger",
@@ -1930,6 +1951,20 @@
   "year": "1818",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich%27s_Chalk_Cliffs_on_R%C3%BCgen.jpg"
+ },
+ "room.copyists-room": {
+  "title": "The Copyists in the Louvre",
+  "artist": "Louis Béroud",
+  "year": "1909",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Louis_Beroud_-_les_copistes_Louvre_1909.jpg"
+ },
+ "room.crooked-town": {
+  "title": "Crescent of Houses II (Island Town)",
+  "artist": "Egon Schiele",
+  "year": "1915",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Egon_Schiele_-_Crescent_of_Houses_II_(Island_Town)_-_Google_Art_Project.jpg"
  },
  "room.erupting-mountain": {
   "title": "Vesuvius in Eruption",
@@ -2036,6 +2071,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Martin_-_The_Great_Day_of_His_Wrath_-_Google_Art_Project.jpg"
  },
+ "room.last-supper": {
+  "title": "The Last Supper",
+  "artist": "Leonardo da Vinci",
+  "year": "1495–98",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_-_The_Last_Supper_high_res.jpg"
+ },
  "room.last-voyage": {
   "title": "The Fighting Temeraire",
   "artist": "J. M. W. Turner",
@@ -2120,6 +2162,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Courbet_LAtelier_du_peintre.jpg"
  },
+ "room.plaster-casts": {
+  "title": "View of the Plaster Cast Collection at Charlottenborg",
+  "artist": "Christen Købke",
+  "year": "1830",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Christen_K%C3%B8bke_-_The_View_of_the_Plaster_Cast_Collection_at_Charlottenborg_Palace.jpg"
+ },
  "room.playground": {
   "title": "Children’s Games",
   "artist": "Pieter Bruegel the Elder",
@@ -2155,6 +2204,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_Paris_Street;_Rainy_Day_-_Google_Art_Project.jpg"
  },
+ "room.ramsgate-sands": {
+  "title": "Ramsgate Sands (Life at the Seaside)",
+  "artist": "William Powell Frith",
+  "year": "1851–54",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:William_Powell_Frith_(1819-1909)_-_Ramsgate_Sands_(Life_at_the_Seaside)_-_RCIN_405068_-_Royal_Collection.jpg"
+ },
  "room.river-bend": {
   "title": "The Oxbow",
   "artist": "Thomas Cole",
@@ -2175,6 +2231,20 @@
   "year": "1823–24",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Das_Eismeer_-_Hamburger_Kunsthalle_-_02.jpg"
+ },
+ "room.sheringham-beach": {
+  "title": "Sheringham Beach, Norfolk",
+  "artist": "Charles Catton the Younger",
+  "year": "1794",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Charles_Catton_the_younger_(1756-1819)_-_Sheringham_Beach,_Norfolk_-_1401301_-_National_Trust.jpg"
+ },
+ "room.sheringham-gap": {
+  "title": "Sheringham Gap",
+  "artist": "Bosworth Harcourt",
+  "year": "1870",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bosworth_Harcourt_(1836-1914)_-_Sheringham_Gap_-_SHMMT_2005.136_-_Sheringham_Museum.jpg"
  },
  "room.silent-sphinx": {
   "title": "Bonaparte Before the Sphinx",

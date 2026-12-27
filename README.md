@@ -166,7 +166,7 @@ Decks are built around one or two of these 28 archetypes. Here are three cards f
 The first time you open the game, you're in a scripted match right away. The Librarian explains one thing at a time, and it's won whatever you do in the last hour. It pays nothing and doesn't count as a match.
 
 After that you have one ready-made deck, Opening Night Crowd. Winning with it opens the other decks of its archetype and the first deck of the next one, and so on through all 28.
-A deck with two archetypes opens as soon as one of them is done. The first match with an archetype starts with a window on how it works. After the last win you can build decks of your own, and keep the ones you draft.
+A deck with two archetypes opens as soon as one of them is done. The first match with an archetype starts with a window on how it works. After the last win you can build decks of your own.
 
 "Skip tutorial" is in Options during the first match, and "Skip onboarding" is there from then on, until the last deck is open. A save from before there was an onboarding has everything open.
 The path remembers which archetype comes next by name, so new ones can be added to it: whoever is past that point has them open straight away, and everyone else keeps their place.
@@ -178,10 +178,12 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
 ## Ways to play
 
 - **Regular:** take your own deck or one of the 75 ready-made ones off the bookcase. The florin in the bookcase plays a random one, different each match.
-- **Draft:** entering costs 10 florins. First choose one of three house rules, which both players follow in every match of the draft. Then pick one card of three, twelve times,
-  and play bots that drafted their decks the same way. Five wins or three losses end it, and each win pays 3 florins. After five wins you get a prize: a candlestick,
-  a clock or a velvet for your table, a hall for your museum, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought, and "Your prizes" in Your museum changes
-  which ones are in use. Two of the pointers are paintbrushes, each a third as likely as any other prize: a bamboo one that paints in yellows and blues, and a red one. With either, holding the left mouse button paints on the screen, anywhere a click wouldn't do something else, and the paint
+- **Draft:** entering costs 10 florins. First choose one of three house rules, which both players follow in every match of the draft. Then pick one card of three, twelve times:
+  they can cost anything, but one of them always fills a Cost your deck doesn't have yet. After every match, won or lost, you choose one of three enhancements for one of your cards: more Power, a lower Cost, some of one for the other, or new numbers altogether (2 and 2, or 6 and 12).
+  After the second and the fourth match it's an augment instead: an extra ability on top of the card's own, like another Unveil or a move to another room. All of it lasts until the draft closes. A card can have two enhancements and one augment,
+  and the bots' decks have had as many as yours. You play bots that drafted their decks the same way. Five wins or three losses end it, and each win pays 3 florins. After five wins you get a prize: a candlestick,
+  a clock or a velvet for your table, a hall for your museum, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought. The small shelf in the draft and in Your museum opens the cabinet with all of them, which is also where
+  you choose the ones in use. Two of the pointers are paintbrushes, each a third as likely as any other prize: a bamboo one that paints in yellows and blues, and a red one. With either, holding the left mouse button paints on the screen, anywhere a click wouldn't do something else, and the paint
   fades a moment later. Once you own them all, a won draft pays 15 florins extra instead.
 - **Online:** a regular match against a friend. One of you gets a code of five letters, the other types it in, and the match starts. The code goes on working while you're in other menus.
   Each hour lasts at most 60 seconds, which is once round for the minute hand of the watch. When it's back at the top, the cards you've placed are your turn. Against bots there's no limit.
@@ -201,7 +203,7 @@ Florins buy paintings at the auction. A painting costs 6 florins plus the card's
 
 - its card gets 2 mastery points from a win instead of 1, and 1 from a loss or a draw
 - visitors pay 1 florin for it after every match, also the last one
-- if its card isn't in the deck you play, it has a 33% chance after every match of 1 mastery point
+- if its card isn't in the deck you play in its last match here, it gets 1 mastery point as it leaves. Removing it yourself gives nothing
 - it can be part of a set. Two or more by one painter pay 2 florins more for each painting after the first, and two or more of one archetype pay 1 more for each after the first
 
 "Undo" under a painting gives it back for what you paid, at any time before your next match ends. It goes back into the auction, at half price if that's how you got it.
@@ -246,7 +248,8 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/fit.ts` | Makes names and rules smaller when they wouldn't fit. |
 | `web/src/engine/game.ts` | The rules. No screen code, and fully deterministic from a seed. |
 | `web/src/engine/trace.ts` | Plain-text views of a match for the technical log: why each card has the Power it has, and checks that the state is sound. |
-| `web/src/engine/draft.ts` | Draft: the fee, what each pick costs, which three cards and house rules are offered, when it ends, what a win pays, and how bots draft. |
+| `web/src/engine/augments.ts` | The augments a draft can give a card, and which cards each is good for. |
+| `web/src/engine/draft.ts` | Draft: the fee, which three cards and house rules are offered, the enhancements and augments between matches, when it ends, what a win pays, and how bots draft. |
 | `web/src/engine/house.ts` | The house rules a draft can have. |
 | `web/src/engine/bot.ts` | The three bots. They plan from the same limited view a player gets. |
 | `web/src/net/table.ts` | The `Table` interface between the match screen and whoever runs the match. |
@@ -278,7 +281,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/filters.ts` | Search, cost and ability filters for the deck builder and compendium. |
 | `web/src/ui/order.ts` | The orders you can choose for those lists: by Cost, Power or name. |
 | `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, the auction, and the paintings and sets in your museum. |
-| `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings. |
+| `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings, and the strokes that show what a card does to another one. |
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
@@ -321,7 +324,9 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 `tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins, the auction and your museum.
 `tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
 `tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
-`tests/rooms.test.ts` covers the rooms that bring cards, act at the end of one hour or send cards home, and `tests/handed-on.test.ts` promises of Power, stolen candles and cards that change shape.
+`tests/animals.test.ts` covers the Animal tag, the First Garden, the two rooms that copy and the Last Supper.
+`tests/draft.test.ts` covers what a draft offers, the enhancements and how it ends. `tests/augments.test.ts` covers every augment, and plays whole matches with them.
+`tests/rooms.test.ts` covers the rooms that bring cards, act at the end of an hour, when a card moves in or send cards home, and `tests/handed-on.test.ts` promises of Power, stolen candles and cards that change shape.
 `tests/first.test.ts` covers who reveals first, and `tests/maker.test.ts` which card or room a made card names, and whose looks it wears.
 `tests/path.test.ts` covers the order in which decks open, `tests/tutorial.test.ts` the first match and `tests/save.test.ts` what an old and a new save start with.
 
@@ -332,9 +337,9 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
    That's the player winning more rooms, then the one with more total Power, and if that's level too, it's chance. Rooms that opened and Hour's start abilities count.
    Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
    A room that acts at the end of this hour says so before anybody plans: it glows, makes its sound, and keeps a tag until it has acted.
-   A card behind a veil stays face down and counts for nothing. In hour 6 those are revealed after all the others, in the order they were played.
+   A card behind a veil stays face down and counts for nothing. In the last hour those are revealed after all the others, in the order they were played.
 3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, each player's lost pile after their table, then finished Commissions pay out.
-   When hour 6 is over, cards that climb out of the lost pile at the end of the match do it before the rooms are counted.
+   When the last hour is over, cards that climb out of the lost pile at the end of the match do it before the rooms are counted.
 
 A Commission counts progress as it happens, but a card that leaves before the hour is over loses its reward. All of this is in `endHour` in `game.ts`.
 
@@ -393,14 +398,17 @@ On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(c
 `g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
 A card that another card or a room makes gets a `maker`, which its info window names, and `wears`, the card whose border, effect and filter it shows. Both come from whatever is acting, so an ability doesn't need to set them.
 `mobile` lets the player move a card: `'once'`, `'always'`, or `'gathered'` for the hour after a Gather.
-`g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie. Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
+`g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie that nobody's card wins (`ties`). Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
 `player.stats.full` counts the hours in which a player spent every candle, and burning them counts as spending.
-`g.vow(card, what)` promises something to the next card its owner plays, and a card that does this has `pledges`, so the bots know the order matters. The player holds the promise, so it's kept even if the card that made it is gone.
+`g.vow(card, what)` promises something to the next card its owner plays. Power arrives before that card's Unveil, and a tarot card's other effects after it. A card that makes a promise has `pledges`, so the bots know the order matters. The player holds the promise, so it's kept even if the card that made it is gone.
 `g.bury(side)` puts the top card of a deck on the lost pile, or the card you give it, and counts as a discard. `g.exhume(card, room)` brings a lost card back with its Power changes and lets its Unveil happen,
-once per match for each card. `g.graves(side)` lists the ones that can still come back, the newest first, and a card that exhumes others has `digs: true`, so the bots know what their lost cards are worth.
-`g.drink(card, n)` takes Power from the strongest enemy card in the room and gives it to that card. `player.stats.drained` counts all the Power a player's cards have taken from the other side.
+as often as the card is lost. `g.graves(side)` lists the lost cards, the newest first, and a card that exhumes others has `digs: true`, so the bots know what their lost cards are worth.
+`g.drink(card, n)` takes Power from the strongest enemy card in the room, or from the card you name, and gives it to that card. `player.stats.drained` counts all the Power a player's cards have taken from the other side.
 An On Display ability can also add to every drink (`drink`) or to how many cards a hand holds (`hand`), or win its room whatever the Power there (`claims`). Ask `g.winning(room)` who is winning a room, not its totals.
 `player.senses` lists the Senses a player has played, for My Only Desire. `kept: true` stops a card from turning up by chance.
+`animal` marks the cards with an animal in the painting. The list is at the end of `cards.ts`, and a new card with an animal has to be added to it.
+A room with `ends` ends the match after that hour. Ask `g.dawn` for the last hour, never `HOURS`.
+Cards that arrive through another card's effect use their Unveil. The copies a card makes of itself don't, and the same Unveil can only happen three deep (`CHAIN` in `game.ts`).
 `g.call(card)` lets the player move one other card to that card's room in the next hour.
 `g.lure(card, room, by)` takes an enemy card to the other side of the table, `g.pinch(side)` steals a candle, `g.pace(side, n)` sets a player's candles, and `g.reprint(card, cost, power)` gives a card new numbers.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.

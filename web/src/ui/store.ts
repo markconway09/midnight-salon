@@ -88,7 +88,7 @@ export const isReady = (d: DeckList) => d.cards.length === DECK_SIZE;
 export const allDecks = () => [...store.decks, ...STARTER_DECKS];
 export const newDeckId = () => 'my-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 
-/** What decks of your own say about themselves. They're saved in English and shown in the player's language. */
+/** What decks of your own say about themselves. They're saved in English and shown in the player's language. Drafts can't be kept any more, but the decks kept until then still say so. */
 export const OWN = 'Your own deck.', KEPT = 'Kept from a draft.';
 export const isMine = (d: DeckList) => store.decks.includes(d);
 

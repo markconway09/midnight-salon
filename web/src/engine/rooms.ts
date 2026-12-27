@@ -1,5 +1,5 @@
 import type { Game } from './game';
-import { type CardDef, SKETCHES, STRAYS } from './cards';
+import { type CardDef, SKETCHES, STRAYS, printedOn } from './cards';
 import { type Card, type Side, other } from './types';
 
 export interface RoomDef {
@@ -13,9 +13,13 @@ export interface RoomDef {
   candles?(g: Game, room: number, side: Side): number;
   onOpen?(g: Game, room: number): void;
   onPlayed?(g: Game, room: number, c: Card): void;
+  /** A card has moved here from another room. */
+  onMovedIn?(g: Game, room: number, c: Card): void;
   /** At the end of every hour, or only of hour `due`. A room with a `due` warns both players when that hour starts. */
   onHour?(g: Game, room: number): void;
   due?: number;
+  /** The match ends after this hour. */
+  ends?: number;
   onLost?(g: Game, room: number, c: Card): void;
   /** It only did something once, and has done it. */
   spent?(g: Game, room: number): boolean;
@@ -164,9 +168,12 @@ room('storm-city', 'City Under the Storm', 'At the end of each hour, the stronge
 });
 room('quiet-town', 'The Quiet Town', 'Nothing ever happens here.');
 room('carpet-bazaar', 'The Carpet Bazaar', 'Whoever wins this match gets twice the florins and mastery points.', { pays: 2 });
-room('first-garden', 'The First Garden', 'The first card each player plays here is copied into their hand.', {
-  onPlayed: (g, r, c) => { const m = g.s.rooms[r].mark; if (!m[c.owner]) { m[c.owner] = 1; g.give(c.owner, g.copyOf(c, c.owner)); } },
+room('first-garden', 'The First Garden', 'When this room opens, a random Animal card arrives on each side.', { onOpen: (g, r) => callIn(g, r, (d) => d.animal) });
+room('copyists-room', 'The Copyists’ Room', 'After you play a card here, a copy of it joins your hand.', { onPlayed: (g, _, c) => { g.give(c.owner, g.copyOf(c, c.owner)); } });
+room('plaster-casts', 'The Plaster Casts', 'After you play a card here, a copy of it arrives in another random room. Sketches aren’t copied.', {
+  onPlayed: (g, r, c) => { const to = g.isSketch(c) ? undefined : g.pick(g.otherRooms(r).filter((x) => g.hasSpace(x, c.owner))); if (to !== undefined) g.arrive(c.owner, g.copyOf(c, c.owner), to); },
 });
+room('last-supper', 'The Last Supper', 'The match ends after hour 5.', { ends: 5 });
 room('hall-of-the-slain', 'Hall of the Slain', 'When your card is discarded or destroyed, your cards here gain +1 Power.', {
   onLost: (g, r, c) => { for (const a of g.at(r, c.owner)) g.buff(a, 1); },
 });
@@ -184,11 +191,26 @@ room('almond-orchard', 'Orchard in Blossom', 'At the end of each hour, the weake
 });
 room('white-church', 'The White Church', 'Cards here can’t lose Power.', { calm: true });
 room('old-cemetery', 'The Old Cemetery', 'The first card each player loses is **Exhumed** here.', {
-  onLost: (g, r, c) => { const m = g.s.rooms[r].mark; if (!m[c.owner] && g.exhume(c, r)) m[c.owner] = 1; },
+  onLost: (g, r, c) => {
+    const m = g.s.rooms[r].mark;
+    if (m[c.owner]) return;
+    // Taken before the card is back, because its Unveil may destroy another one here.
+    m[c.owner] = 1;
+    if (!g.exhume(c, r)) m[c.owner] = 0;
+  },
 });
 room('whitby', 'Whitby by Moonlight', 'When you play a card here, it **Drinks 1**.', {
   onPlayed: (g, _, c) => { if (!g.isSketch(c)) g.drink(c, 1); },
 });
+room('crooked-town', 'The Crooked Town', 'After a card is played here, it’s **Distorted**.', { onPlayed: (g, _, c) => { g.distort(c); } });
+room('bathing-hut', 'The Bathing Hut', 'At the end of each hour, every card here gets 1 Power closer to the Power printed on it.', {
+  onHour: (g, r) => { for (const s of sides) for (const c of g.at(r, s)) g.buff(c, Math.sign(printedOn(c)[1] - g.raw(c))); },
+});
+room('sheringham-beach', 'Sheringham Beach', 'Cards that move here lose 3 Power.', { onMovedIn: (g, _, c) => g.buff(c, -3) });
+room('sheringham-gap', 'Sheringham Gap', 'The first of your cards to move here each hour gives you +1 candle next hour.', {
+  onMovedIn: (g, r, c) => { const m = g.s.rooms[r].mark; if (m[c.owner] !== g.s.hour && g.s.hour < g.dawn) { m[c.owner] = g.s.hour; g.candles(c.owner, 1); } },
+});
+room('ramsgate-sands', 'Ramsgate Sands', 'Cards here have +1 Power for each other card here, on both sides.', { power: (g, r) => g.at(r, 0).length + g.at(r, 1).length - 1 });
 room('architects-dream', 'The Architect’s Dream', 'You have +5 Power here if your cards here have at least three different Costs.', {
   side: (g, r, s) => (new Set(g.at(r, s).map((c) => g.price(c))).size >= 3 ? 5 : 0),
 });
