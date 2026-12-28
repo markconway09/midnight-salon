@@ -48,6 +48,8 @@ export interface Card {
   touched: boolean;
   /** Commission steps so far, and whether it has paid out. */
   progress: number;
+  /** Steps of that which another card gave it. One that counts what's there right now would lose them otherwise. */
+  pushed: number;
   done: boolean;
   /** Turned to stone or silenced: it has lost its abilities. */
   stone: boolean;
@@ -63,6 +65,8 @@ export interface Card {
   repaints: number;
   /** Times its Cost and Power have traded places. */
   distorts: number;
+  /** Duels it has been in, won or not. */
+  fights: number;
   /** Played, but kept face down until the end of the last hour. */
   veiled: boolean;
   /** How many cards its side had lost when this one was, itself included. The newest on the lost pile has the most. */
@@ -106,10 +110,14 @@ export interface Player {
   fullHour: number;
   /** Hour during which every card costs 4. */
   flatHour: number;
-  /** The last card this side played that wasn’t a Sketch. */
+  /** The last card this side played that wasn’t a Sketch, and the one before that. */
   last: number;
+  before: number;
+  /** Hour during which nothing destroys this side’s cards, and the card behind that. */
+  safeHour: number;
+  safeBy: number;
   /**
-   * What has been promised to the next card this side plays, oldest first, and which card promised it: 'stone', a tarot card,
+   * What has been promised to the next card this side plays, oldest first, and which card promised it: 'stone', 'burn', a tarot card,
    * or Power to gain. It's kept here because the promise holds even if that card is gone by then.
    */
   vows: { uid: number; what: string }[];
@@ -117,8 +125,8 @@ export interface Player {
   read: string;
   /** Def ids of the Senses this side has played, in that order. They count from then on, wherever the cards end up. */
   senses: string[];
-  /** One of this side's cards may move to this room by hand in this hour, and which card said so. */
-  calls: { room: number; hour: number; by: number }[];
+  /** One of this side's cards may move by hand in this hour, to this room or `away` from it, and which card said so. */
+  calls: { room: number; hour: number; by: number; away?: boolean }[];
 }
 
 export interface Room {
@@ -180,11 +188,11 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'due' | 'widen' | 'reprint' | 'extra';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
-  what: 'unveil' | 'display' | 'sketch' | 'pinned' | 'stone' | 'change' | 'back' | 'cross' | 'doom' | 'veil';
+  what: 'unveil' | 'display' | 'sketch' | 'pinned' | 'stone' | 'change' | 'back' | 'cross' | 'doom' | 'veil' | 'spared';
   text: string;
   /** The enemy card behind it, if it isn't the room itself. */
   by?: number;
@@ -218,6 +226,8 @@ export interface GameEvent {
   /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */
   foe?: number;
   odds?: [number, number];
+  /** For 'call': the card can move away from the room, not to it. */
+  away?: boolean;
   /** For 'candles': when the change counts. A stolen one counts now, and comes from the other side. */
   when?: 'now' | 'next' | 'always' | 'last' | 'stolen';
   snap: State;

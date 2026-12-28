@@ -112,8 +112,8 @@ describe('Night and Sleep', () => {
     // Two that repeat Touch abilities don’t set each other off for ever.
     const t = lab(), a = put(t, 0, 'galatea'), b = put(t, 0, 'castaway'); b.dream = 'galatea';
     t.resolve([[{ type: 'touch', uid: a.uid }], []]); expect(a.touched).toBe(true);
-    const u = lab(), x = put(u, 0, 'castaway'); x.dream = 'anatomist';
-    play(u, 0, ['anatomist']); expect(u.player(0).stats.destroyed).toBe(1);
+    const u = lab(), x = put(u, 0, 'castaway'), y = put(u, 0, 'street-urchin'); x.dream = 'anatomist';
+    play(u, 0, ['anatomist']); expect([x.room, y.room]).toEqual([0, -1]);
   });
   it('a card wakes up when it becomes another one, but copies dream on', () => {
     const g = lab(), c = g.give(0, 'milkmaid')!; c.dream = 'fifer';
@@ -206,8 +206,8 @@ it('whole matches full of dreams, tarot and silence stay sound', () => {
 }, 60_000);
 
 describe('a card brought by another card', () => {
-  /** The Gravedigger is played in room 0 and room 2 is full, so the Urchin comes back in room 1. */
-  const dig = (...rooms: string[]) => { const g = lab(...rooms); put(g, 0, 'old-shoes', 1); for (let i = 0; i < 4; i++) put(g, 0, 'old-shoes', 2); g.player(0).destroyed.push(g.make(0, 'street-urchin', false)); play(g, 0, ['gravedigger']); return g.at(1, 0).find((c) => c.def === 'street-urchin')!; };
+  /** The Urchin comes back in room 1, beside the Old Shoes. */
+  const dig = (...rooms: string[]) => { const g = lab(...rooms), c = g.make(0, 'street-urchin', false); put(g, 0, 'old-shoes', 1); g.player(0).destroyed.push(c); g.exhume(c, 1); return c; };
   it('uses its Unveil, unless the room stops it', () => {
     expect(dig('quiet-town', 'field-of-crows').mod).toBe(1);
     expect(dig('quiet-town', 'abbey-in-the-oaks').mod).toBe(0);
@@ -238,6 +238,7 @@ describe('cards that discard and destroy on purpose', () => {
     const g = lab('quiet-town', 'field-of-crows'), p = g.player(0), held = g.give(0, 'red-dragon')!;
     put(g, 0, 'old-shoes'); play(g, 0, ['vulcan']); expect([p.destroyed.length, held.mod]).toEqual([1, 1]);
     const [lion] = play(g, 0, ['hungry-lion']); expect(g.raw(lion)).toBe(CARDS['hungry-lion'].power + CARDS.vulcan.power);
-    put(g, 0, 'old-shoes', 1); play(g, 0, ['reaper']); expect(p.destroyed.length).toBe(4); expect(g.table(0)).toEqual([]);
+    put(g, 0, 'old-shoes', 1); const was = g.table(0).length; play(g, 0, ['reaper']); expect([p.stats.destroyed, g.table(0).length, p.candles]).toEqual([2, was, g.s.hour + 2]);
+    g.destroy(g.table(0)[0]); g.destroy(g.table(0)[0]); g.s.hour = 3; play(g, 0, ['reaper']); expect([p.stats.destroyed, p.candles]).toEqual([4, g.s.hour + 3]);
   });
 });

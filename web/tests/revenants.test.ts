@@ -132,9 +132,10 @@ describe('the Revenants', () => {
     const b = lab(); put(b, 1, 'great-bouquet'); const c = bury(b, 0, 'sunflowers'); play(b, 0, 'pickled-herring'); expect(c.room).toBe(-1);
     const n = lab(), d = bury(n, 0, 'sunflowers'); play(n, 0, 'pickled-herring'); expect(d.room).toBe(-1);
   });
-  it('the Skeleton Painter repaints what comes back twice', () => {
-    const g = lab(), c = bury(g, 0, 'old-shoes'), cost = CARDS['old-shoes'].cost; put(g, 0, 'skeleton-painter', 1); g.exhume(c, 0);
-    expect(c.repaints).toBeGreaterThanOrEqual(2); expect(CARDS[c.def].cost).toBeGreaterThanOrEqual(cost + 2);
+  it('the Skeleton Painter brings a Skeleton and paints it over', () => {
+    const g = lab(), p = play(g, 0, 'skeleton-painter'), [c] = g.table(0).filter((x) => x.uid !== p.uid && x.maker === 'skeleton-painter');
+    expect(c.repaints).toBeGreaterThanOrEqual(1); expect(CARDS[c.def].cost).toBeGreaterThanOrEqual(CARDS.skeleton.cost + 1); expect(CARDS[c.def].token).toBeFalsy();
+    const full = lab(); for (let i = 0; i < 3; i++) put(full, 0, 'old-shoes'); play(full, 0, 'skeleton-painter'); expect(full.table(0)).toHaveLength(4);
   });
   it('Pope Formosus lifts every exhumed card of yours, wherever it is, and no others', () => {
     const g = lab(), c = bury(g, 0, 'old-shoes'), d = put(g, 0, 'stroller', 1), e = bury(g, 1, 'old-shoes'); g.exhume(c, 1); g.exhume(e, 2); put(g, 0, 'pope-formosus');
@@ -144,9 +145,11 @@ describe('the Revenants', () => {
     const g = lab(), lost = Array.from({ length: 12 }, () => bury(g, 0, 'old-shoes')), j = play(g, 0, 'last-judgment');
     const back = lost.filter((c) => c.room >= 0); expect(back).toHaveLength(11); expect(lost[0].room).toBe(-1); expect(g.table(0)).toContain(j); expect(g.table(0)).toHaveLength(12);
   });
-  it('the Gravedigger and Alcestis exhume too, within their limits', () => {
-    const g = lab(), big = bury(g, 0, 'great-bouquet'), four = bury(g, 0, 'falling-icarus'), one = bury(g, 0, 'old-shoes'); play(g, 0, 'gravedigger', 0);
-    expect(CARDS['falling-icarus'].cost).toBeLessThanOrEqual(4); expect([big.room, one.room]).toEqual([-1, -1]); expect(four.risen).toBe(true); expect([1, 2]).toContain(four.room);
+  it('the Gravedigger exhumes any lost card, in his own room, and Alcestis her 3-Cost ones', () => {
+    const dug = new Set<string>();
+    for (let seed = 1; seed < 30; seed++) { const g = lab(); g.s.rng = seed * 7919; const lost = ['great-bouquet', 'falling-icarus', 'old-shoes'].map((id) => bury(g, 0, id)); play(g, 0, 'gravedigger', 1); const back = lost.filter((c) => c.room >= 0); expect(back.map((c) => [c.room, c.risen])).toEqual([[1, true]]); dug.add(back[0].def); }
+    expect(dug.size).toBe(3);
+    const g = lab(); bury(g, 0, 'great-bouquet');
     const three = bury(g, 0, 'emperor-returns'); play(g, 0, 'alcestis', 0); expect([three.room, g.raw(three)]).toEqual([0, power('emperor-returns') + 6]);
   });
 });

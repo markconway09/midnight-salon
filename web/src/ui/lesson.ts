@@ -50,7 +50,7 @@ export const beats = (hour: number): Beat[] => ([
     { says: tr('That’s all 3 candles spent. End the hour.'), at: ['watch', 'candles'], task: 'end' },
   ],
   [
-    { says: tr('You’re winning two rooms now, 10 to 4 and 7 to 5. Each side has space for four cards in a room, so you can’t put everything in the same one.'), at: ['score 0', 'score 1'] },
+    { says: tr('You’re winning two rooms now, 10 to 4 and 6 to 4. Each side has space for four cards in a room, so you can’t put everything in the same one.'), at: ['score 0', 'score 1'] },
     { says: tr('**Hour’s end** abilities happen at the end of every hour, so play those cards early. {card} gets a cub each time. Hang her in the third room.', { card: card('mother-bear') }), at: ['card mother-bear', 'room 2'], task: { play: 'mother-bear', room: 2 } },
     { says: tr('There’s 1 candle left and nothing to spend it on. That’s fine. End the hour.'), at: ['watch'], task: 'end' },
   ],

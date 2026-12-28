@@ -58,7 +58,8 @@ export function problems(s: State, t?: EventType): string[] {
     for (const c of cs) {
       meet(c);
       if (c.room !== i || c.owner !== side) out.push(`${tag(c)} is a Sketch in the wrong place`);
-      if (c.revealed && !s.queue.some((q) => q.uid === c.uid)) out.push(`${tag(c)} was used but never banished`);
+      // Another card can play a Sketch at any moment, so it's only when nothing is going on that none may be left.
+      if (c.revealed && (!t || t === 'hour' || t === 'lock' || t === 'end')) out.push(`${tag(c)} was used but never banished`);
     }
   }));
   s.players.forEach((p, side) => {

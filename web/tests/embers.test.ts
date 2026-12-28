@@ -93,15 +93,15 @@ describe('choosing what burns', () => {
   it('and leaves alone what has been turned to stone', () => {
     const g = lab(), b = put(g, 0, 'ember-blower'); b.stone = true; play(g, 0, 'sardanapalus'); expect(b.room).toBe(0);
   });
-  it('Saturn eats the last card you played here, for twice its Cost or its Power', () => {
+  it('Saturn eats the last card you played here, for its Cost or its Power', () => {
     const g = lab(), first = play(g, 0, 'medusa'), last = play(g, 0, 'figs-and-bread'), brought = put(g, 0, 'the-infanta'), e = play(g, 1, 'red-dragon'), away = play(g, 0, 'milkmaid', 1);
     const s = play(g, 0, 'saturn');
-    expect([first, last, brought, e, away].map((c) => c.room)).toEqual([0, -1, 0, 0, 1]); expect(g.raw(s)).toBe(P('saturn') + 2 * CARDS['figs-and-bread'].cost);
-    const t = play(g, 0, 'saturn'); expect(s.room).toBe(-1); expect(g.raw(t)).toBe(P('saturn') + 2 * (P('saturn') + 2 * CARDS['figs-and-bread'].cost));
+    expect([first, last, brought, e, away].map((c) => c.room)).toEqual([0, -1, 0, 0, 1]); expect(g.raw(s)).toBe(P('saturn') + CARDS['figs-and-bread'].cost);
+    const t = play(g, 0, 'saturn'); expect(s.room).toBe(-1); expect(g.raw(t)).toBe(P('saturn') + P('saturn') + CARDS['figs-and-bread'].cost);
   });
   it('and passes over the ones that have gone, or were never played here', () => {
     const g = lab(), a = play(g, 0, 'medusa'), b = play(g, 0, 'milkmaid'); g.destroy(b);
-    const s = play(g, 0, 'saturn'); expect(a.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + 2 * P('medusa'));
+    const s = play(g, 0, 'saturn'); expect(a.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + P('medusa'));
     const h = lab(), x = put(h, 0, 'medusa'), z = play(h, 0, 'saturn'); expect(x.room).toBe(0); expect(h.raw(z)).toBe(P('saturn'));
   });
   it('a Distorted card counts at its new Cost, for every card that asks', () => {

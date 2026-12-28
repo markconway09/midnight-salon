@@ -31,7 +31,7 @@ export interface RoomDef {
   noUnveil?: boolean;
   noDisplay?: boolean;
   echo?: boolean;
-  /** Cards here can't lose Power. */
+  /** Cards here can't lose Power, and what they had lost before they got here comes back. */
   calm?: boolean;
   /** Cards each side may play here in one hour. */
   limit?: number;
@@ -67,7 +67,7 @@ room('titans-goblet', 'The Titan’s Goblet', 'Cards here that cost 5 or more ha
 room('northern-lights', 'Northern Lights', 'The strongest card(s) here have +4 Power, not counting other bonuses.', {
   power: (g, r, c) => ([...g.at(r, 0), ...g.at(r, 1)].every((x) => g.raw(x) <= g.raw(c)) ? 4 : 0),
 });
-room('moonlit-river', 'The Moonlit River', 'A card that’s alone on its side here has +5 Power.', { power: (g, r, c) => (g.at(r, c.owner).length === 1 ? 5 : 0) });
+room('moonlit-river', 'The Moonlit River', 'A card that’s alone on its side here has +5 Power.', { power: (g, r, c) => (g.count(r, c.owner) === 1 ? 5 : 0) });
 room('field-of-crows', 'Field of Crows', 'You have +1 Power here for each card you’ve discarded or lost this game.', {
   side: (g, _, s) => g.player(s).stats.discarded + g.player(s).stats.destroyed,
 });
@@ -76,7 +76,7 @@ room('unfinished-tower', 'The Unfinished Tower', 'The first player to fill their
   onHour: (g, r) => {
     const m = g.s.rooms[r].mark;
     if (m[0] || m[1]) return;
-    for (const s of sides) if (g.at(r, s).length >= g.spaces(r)) { m[s] = 1; g.buff(g.pick(g.at(r, s)), 6); }
+    for (const s of sides) if (g.count(r, s) >= g.spaces(r)) { m[s] = 1; g.buff(g.pick(g.at(r, s)), 6); }
   },
 });
 room('starry-village', 'The Starry Village', 'Whoever is winning here has +1 candle each hour.', {
@@ -131,7 +131,7 @@ room('playground', 'The Playground', 'When this room opens, both players get two
   onOpen: (g) => { for (const s of sides) for (let i = 0; i < 2; i++) g.give(s, g.pick(g.oneCosts())!); },
 });
 room('sea-of-ice', 'The Sea of Ice', 'Whoever has fewer cards here has +4 Power.', {
-  side: (g, r, s) => (g.at(r, s).length < g.at(r, other(s)).length ? 4 : 0),
+  side: (g, r, s) => (g.count(r, s) < g.count(r, other(s)) ? 4 : 0),
 });
 room('great-hall', 'The Great Hall', 'When this room opens, a random card with a Touch ability arrives on each side.', { onOpen: (g, r) => callIn(g, r, (d) => d.touch) });
 room('iron-works', 'The Iron Works', 'When this room opens, a random card with a Commission arrives on each side.', { onOpen: (g, r) => callIn(g, r, (d) => d.commission) });
@@ -189,7 +189,7 @@ room('ninth-wave', 'The Ninth Wave', 'At the end of hour 5, every card here is s
 room('almond-orchard', 'Orchard in Blossom', 'At the end of each hour, the weakest card(s) on each side here gain +1 Power.', {
   onHour: (g, r) => { for (const s of sides) g.buffEach(g.weakest(g.at(r, s)), 1); },
 });
-room('white-church', 'The White Church', 'Cards here can’t lose Power.', { calm: true });
+room('white-church', 'The White Church', 'Cards here can’t lose Power, and get back any they had lost before.', { calm: true });
 room('old-cemetery', 'The Old Cemetery', 'The first card each player loses is **Exhumed** here.', {
   onLost: (g, r, c) => {
     const m = g.s.rooms[r].mark;
@@ -210,7 +210,7 @@ room('sheringham-beach', 'Sheringham Beach', 'Cards that move here lose 3 Power.
 room('sheringham-gap', 'Sheringham Gap', 'The first of your cards to move here each hour gives you +1 candle next hour.', {
   onMovedIn: (g, r, c) => { const m = g.s.rooms[r].mark; if (m[c.owner] !== g.s.hour && g.s.hour < g.dawn) { m[c.owner] = g.s.hour; g.candles(c.owner, 1); } },
 });
-room('ramsgate-sands', 'Ramsgate Sands', 'Cards here have +1 Power for each other card here, on both sides.', { power: (g, r) => g.at(r, 0).length + g.at(r, 1).length - 1 });
+room('ramsgate-sands', 'Ramsgate Sands', 'Cards here have +1 Power for each other card on their side here.', { power: (g, r, c) => g.count(r, c.owner) - 1 });
 room('architects-dream', 'The Architect’s Dream', 'You have +5 Power here if your cards here have at least three different Costs.', {
   side: (g, r, s) => (new Set(g.at(r, s).map((c) => g.price(c))).size >= 3 ? 5 : 0),
 });

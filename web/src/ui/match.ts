@@ -221,16 +221,17 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     : g.clashes(c, c.room).filter((x) => !c.revealed || ['display', 'pinned'].includes(x.what)));
 
   /** How things stand for a card in a room. Says nothing when its ability won't happen there anyway, or only at the very end. */
-  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
+  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back', 'spared'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
   const numbers = (g: Game, c: Card): Numbers => {
     // What a draft added to its Power has a line of its own, unless a Distort has swapped it with the Cost since.
-    const d = defOf(c), seen = seenOf(g, c), own = g.raw(c), gift = c.distorts % 2 ? 0 : (c.printed ? c.printed[1] - d.power : 0) + (c.gift ?? 0);
+    // A copy that was made as a 1/1 has those numbers printed on it instead.
+    const d = defOf(c), seen = seenOf(g, c), own = g.raw(c), anew = !!c.printed && c.home === null, print = anew && !(c.distorts % 2) ? c.printed![1] : d.power, gift = c.distorts % 2 ? 0 : (c.printed && !anew ? c.printed[1] - d.power : 0) + (c.gift ?? 0);
     // A discount is only on the card once it has been seen arriving.
     const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost ?? g.costOf(c, undefined, false) : undefined;
     const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === 'house' ? tr('House rule: {rule}', { rule: g.house?.name ?? '' }) : from === 'extra' ? AUGMENTS[c.extra ?? '']?.name ?? tr('Its own ability') : from === String(c.uid) ? tr('Its own ability') : CARDS[g.find(Number(from))?.def ?? '']?.name ?? tr('A card that has left'));
     return {
       power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c), count: d.display?.claims && c.def !== 'hidden' ? `${g.player(c.owner).senses.length}/${SENSES.length}` : undefined, outlook: () => (busy || over || c.owner !== me || c.def === 'hidden' ? undefined : outlookOf(g, c, c.room)),
-      why: () => [[tr('Printed on the card'), d.power], ...(gift ? [[tr('Enhanced in the draft'), gift] as [string, number]] : []), ...(own === d.power + gift ? [] : [[tr('Lasting changes'), own - d.power - gift] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
+      why: () => [[tr('Printed on the card'), print], ...(gift ? [[tr('Enhanced in the draft'), gift] as [string, number]] : []), ...(own === print + gift ? [] : [[tr('Lasting changes'), own - print - gift] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
     };
   };
 
@@ -703,7 +704,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const d = defOf(c), mine = c.owner === me, flip = kind === 'reveal';
     const head = flip ? (d.sketch ? h('p.spot-head', null, icon('sketch'), tr('Sketch#one')) : null) : h('p.spot-head', null, icon(kind), kind === 'touch' ? tr('Touched') : tr('Commission finished'));
     const leaf = h('span.leaf', null, face(d, numbers(g, c), false, mine)), big = h('div.card.big', null, leaf);
-    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, head, h('h2', null, d.name), h('p.rules', null, textOf(d)), ...(flip && c.room >= 0 ? g.clashes(c, c.room) : []).map((x) => h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`))));
+    const box = h('div.spot', null, h('div.spot-pic', null, big), h('div.placard', null, head, h('h2', null, d.name), h('p.rules', null, textOf(d)), flip && c.stone ? h('p.state.off', null, icon('stone'), tr('It has lost its abilities for as long as it’s on the table.')) : null, ...(flip && c.room >= 0 ? g.clashes(c, c.room) : []).map((x) => h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`))));
     box.classList.add(mine ? 'mine' : 'theirs');
     root.append(box);
     shrink(box.lastElementChild as HTMLElement, innerHeight - 24);
@@ -1021,7 +1022,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         case 'progress':
           redraw(); sound.tick(); flash(e.uid, 'note', `${e.n}/${card ? defOf(card).commission?.goal : ''}`); await wait(480); break;
         case 'sense': redraw(); sound.tick(); flash(e.uid, 'note', tr('Sense {n} of 5', { n: e.n! })); await wait(560); break;
-        case 'call': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr('Next hour, a card can move here')); sound.unveil(); await wait(760); break;
+        case 'call': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr(e.away ? 'Next hour, a card can move away' : 'Next hour, a card can move here')); sound.unveil(); await wait(760); break;
         case 'assist': redraw(); if (e.what === 'tie') say(tr('{who} wins the tie.', { who })); ribbon(e.src!, 'display', tr('On Display')); flash(e.src, 'glow'); stroke(from, rectOf(e.uid), 'gain'); sound.unveil(); await wait(560); break;
         case 'omen': {
           redraw();
@@ -1032,12 +1033,15 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           await wait(520); break;
         }
         case 'dream': {
+          // Your opponent's Conjurer has drawn a trick out of your hand. You aren't told until he's on the table.
+          if (!visible && e.src === e.uid) { redraw(); break; }
           stroke(from, rectOf(e.uid), 'plain'); redraw();
           if (visible && card) { sound.dream(); flash(e.uid, 'glow'); ribbon(e.uid!, 'dream', CARDS[card.dream].name); say(tr(e.src === e.uid ? '{who} learns from {card}: {text}' : '{who} dreams it’s {card}: {text}', { who, card: CARDS[card.dream].name, text: defOf(card).text })); }
           await wait(visible ? 760 : 160); break;
         }
         case 'fate': await fortune(e); redraw(); flash(e.uid, 'glow'); say(`${ARCANA[e.def!].name} comes true for ${who.replace(/^Y/, 'y').replace(/^T/, 't')}.`); await wait(320); break;
-        case 'promise': redraw(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? tr('Next card: {omen}', { omen: ARCANA[e.def].name }) : e.what ? tr('Next card is silenced') : tr('Next card {n}', { n: signed(e.n!) })); sound.unveil(); await wait(760); break;
+        case 'promise': redraw(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? tr('Next card: {omen}', { omen: ARCANA[e.def].name }) : e.what === 'doom' ? tr('Next card burns') : e.what ? tr('Next card is silenced') : tr('Next card {n}', { n: signed(e.n!) })); sound.unveil(); await wait(760); break;
+        case 'safe': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr(e.side === me ? 'Your cards can’t be destroyed this hour' : 'Their cards can’t be destroyed this hour')); sound.unveil(); await wait(760); break;
         case 'ready': redraw(); stroke(from, rectOf(e.uid), 'plain'); sound.unveil(); flash(e.uid, 'note', tr('Ready again')); await wait(420); break;
         case 'sketch': {
           redraw();
@@ -1080,13 +1084,6 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         case 'cost': {
           redraw(); sound.tick();
           const less = e.n! < 0;
-          // Cards that are still in the deck: the deck itself says so.
-          if (!card) {
-            const deck = deckRect(e.side!);
-            stroke(from, deck, less ? 'gain' : 'loss'); await wait(160); floatAt(deck, less ? 'gain' : 'loss', tr('Cost {n}', { n: signed(e.n!) }));
-            say(`${tr(e.side === me ? (less ? 'The 4-Cost cards in your deck cost {n} less' : 'The 4-Cost cards in your deck cost {n} more') : less ? 'The 4-Cost cards in their deck cost {n} less' : 'The 4-Cost cards in their deck cost {n} more', { n: Math.abs(e.n!) })}.`);
-            await wait(760); break;
-          }
           if (visible) { stroke(from, rectOf(e.uid), less ? 'gain' : 'loss'); flash(e.uid, less ? 'gain' : 'loss', tr('Cost {n}', { n: signed(e.n!) })); }
           say(`${who} costs ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
           await wait(visible ? 620 : 260); break;

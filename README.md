@@ -324,6 +324,8 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 `tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins, the auction and your museum.
 `tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
 `tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
+`tests/guards.test.ts` covers the Night Watch, Saint Florian, the Gilder and the moment Silence takes a card's abilities.
+`tests/reworks.test.ts` covers the cards that got a new ability with the lower numbers, like the Bonfire King, Pandora and the Conjurer, and counting cards that are still face down.
 `tests/animals.test.ts` covers the Animal tag, the First Garden, the two rooms that copy and the Last Supper.
 `tests/draft.test.ts` covers what a draft offers, the enhancements and how it ends. `tests/augments.test.ts` covers every augment, and plays whole matches with them.
 `tests/rooms.test.ts` covers the rooms that bring cards, act at the end of an hour, when a card moves in or send cards home, and `tests/handed-on.test.ts` promises of Power, stolen candles and cards that change shape.
@@ -380,6 +382,7 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 - `commission`: a goal, what counts towards it, and a reward paid at the end of the hour
 - `start`: at the start of every hour
 - `handStart`: at the start of every hour while it's in your hand
+- `onDrawn`: when you draw this card, or start the match with it. It happens after both players have drawn
 - `onAllyDrawn` and `onAllyGiven`: when you draw a card, and when one joins your hand from anywhere else
 - `sketch`: makes the card a Sketch. It has no Power, takes no space, does this once when it's revealed and is then banished
 - `onDuel`: when this card has fought a duel, whichever side started it
@@ -393,12 +396,15 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 A card that makes other cards lists them in `MAKES`, so its info window shows them. `brings` shuffles cards into its owner's deck before the match, and
 `g.repaint(card)` turns a card into a random painting that costs 1 more, and `g.transform(card, id)` into a particular one. Both keep the Power it gained or lost.
 `g.distort(card, by)` swaps a card's Cost and Power, along with their lasting changes, so doing it twice puts the card back.
+`g.count(room, side)` counts the cards in a room and `g.crowd(side)` all of a player's cards on the table, face-down ones included. Use them for every ability that counts cards; `g.table(side)` only has the revealed ones.
+`g.sketchHere(card, sketch)` plays a Sketch in that card's room for free, `g.shelter(card)` keeps its owner's cards from being destroyed for the rest of the hour, and `g.borrowTouch(card)` uses a Touch ability without spending it.
 On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(card, id)`. A plain `transform` doesn't.
 `g.arrive(side, card, room)` puts a card on the table and lets its Unveil happen, and `g.summon` does the same without the Unveil.
 `g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
 A card that another card or a room makes gets a `maker`, which its info window names, and `wears`, the card whose border, effect and filter it shows. Both come from whatever is acting, so an ability doesn't need to set them.
 `mobile` lets the player move a card: `'once'`, `'always'`, or `'gathered'` for the hour after a Gather.
 `g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie that nobody's card wins (`ties`). Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
+`card.fights` counts the duels a card has been in, won or lost, with the one that's about to start.
 `player.stats.full` counts the hours in which a player spent every candle, and burning them counts as spending.
 `g.vow(card, what)` promises something to the next card its owner plays. Power arrives before that card's Unveil, and a tarot card's other effects after it. A card that makes a promise has `pledges`, so the bots know the order matters. The player holds the promise, so it's kept even if the card that made it is gone.
 `g.bury(side)` puts the top card of a deck on the lost pile, or the card you give it, and counts as a discard. `g.exhume(card, room)` brings a lost card back with its Power changes and lets its Unveil happen,
@@ -406,10 +412,11 @@ as often as the card is lost. `g.graves(side)` lists the lost cards, the newest 
 `g.drink(card, n)` takes Power from the strongest enemy card in the room, or from the card you name, and gives it to that card. `player.stats.drained` counts all the Power a player's cards have taken from the other side.
 An On Display ability can also add to every drink (`drink`) or to how many cards a hand holds (`hand`), or win its room whatever the Power there (`claims`). Ask `g.winning(room)` who is winning a room, not its totals.
 `player.senses` lists the Senses a player has played, for My Only Desire. `kept: true` stops a card from turning up by chance.
-`animal` marks the cards with an animal in the painting. The list is at the end of `cards.ts`, and a new card with an animal has to be added to it.
+`animal` marks the 20 cards with the Animal tag. It's a list chosen by hand at the end of `cards.ts`, not every card with an animal in its painting, and Sketches are never on it.
+`upsets`, in the same place, says that a card moves or destroys its owner's other cards, so that a player hears it before playing that card under the Night Watch or in Saint Florian's room.
 A room with `ends` ends the match after that hour. Ask `g.dawn` for the last hour, never `HOURS`.
 Cards that arrive through another card's effect use their Unveil. The copies a card makes of itself don't, and the same Unveil can only happen three deep (`CHAIN` in `game.ts`).
-`g.call(card)` lets the player move one other card to that card's room in the next hour.
+`g.call(card)` lets the player move one other card to that card's room in the next hour, and `g.call(card, true)` lets one leave it.
 `g.lure(card, room, by)` takes an enemy card to the other side of the table, `g.pinch(side)` steals a candle, `g.pace(side, n)` sets a player's candles, and `g.reprint(card, cost, power)` gives a card new numbers.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 

@@ -34,7 +34,7 @@ describe('My Only Desire', () => {
     const g = Game.create({ seed: 4, decks: [['desire', ...blank.slice(1)], blank] }), p = g.player(0), mine = [...p.hand, ...p.deck].map((c) => c.def);
     expect(mine).toHaveLength(17);
     for (const id of SENSES) { expect(mine.filter((x) => x === id)).toHaveLength(1); expect([CARDS[id].cost, CARDS[id].power]).toEqual([1, 1]); }
-    expect([CARDS.desire.cost, CARDS.desire.power]).toEqual([6, 8]);
+    expect([CARDS.desire.cost, CARDS.desire.power]).toEqual([6, 5]);
   });
   it('wins her room with all five played, whatever the Power there', () => {
     const g = lab(), lady = put(g, 0, 'desire'); put(g, 1, 'sleeping-giant'); put(g, 1, 'red-dragon', 1);

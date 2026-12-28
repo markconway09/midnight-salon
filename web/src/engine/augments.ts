@@ -18,7 +18,7 @@ export interface Augment {
 const ids = (list: string) => { const all = new Set(list.split(' ')); return (d: CardDef) => all.has(d.id); };
 /** Nothing is left for a second Unveil to do, it undoes the first, or it only costs you more. */
 const once = ids('blind-caller broken-pitcher falling-icarus morning-star seated-demon red-dragon hungry-lion polyphemus ogre sardanapalus last-judgment carnival-crowd anatomist the-double'
-  + ' mammon orrery-master nightmare magic-circle tax-gatherers conspirators candle-snuffer silence card-reader music-master anubis geometer balance pacioli alchemist job masked-lady ballet-master ferryman'
+  + ' mammon orrery-master nightmare magic-circle tax-gatherers conspirators candle-snuffer silence card-reader anubis geometer balance pacioli alchemist job masked-lady ballet-master ferryman'
   + ' white-duchess blind-guitarist burial-of-the-sardine');
 /** Their Unveil makes them another card, which has the augment as well and uses it straight away. Twice over would be hard to follow. */
 const shifts = ids('tanuki apprentice');

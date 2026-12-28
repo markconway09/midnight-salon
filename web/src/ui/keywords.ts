@@ -23,7 +23,7 @@ export const KEYWORDS: Record<string, { mark?: IconName; says: string }> = {
   Bury: { mark: 'bury', says: 'The top card of your deck goes to your lost pile. It counts as discarded.' },
   Exhume: { mark: 'exhume', says: 'A lost card comes back to the table and uses its Unveil again. It keeps any Power it gained or lost.' },
   Drink: { mark: 'drink', says: 'The card takes that much Power from the strongest enemy card in its room, or from the cards its text names, and keeps it.' },
-  'Face down': { mark: 'veil', says: 'Nothing about the card counts yet, and only its owner knows what it is. It’s turned over when the last hour is done, in the order the cards were played.' },
+  'Face down': { mark: 'veil', says: 'The card has no Power and does nothing yet, and only its owner knows what it is. It still counts as a card in its room. It’s turned over when the last hour is done, in the order the cards were played.' },
   'Raise the stakes': { mark: 'coin', says: 'Press the coins during a match to double what it’s worth. You can do it once.' },
 };
 /** The same words in the middle of a sentence. */

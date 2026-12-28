@@ -49,7 +49,7 @@ function score(g: Game, side: Side): number {
   if (me.hand.some((c) => c.def === 'prima-ballerina')) v += 0.015 * me.stats.returned;
   for (const c of g.table(side)) if (g.def(c).start) v += 0.012 * left;
   if (foe.taxHour === g.s.hour) v += 0.03;
-  if (left > 0) for (const w of me.vows) if (w.what !== 'stone') v += 0.004 * (Number(w.what) || 3);
+  if (left > 0) for (const w of me.vows) if (w.what !== 'stone' && w.what !== 'burn') v += 0.004 * (Number(w.what) || 3);
   for (const c of g.table(side)) {
     const d = g.def(c);
     if (c.def === 'puck' || c.def === 'proteus' || c.def === 'fifth-seal') v += 0.01 * left;
@@ -95,7 +95,8 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
   const start: Option = { plan: [], state: root, value: judge([]) };
   let best = start;
   // What some cards do depends on which cards come before or after them, so for those the order of the plan matters.
-  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).pledges || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils);
+  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).pledges || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils)
+    || root.table(side).some((c) => (root.def(c).pledges || root.def(c).burns) && !root.whyNotTouch(c));
   let frontier = [start];
   for (let d = 0; d < depth && frontier.length; d++) {
     const next: Option[] = [];

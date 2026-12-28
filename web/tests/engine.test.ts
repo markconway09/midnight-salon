@@ -112,12 +112,16 @@ describe('match flow', () => {
 });
 
 describe('cards', () => {
-  it('destroy: Pomegranate Queen comes back and Smoking Skull grows', () => {
+  it('destroy: Pomegranate Queen rises with a candle and Smoking Skull grows', () => {
     const g = lab();
     const q = put(g, 0, 'pomegranate-queen'), k = put(g, 0, 'smoking-skull', 1);
     const f = play(g, 0, 'flea-wraith');
-    expect(g.player(0).hand).toContain(q);
-    expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power + 3);
+    expect(q.room).toBeGreaterThanOrEqual(0); expect(g.player(0).destroyed).toEqual([]); expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power);
+    expect(g.player(0).candles).toBe(g.s.hour + 1);
+    // Discarded, she does the same, and the candle comes even when there's no space for her.
+    const p = g.give(0, 'pomegranate-queen')!; g.discard(p); expect(p.room).toBeGreaterThanOrEqual(0);
+    for (const r of [0, 1, 2]) while (g.hasSpace(r, 0)) put(g, 0, 'milkmaid', r);
+    const last = g.give(0, 'pomegranate-queen')!; g.discard(last); expect(g.player(0).discard).toContain(last); g.resolve([[], []]); expect(g.player(0).candles).toBe(g.s.hour + 2);
     expect(g.raw(k)).toBe(CARDS['smoking-skull'].power + 2);
     expect(g.raw(f)).toBe(CARDS['flea-wraith'].power + 4);
   });
@@ -145,15 +149,16 @@ describe('cards', () => {
     g.resolve([[{ type: 'move', uid: k.uid, room: 2 }], []]);
     expect(k.room).toBe(1);
   });
-  it('Night Watch stops enemy effects but not your own', () => {
+  it('Night Watch keeps your cards safe from everything but your own hand', () => {
     const g = lab();
     put(g, 0, 'night-watch', 1);
     const a = put(g, 0, 'golden-helmet');
     play(g, 1, 'the-widow');
     play(g, 1, 'duelling-pierrot');
-    expect(a.room).toBe(0);
-    expect(a.mod).toBe(0);
-    expect(g.destroy(a)).toBe(true);
+    expect([a.room, a.mod]).toEqual([0, 0]);
+    expect([g.destroy(a), g.move(a, 2), g.returnToHand(a), g.cross(a)]).toEqual([false, false, false, false]);
+    g.buff(a, -4); expect([a.room, a.mod]).toEqual([0, 0]); g.buff(a, 2); expect(a.mod).toBe(2);
+    const k = put(g, 0, 'knight-errant'); g.resolve([[{ type: 'move', uid: k.uid, room: 2 }], []]); expect(k.room).toBe(2);
   });
   it('Wounded Angel turns lost Power into gains, Rhinoceros ignores it', () => {
     const g = lab();
@@ -234,16 +239,22 @@ describe('Touch', () => {
     const plan = cards.map((c) => ({ type: 'touch' as const, uid: c.uid }));
     g.resolve(side === 0 ? [plan, []] : [[], plan]);
   };
-  it('works once per match, until the Music Master resets it', () => {
+  it('works once per match, and the Music Master uses one from each other room without spending it', () => {
     const g = lab();
     const s = put(g, 0, 'sleeper');
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(12);
+    expect(g.raw(s)).toBe(10);
     touch(g, 0, s);
-    expect(g.raw(s)).toBe(12);
-    play(g, 0, 'music-master', 1);
-    touch(g, 0, s);
-    expect(g.raw(s)).toBe(24);
+    expect(g.raw(s)).toBe(10);
+    const fresh = put(g, 0, 'sleeper', 2), beside = put(g, 0, 'sleeper', 1), m = put(g, 0, 'music-master', 1);
+    touch(g, 0, m);
+    expect([s, fresh, beside].map((c) => g.raw(c))).toEqual([20, 10, 5]); expect(fresh.touched).toBe(false);
+    touch(g, 0, fresh);
+    expect(g.raw(fresh)).toBe(20);
+    // One in each room, however many there are, and two of them don’t set each other off for ever.
+    const h = lab(), two = [put(h, 0, 'sleeper'), put(h, 0, 'sleeper')], other = put(h, 0, 'music-master', 2), first = put(h, 0, 'music-master', 1);
+    touch(h, 0, first);
+    expect(two.map((c) => h.raw(c) / 5).reduce((a, b) => a * b)).toBe(4); expect([first.touched, other.touched]).toEqual([true, false]);
   });
   it('can’t be staged twice in one hour, or by the other player', () => {
     const g = lab();
@@ -256,7 +267,7 @@ describe('Touch', () => {
     const g = lab();
     const singer = put(g, 0, 'spanish-singer'), s = put(g, 0, 'sleeper');
     touch(g, 0, singer, s);
-    expect(g.raw(s)).toBe(16);
+    expect(g.raw(s)).toBe(14);
   });
   it('is reset when the card goes back to hand', () => {
     const g = lab();
@@ -307,28 +318,30 @@ describe('order of an hour', () => {
 });
 
 describe('Commissions', () => {
-  it('Floor Scrapers pay out after two more cards here, and only once', () => {
+  it('Floor Scrapers pay out once your side is full, and only once', () => {
     const g = lab();
     const f = put(g, 0, 'floor-scrapers');
     play(g, 0, 'hooded-friar', 1);
-    expect(f.progress).toBe(0);
-    play(g, 0, 'hooded-friar');
     expect(f.progress).toBe(1);
     play(g, 0, 'hooded-friar');
-    expect(f.done).toBe(true);
-    expect(g.raw(f)).toBe(CARDS['floor-scrapers'].power + 2);
+    expect(f.progress).toBe(2);
     play(g, 0, 'hooded-friar');
+    expect([f.progress, f.done]).toEqual([3, false]);
+    play(g, 0, 'hooded-friar');
+    expect(f.done).toBe(true);
+    expect(g.at(0, 0).map((c) => c.mod)).toEqual([2, 2, 2, 2]);
+    g.destroy(g.at(0, 0)[3]); play(g, 0, 'hooded-friar');
     expect(g.raw(f)).toBe(CARDS['floor-scrapers'].power + 2);
     expect(g.player(0).stats.commissions).toBe(1);
   });
-  it('Sailing Party needs all three rooms and pays candles', () => {
+  it('Sailing Party needs all three rooms and pays a candle every hour from then on', () => {
     const g = lab();
     const s = put(g, 0, 'sailing-party');
     for (const r of [0, 0, 1]) play(g, 0, 'hooded-friar', r);
     expect(s.progress).toBe(2);
     play(g, 0, 'hooded-friar', 2);
     expect(s.done).toBe(true);
-    expect(g.player(0).candles).toBe(g.s.hour + 3);
+    expect(g.player(0).candles).toBe(g.s.hour + 1); g.resolve([[], []]); expect(g.player(0).candles).toBe(g.s.hour + 1);
   });
   it('Barge Haulers count candles actually spent', () => {
     const g = lab();
@@ -349,7 +362,7 @@ describe('Commissions', () => {
     const g = lab();
     const f = put(g, 0, 'floor-scrapers');
     play(g, 1, 'hooded-friar');
-    expect(f.progress).toBe(0);
+    expect(f.progress).toBe(1); // only themselves
   });
 });
 

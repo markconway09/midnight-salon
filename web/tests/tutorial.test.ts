@@ -32,13 +32,13 @@ describe('the tutorial match', () => {
   it('stands as the texts say it does', () => {
     expect(until(1).player(0).candles).toBe(1);
     const two = until(2); expect(two.totals()[0]).toEqual([5, 4]); expect(two.s.first).toBe(0); expect(two.s.rooms[1].open).toBe(true);
-    const three = until(3); expect(three.totals().slice(0, 2)).toEqual([[10, 4], [0, 5]]); expect(three.player(0).candles).toBe(3); expect(three.table().find((c) => c.def === 'laughing-cavalier')!.mod).toBe(4);
+    const three = until(3); expect(three.totals().slice(0, 2)).toEqual([[10, 4], [0, 4]]); expect(three.player(0).candles).toBe(3); expect(three.table().find((c) => c.def === 'laughing-cavalier')!.mod).toBe(4);
     expect(three.s.first).toBe(0);
-    const four = until(4); expect(four.totals()).toEqual([[10, 4], [7, 5], [0, 7]]);
+    const four = until(4); expect(four.totals()).toEqual([[10, 4], [6, 4], [0, 6]]);
     // With the bear on the table there's 1 candle left, and nothing it could pay for.
     const spent = four.clone(); for (const i of asked(four)) spent.stage(0, i); expect(spent.player(0).candles).toBe(1); expect(spent.player(0).hand.every((c) => [0, 1, 2].every((r) => spent.whyNotPlay(0, c, r)))).toBe(true);
-    const five = until(5); expect(five.totals()).toEqual([[10, 4], [7, 14], [6, 7]]); expect(five.s.first).toBe(1);
-    const six = until(6); expect(six.totals()).toEqual([[10, 4], [23, 14], [7, 18]]); expect(six.s.stake).toBe(2); expect(six.player(0).candles).toBe(6);
+    const five = until(5); expect(five.totals()).toEqual([[10, 4], [6, 12], [5, 6]]); expect(five.s.first).toBe(1);
+    const six = until(6); expect(six.totals()).toEqual([[10, 4], [21, 12], [6, 16]]); expect(six.s.stake).toBe(2); expect(six.player(0).candles).toBe(6);
   });
   it('is won whatever you do in the last hour', () => {
     const g = until(HOURS), hand = g.player(0).hand.map((c) => c.uid), seen = new Set<string>(); let swept = 0;

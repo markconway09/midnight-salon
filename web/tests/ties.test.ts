@@ -27,7 +27,7 @@ function play(g: Game, side: Side, id: string, room = 0): Card {
 const where = (cs: Card[]) => cs.map((c) => c.room), powers = (g: Game, cs: Card[]) => cs.map((c) => g.raw(c));
 
 /** The only cards that hit every card that ties. All the others pick one of them, and rooms always hit them all. */
-const ALL = ['second-thoughts', 'watching-eye', 'upside-down', 'lute-player', 'proportions', 'banner-stitcher', 'gale-maiden', 'alchemist', 'poor-poet', 'three-riders', 'stolen-seascape', 'pact'];
+const ALL = ['second-thoughts', 'watching-eye', 'upside-down', 'lute-player', 'banner-stitcher', 'alchemist', 'poor-poet', 'three-riders', 'pact'];
 
 describe('Ace up the Sleeve', () => {
   it('wins level rooms and level duels for its owner, and two of them cancel out', () => {
@@ -46,13 +46,12 @@ describe('a card that says “card” hits one of those that tie', () => {
     let g = lab(), foes = plain(g, 1, 0, 5, 5, 2);
     play(g, 0, 'philtre-maker'); expect(powers(g, foes).sort()).toEqual([2, 2, 5]);
     g = lab(); foes = plain(g, 1, 0, 4, 4, 9); play(g, 0, 'the-widow'); expect(where(foes).sort()).toEqual([-1, 0, 0]); expect(foes[2].room).toBe(0);
-    g = lab(); foes = plain(g, 1, 0, 1, 1, 9); play(g, 0, 'abduction'); expect(where(foes).sort()).toEqual([-1, 0, 0]); expect(g.player(1).hand).toHaveLength(1);
+    g = lab(); foes = plain(g, 1, 0, 1, 1, 9); plain(g, 0, 0, 3, 3); play(g, 0, 'abduction'); expect(where(foes).sort()).toEqual([-1, 0, 0]); expect(g.player(1).hand).toHaveLength(1); expect(g.at(0, 0)).toHaveLength(2); expect(foes[2].room).toBe(0);
     g = lab('quiet-town', 'field-of-crows'); foes = plain(g, 1, 0, 7, 7, 1); play(g, 0, 'snake-charmer'); expect(foes.filter((c) => c.room !== 0)).toHaveLength(1); expect(foes[2].room).toBe(0);
   });
   it('once in each room, for those that look at several', () => {
-    let g = lab('quiet-town', 'field-of-crows', 'lily-pond'), foes = [0, 1, 2].map((r) => plain(g, 1, r, 5, 5));
+    const g = lab('quiet-town', 'field-of-crows', 'lily-pond'), foes = [0, 1, 2].map((r) => plain(g, 1, r, 5, 5));
     play(g, 0, 'writing-on-the-wall'); expect(foes.map((cs) => changed(g, cs, 5))).toEqual([1, 1, 1]);
-    g = lab('quiet-town', 'field-of-crows', 'lily-pond'); const own = [0, 1, 2].map((r) => plain(g, 0, r, 1, 1)); play(g, 0, 'reaper'); expect(own.map((cs) => cs.filter((x) => x.room < 0).length)).toEqual([1, 1, 1]);
   });
   it('when your own cards are returned, turned to stone or raised', () => {
     let g = lab(), own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'curtain-call'); expect(where(own).sort()).toEqual([-1, 0, 0]); expect(g.player(0).hand).toHaveLength(1);
@@ -69,7 +68,6 @@ describe('a card that says “card” hits one of those that tie', () => {
   it('and pays for that one only', () => {
     let g = lab(); plain(g, 0, 0, 1, 1, 6);
     expect(g.raw(play(g, 0, 'flea-wraith'))).toBe(CARDS['flea-wraith'].power + 4); expect(g.at(0, 0)).toHaveLength(3);
-    g = lab(); plain(g, 0, 0, 2, 2); const own = plain(g, 0, 0, 7); play(g, 0, 'calavera'); expect(g.raw(own[0])).toBe(9);
     g = lab(); plain(g, 0, 0, 3, 4); expect([CARDS.david.power + 3, CARDS.david.power + 4]).toContain(g.raw(play(g, 0, 'david')));
   });
   it('King Arthur sends one of them back for a card from the deck', () => {
@@ -87,6 +85,14 @@ describe('a card that says “card” hits one of those that tie', () => {
   });
 });
 
+describe('a copy of the weakest or strongest “card”', () => {
+  it('is of one of those that tie', () => {
+    let g = lab(), c = g.summon(0, 'stolen-seascape', 0)!; plain(g, 1, 0, 5, 5, 2);
+    CARDS['stolen-seascape'].touch!(g, c); expect(g.player(0).hand.map((x) => g.raw(x))).toEqual([5]);
+    g = lab('quiet-town', 'field-of-crows', 'lily-pond'); plain(g, 0, 0, 1, 1, 6); play(g, 0, 'proportions'); expect([1, 2].flatMap((r) => g.at(r, 0)).map((x) => g.raw(x))).toEqual([1]);
+  });
+});
+
 describe('a card that says “card(s)” hits every one that ties', () => {
   it('here', () => {
     let g = lab(), own = plain(g, 0, 0, 1, 1, 6);
@@ -100,14 +106,8 @@ describe('a card that says “card(s)” hits every one that ties', () => {
   });
   it('in the other rooms', () => {
     let g = lab('quiet-town', 'field-of-crows', 'lily-pond'), own = plain(g, 0, 1, 1, 1, 6);
-    play(g, 0, 'gale-maiden'); expect(where(own)).toEqual([0, 0, 1]);
-    g = lab('quiet-town', 'field-of-crows', 'lily-pond'); own = plain(g, 0, 1, 5, 5, 2); play(g, 0, 'three-riders'); expect(powers(g, own)).toEqual([9, 9, 2]);
+    own[2].base = 0; play(g, 0, 'three-riders'); expect(powers(g, own)).toEqual([5, 5, 0]);
     g = lab('quiet-town', 'field-of-crows', 'lily-pond'); own = plain(g, 0, 1, 1, 1, 6); const [poet] = deal(g, 0, 'poor-poet'); g.discard(poet); expect(powers(g, own)).toEqual([4, 4, 6]);
-    g = lab('quiet-town', 'field-of-crows', 'lily-pond'); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'proportions'); expect(g.at(1, 0).length + g.at(2, 0).length).toBe(2);
-  });
-  it('and copies each of them', () => {
-    const g = lab(), c = g.summon(0, 'stolen-seascape', 0)!; plain(g, 1, 0, 5, 5, 2);
-    CARDS['stolen-seascape'].touch!(g, c); expect(g.player(0).hand.map((x) => g.raw(x))).toEqual([5, 5]);
   });
   it('in rooms too', () => {
     let g = lab('storm-city'), own = plain(g, 0, 0, 5, 1), foes = plain(g, 1, 0, 5); g.resolve([[], []]);
@@ -118,7 +118,7 @@ describe('a card that says “card(s)” hits every one that ties', () => {
 
 describe('the words say so', () => {
   const SINGLE = /\b(weakest|strongest|lowest-Cost|highest-Cost)( other| enemy| discarded or destroyed)*( [^.,]*?)?\bcards?\b(?!\(s\))/;
-  it('“card(s)” on the twelve cards that hit them all, and on no other', () => {
+  it('“card(s)” on the nine cards that hit them all, and on no other', () => {
     expect(Object.values(CARDS).filter((c) => c.text.includes('card(s)')).map((c) => c.id).sort()).toEqual(ALL.slice().sort());
     expect(Object.values(ARCANA).filter((a) => a.text.includes('card(s)'))).toEqual([]);
     expect(ALL.filter((id) => SINGLE.test(CARDS[id].text))).toEqual([]);

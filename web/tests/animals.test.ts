@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decide } from '../src/engine/bot';
 import { CARDS, COLLECTION, STRAYS } from '../src/engine/cards';
@@ -24,19 +23,18 @@ function play(g: Game, side: Side, id: string, room = 0): Card {
 }
 
 describe('the Animal tag', () => {
-  it('is on paintings with an animal, and on the ones that other cards bring', () => {
+  it('is on the twenty cards that were chosen for it, and on no Sketch', () => {
     const all = Object.values(CARDS).filter((c) => c.animal);
-    for (const id of ['black-cat', 'rhinoceros', 'threatened-swan', 'goose', 'pig', 'wild-hunt', 'phoenix']) expect(CARDS[id].animal, id).toBe(true);
-    for (const id of ['milkmaid', 'minotaur', 'sphinx', 'centaur-forge']) expect(CARDS[id].animal, id).toBeFalsy();
-    expect(all.some((c) => c.token)).toBe(true); for (const c of all) expect(existsSync(`public/art/${c.id}.webp`), c.id).toBe(true);
-    expect(STRAYS.filter((c) => c.animal).length).toBeGreaterThan(40);
+    expect(all.map((c) => c.id).sort()).toEqual(['caterpillar', 'chained-goldfinch', 'chameleon', 'consequences', 'drowning-dog', 'emperor-moth', 'goose', 'hungry-lion', 'hunt-hounds', 'magpie', 'monarch-of-the-glen',
+      'mother-bear', 'pig', 'regatta-dog', 'rhinoceros', 'smiling-spider', 'storm-tiger', 'threatened-swan', 'winter-crow', 'young-hare']);
+    expect(all.filter((c) => c.sketch)).toEqual([]);
   });
 });
 
 describe('the First Garden', () => {
   it('has a random animal for each side when it opens', () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed < 60; seed++) {
+    for (let seed = 1; seed < 90; seed++) {
       const g = lab(), came: [Side, string][] = [], own = g.arrive.bind(g); let inside = false; g.s.rng = seed * 7919;
       // What an animal's own Unveil brings along doesn't count.
       g.arrive = (side, what, room, as) => { if (inside) return own(side, what, room, as); expect(room).toBe(0); came.push([side, what as string]); inside = true; const c = own(side, what, room, as); inside = false; return c; };
@@ -44,7 +42,7 @@ describe('the First Garden', () => {
       expect(came.map(([side]) => side)).toEqual([0, 1]); for (const [, id] of came) { expect(CARDS[id].animal, id).toBe(true); seen.add(id); }
       expect(problems(g.s)).toEqual([]);
     }
-    expect(seen.size).toBeGreaterThan(25);
+    expect([...seen].sort()).toEqual(STRAYS.filter((c) => c.animal).map((c) => c.id).sort());
   });
 });
 

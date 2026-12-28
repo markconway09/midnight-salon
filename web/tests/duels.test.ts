@@ -23,6 +23,7 @@ function play(g: Game, side: Side, id: string, room = 0, spare = 20): Card {
   expect(problems(g.s)).toEqual([]);
   return c;
 }
+const P = (id: string) => CARDS[id].power;
 const wins = (g: Game) => g.s.players.map((p) => p.stats.duels);
 
 describe('duels', () => {
@@ -39,17 +40,19 @@ describe('duels', () => {
     b.mod += 1; expect(g.duel(a, b)).toBe(0); expect(wins(g)).toEqual([2, 0]);
     expect(g.duel(put(g, 0, 'old-shoes', 1))).toBe(0);
   });
-  it('go by Power with every bonus, and the Second adds 3 for his own side only', () => {
-    const g = lab(), a = put(g, 0, 'old-shoes', 0, 3), b = put(g, 1, 'old-shoes', 0, 5);
-    expect(g.duel(a, b)).toBe(-1);
-    const second = put(g, 0, 'second', 2);
-    expect(g.duel(a, b)).toBe(1); expect(g.power(a)).toBe(3);
-    second.snuffed = true; expect(g.duel(a, b)).toBe(-1);
+  it('go by Power with every bonus, and the Second adds 1 for each duel one of his own cards has been in', () => {
+    const g = lab(), a = put(g, 0, 'old-shoes', 0, 3), b = put(g, 1, 'old-shoes', 0, 5), idle = put(g, 0, 'old-shoes', 1, 3);
+    expect(g.duel(a, b)).toBe(-1); expect([a.fights, b.fights, g.power(a)]).toEqual([1, 1, 3]);
+    // The duel before he came counts too, and so does the one about to start. Won or lost makes no difference.
+    const second = put(g, 0, 'second', 2); expect(g.power(a)).toBe(4);
+    expect(g.duel(a, b)).toBe(0); expect(g.duel(b, a)).toBe(-1); expect([g.power(a), g.power(b), g.power(idle)]).toEqual([6, 5, 3]);
+    second.snuffed = true; expect(g.duel(a, b)).toBe(-1); expect(g.power(a)).toBe(3);
+    second.snuffed = false; expect(g.power(a)).toBe(7);
   });
   it('are recorded with what each card fought with', () => {
     const g = lab(); g.recording = true;
     put(g, 0, 'second', 1); const a = put(g, 0, 'old-shoes', 0, 3), b = put(g, 1, 'old-shoes', 0, 5); g.takeEvents(); g.duel(a, b);
-    expect(g.takeEvents().find((e) => e.t === 'duel')).toMatchObject({ uid: a.uid, foe: b.uid, n: 1, odds: [6, 5] });
+    expect(g.takeEvents().find((e) => e.t === 'duel')).toMatchObject({ uid: a.uid, foe: b.uid, n: -1, odds: [4, 5] });
   });
   it('Antaeus grows whenever he loses, also when the other side started it', () => {
     const g = lab(); put(g, 1, 'old-shoes', 0, 9);
@@ -59,13 +62,13 @@ describe('duels', () => {
   });
   it('Fight with Cudgels hurts both, or nobody when there’s nobody', () => {
     const g = lab(), b = put(g, 1, 'old-shoes', 0, 6), a = play(g, 0, 'cudgels');
-    expect([g.raw(a), g.raw(b)]).toEqual([2, 3]); expect(wins(g)).toEqual([0, 1]);
-    const h = lab(); expect(h.raw(play(h, 0, 'cudgels'))).toBe(5);
+    expect([g.raw(a), g.raw(b)]).toEqual([1, 3]); expect(wins(g)).toEqual([0, 1]);
+    const h = lab(); expect(h.raw(play(h, 0, 'cudgels'))).toBe(4);
   });
   it('Both Members, the Pierrot and Judith are paid for winning', () => {
-    let g = lab(); put(g, 1, 'old-shoes', 0, 3); expect(g.raw(play(g, 0, 'both-members'))).toBe(8);
+    let g = lab(); put(g, 1, 'old-shoes', 0, 3); expect(g.raw(play(g, 0, 'both-members'))).toBe(7);
     g = lab(); put(g, 1, 'old-shoes', 0, 4); expect(g.raw(play(g, 0, 'both-members'))).toBe(4);
-    g = lab(); const x = put(g, 1, 'old-shoes', 0, 7); play(g, 0, 'duelling-pierrot'); expect(g.raw(x)).toBe(3); expect(wins(g)).toEqual([1, 0]);
+    g = lab(); const x = put(g, 1, 'old-shoes', 0, 6); play(g, 0, 'duelling-pierrot'); expect(g.raw(x)).toBe(2); expect(wins(g)).toEqual([1, 0]);
     g = lab(); const y = put(g, 1, 'old-shoes', 0, 6); play(g, 0, 'judith'); expect(y.room).toBe(-1);
     g = lab(); const z = put(g, 1, 'old-shoes', 0, 7); play(g, 0, 'judith'); expect(z.room).toBe(0);
   });
@@ -76,20 +79,21 @@ describe('duels', () => {
       expect(b.room !== 0).toBe(out); expect(a.room !== 0).toBe(!out);
     }
   });
-  it('Jacob takes 3 Power at the end of every hour he wins', () => {
-    const g = lab(), b = put(g, 1, 'old-shoes', 0, 4), a = play(g, 0, 'jacob');
-    expect([g.raw(a), g.raw(b)]).toEqual([8, 1]); g.resolve([[], []]); expect([g.raw(a), g.raw(b)]).toEqual([11, -2]);
+  it('Jacob lights a candle at the end of every hour he wins', () => {
+    const g = lab(), b = put(g, 1, 'old-shoes', 0, 4), a = play(g, 0, 'jacob'), next = () => g.player(0).candles - g.s.hour;
+    expect([g.raw(a), g.raw(b), next()]).toEqual([5, 4, 1]); g.resolve([[], []]); expect(next()).toBe(1);
+    g.buff(b, 5); g.resolve([[], []]); expect(next()).toBe(0);
   });
   it('the Horatii count every win, and Perseus takes on the whole room', () => {
     const g = lab(), h = put(g, 0, 'horatii', 2);
-    for (const n of [3, 9, 20]) put(g, 1, 'old-shoes', 0, n);
-    const p = play(g, 0, 'perseus'); expect(g.raw(p)).toBe(12); expect(wins(g)).toEqual([2, 1]); expect(g.power(h)).toBe(9);
+    for (const n of [3, 8, 20]) put(g, 1, 'old-shoes', 0, n);
+    const p = play(g, 0, 'perseus'); expect(g.raw(p)).toBe(P('perseus') + 2 * 2); expect(wins(g)).toEqual([2, 1]); expect(g.power(h)).toBe(P('horatii') + 2 * 2);
   });
   it('the Fencing Book sends every card of yours into a duel, and Night Watch keeps its Power', () => {
     const g = lab(), mine = [put(g, 0, 'old-shoes', 0, 5), put(g, 0, 'old-shoes', 0, 5)]; put(g, 1, 'old-shoes', 0, 1); put(g, 1, 'old-shoes', 0, 9);
     play(g, 0, 'fencing-book'); expect(mine.map((c) => g.raw(c))).toEqual([8, 5]);
-    const h = lab(); put(h, 1, 'night-watch', 1); const b = put(h, 1, 'old-shoes', 0, 2), a = play(h, 0, 'jacob');
-    expect([h.raw(a), h.raw(b)]).toEqual([5, 2]);
+    const h = lab(); put(h, 1, 'night-watch', 1); const b = put(h, 1, 'old-shoes', 0, 2), a = play(h, 0, 'cudgels');
+    expect([h.raw(a), h.raw(b)]).toEqual([1, 2]);
   });
 });
 
@@ -99,11 +103,11 @@ describe('spending every candle', () => {
     expect(g.s.players.map((p) => p.stats.full)).toEqual([1, 0]);
   });
   it('feeds the Derby, the Blind Leading the Blind and the Procession in Venice', () => {
-    const g = lab(), d = put(g, 0, 'derby'); g.player(0).stats.full = 2; expect(g.power(d)).toBe(6);
-    const b = play(g, 0, 'blind-leading', 1, 0); expect(g.raw(b)).toBe(4); expect(g.power(d)).toBe(7);
+    const g = lab(), d = put(g, 0, 'derby'); g.player(0).stats.full = 2; expect(g.power(d)).toBe(P('derby') + 2);
+    const b = play(g, 0, 'blind-leading', 1, 0); expect(g.raw(b)).toBe(P('blind-leading') + 2); expect(g.power(d)).toBe(P('derby') + 3);
     expect(lab().player(0).stats.full).toBe(0);
-    const h = lab(); expect(h.raw(play(h, 0, 'blind-leading', 1, 3))).toBe(2);
-    const v = lab(3); v.player(0).stats.full = 2; const c = play(v, 0, 'venice', 0, 0); expect(v.raw(c)).toBe(5 + 2 * 3);
+    const h = lab(); expect(h.raw(play(h, 0, 'blind-leading', 1, 3))).toBe(P('blind-leading'));
+    const v = lab(3); v.player(0).stats.full = 2; const c = play(v, 0, 'venice', 0, 0); expect(v.raw(c)).toBe(P('venice') + 2 * 3);
   });
   it('the Magi only pay for a perfect record', () => {
     for (const [full, spare, bonus] of [[3, 0, 2], [2, 0, 0], [3, 1, 0]]) { const g = lab(4); g.player(0).stats.full = full; play(g, 0, 'magi', 0, spare); expect(g.player(0).bonus).toBe(bonus); }
@@ -145,18 +149,18 @@ describe('exact numbers', () => {
   });
   it('the Geometer makes everyone a 5, as far as they can be', () => {
     const g = lab(), a = put(g, 0, 'old-shoes', 0, 1), b = put(g, 1, 'old-shoes', 0, 9), r = put(g, 1, 'rhinoceros'), far = put(g, 1, 'old-shoes', 1, 9);
-    const c = play(g, 0, 'geometer'); expect([a, b, r, far, c].map((x) => g.raw(x))).toEqual([5, 5, 7, 9, 8]);
+    const c = play(g, 0, 'geometer'); expect([a, b, r, far, c].map((x) => g.raw(x))).toEqual([5, 5, P('rhinoceros'), 9, P('geometer')]);
   });
 });
 
 describe('cracks in the paint', () => {
   it('Saint Sebastian takes 1 from everyone, and only what they lose', () => {
     const g = lab(), a = put(g, 0, 'old-shoes'), b = put(g, 1, 'old-shoes'); put(g, 1, 'rhinoceros');
-    expect(g.raw(play(g, 0, 'sebastian'))).toBe(7); expect([g.raw(a), g.raw(b)]).toEqual([2, 2]);
+    expect(g.raw(play(g, 0, 'sebastian'))).toBe(P('sebastian') + 2); expect([g.raw(a), g.raw(b)]).toEqual([2, 2]);
   });
   it('Job pays back twice what was lost, in every room', () => {
     const g = lab(), a = put(g, 0, 'sunflowers', 1, 5), b = put(g, 0, 'old-shoes', 0, 5), e = put(g, 1, 'sunflowers', 0, 5);
-    play(g, 0, 'job'); expect([a, b, e].map((x) => g.raw(x))).toEqual([13, 5, 5]);
+    play(g, 0, 'job'); expect([a, b, e].map((x) => g.raw(x))).toEqual([5 + 2 * (P('sunflowers') - 5), 5, 5]);
   });
 });
 
@@ -215,13 +219,13 @@ describe('what a card tells you while you hold it', () => {
   const ask = (g: Game, id: string, room = 0) => { const c = g.give(0, id)!; return CARDS[id].outlook!(g, c, room); };
   it('says who it would duel, with everything counted', () => {
     const g = lab(), b = put(g, 1, 'sunflowers'); put(g, 0, 'second', 1);
-    expect(ask(g, 'judith')).toEqual({ text: 'Faces Sunflowers, 10 against 9', good: true, at: b.uid });
-    expect(ask(g, 'duelling-pierrot')).toMatchObject({ text: 'Faces Sunflowers, 7 against 5' });
+    expect(ask(g, 'judith')).toEqual({ text: 'Faces Sunflowers, 8 against 8', good: false, at: b.uid });
+    expect(ask(g, 'duelling-pierrot')).toMatchObject({ text: 'Faces Sunflowers, 4 against 4' });
     expect(ask(g, 'judith', 1)).toEqual({ text: 'Nobody to duel here yet' }); expect(ask(g, 'judith', -1)).toBeUndefined();
   });
   it('does the sums, with cards waiting to be turned over', () => {
     const g = lab(), a = g.give(0, 'lemons-and-rose')!; g.stage(0, { type: 'play', uid: a.uid, room: 0 });
-    expect(ask(g, 'pacioli')).toEqual({ text: 'You’d have 10 here', good: true }); expect(ask(g, 'newton')).toEqual({ text: 'You have 5 here', good: true });
+    expect(ask(g, 'pacioli')).toEqual({ text: 'You’d have 9 here', good: false }); expect(ask(g, 'newton')).toEqual({ text: 'You have 4 here', good: true });
     expect(ask(g, 'pythagoreans')).toEqual({ text: 'Your cards would cost 6 in total', good: false });
     expect(a.revealed).toBe(false);
     g.player(0).candles = 4; expect(ask(g, 'foxfires')).toEqual({ text: 'Would give Lemons and a Rose +7', good: true });

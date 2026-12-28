@@ -33,8 +33,9 @@ describe('An ability that has started always finishes', () => {
     g.recording = true;
     const a = play(g, 0, 'anatomist');
     const says = g.events.filter((e) => ['unveil', 'destroy'].includes(e.t)).map((e) => `${e.t} ${new Game(e.snap).find(e.uid!)!.def}`);
-    expect(says).toEqual(['unveil anatomist', 'unveil flea-wraith', 'destroy anatomist', 'unveil street-urchin', 'destroy flea-wraith', 'destroy street-urchin', 'destroy hanging-quince']);
-    expect([a, wraith, urchin, rhino].map((c) => c.room)).toEqual([-1, -1, -1, -1]);
+    expect(says).toEqual(['unveil anatomist', 'unveil flea-wraith', 'destroy anatomist', 'unveil street-urchin', 'destroy flea-wraith', 'destroy street-urchin']);
+    // The Quince had no Unveil to repeat, so it stays.
+    expect([a, wraith, urchin, rhino].map((c) => c.room)).toEqual([-1, -1, -1, 0]);
     // Everything he does after that still comes from him.
     expect(g.events.filter((e) => e.t === 'destroy').slice(1).every((e) => e.src === a.uid)).toBe(true);
   });
@@ -131,12 +132,12 @@ describe('Late arrivals', () => {
   it('the Tanuki copies a card in their hand and uses it', () => {
     const g = lab(), ally = put(g, 0, 'milkmaid'); g.give(1, 'sorceress'); const e = put(g, 1, 'medusa');
     const t = g.give(0, 'tanuki')!; g.buff(t, 2); play(g, 0, t);
-    expect([t.def, g.raw(t), e.def, ally.def]).toEqual(['sorceress', P('sorceress') + 2 + 2, 'pig', 'milkmaid']);
+    expect([t.def, g.raw(t), e.def, ally.def]).toEqual(['sorceress', P('sorceress') + 2, 'pig', 'milkmaid']);
   });
   it('Long-Arms reach the next room, and the middle one reaches both', () => {
     const g = lab(), a = put(g, 0, 'rokurokubi');
-    expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([P('rokurokubi'), 2, 0]);
-    g.move(a, 1); expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([2, P('rokurokubi'), 2]);
+    expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([P('rokurokubi'), 3, 0]);
+    g.move(a, 1); expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([3, P('rokurokubi'), 3]);
   });
   it('the Prizefighter calls out a card and beats a weaker one', () => {
     const g = lab(); const [m] = stock(g, 1, 'milkmaid'); play(g, 0, 'prizefighter');
@@ -174,19 +175,22 @@ describe('Late arrivals', () => {
     expect(g.total(0, 0)).toBe(2 * (P('medusa') + P('sun-king'))); expect(g.total(1, 0)).toBe(0);
     put(g, 0, 'grand-gallery'); expect(g.total(0, 0)).toBe(4 * (P('medusa') + P('sun-king') + P('grand-gallery')));
     const h = lab(), a = put(h, 0, 'milkmaid'); put(h, 0, 'lacemaker'); put(h, 0, 'rokurokubi'); put(h, 0, 'grand-gallery');
-    expect([h.power(a), h.total(1, 0)]).toEqual([1 + 2, 4]);
+    expect([h.power(a), h.total(1, 0)]).toEqual([1 + 2, 6]);
   });
   it('the Apprentice learns from the deck, King Solomon shares, Death gets cheaper', () => {
     const g = lab(), h = g.give(0, 'fifer')!; stock(g, 0, 'old-shoes', 'milkmaid', 'medusa'); const a = play(g, 0, 'apprentice');
     expect([a.def, g.acts(a), g.raw(a), g.raw(h)]).toEqual(['apprentice', 'milkmaid', P('apprentice'), P('fifer') + 3]);
-    const s = lab(), big = put(s, 0, 'medusa'); s.buff(big, 3); put(s, 0, 'milkmaid'); play(s, 0, 'king-solomon');
-    expect(big.room).toBe(-1); expect([1, 2].map((r) => s.at(r, 0).map((c) => [c.def, s.raw(c)]))).toEqual([[['medusa', P('medusa') + 4]], [['medusa', P('medusa') + 4]]]);
+    const s = lab(), big = put(s, 0, 'medusa'); s.buff(big, 3); play(s, 0, 'king-solomon');
+    expect(big.room).toBe(-1); expect([1, 2].map((r) => s.at(r, 0).map((c) => [c.def, s.raw(c)]))).toEqual([[['medusa', P('medusa') + 3]], [['medusa', P('medusa') + 3]]]);
+    const fates = new Set<string>(); // any of your others, never one of theirs
+    for (let seed = 1; seed <= 20; seed++) { const k = lab(); k.s.rng = seed * 7919; const own = ['medusa', 'milkmaid'].map((id) => put(k, 0, id)), foe = put(k, 1, 'fifer'); play(k, 0, 'king-solomon'); const gone = own.filter((c) => c.room < 0); expect([gone.length, foe.room]).toEqual([1, 0]); fates.add(gone[0].def); }
+    expect([...fates].sort()).toEqual(['medusa', 'milkmaid']);
     const d = s.give(0, 'angel-of-death')!; s.destroy(put(s, 1, 'milkmaid')); expect(s.costOf(d)).toBe(CARDS['angel-of-death'].cost - 2);
   });
   it('a King Solomon that copies another one sets it off, and never goes on for ever', () => {
     const s = lab('quiet-town', 'field-of-crows', 'lily-pond'), twin = put(s, 0, 'king-solomon'); s.buff(twin, 20);
     const one = put(s, 0, 'medusa', 1); put(s, 0, 'medusa', 2); play(s, 0, 'king-solomon');
-    // Both copies use their Unveil, and each destroys the strongest Medusa it finds and sends copies of her on.
+    // Both copies use their Unveil, and each destroys the Medusa it finds and sends copies of her on.
     expect([twin.room, one.room]).toEqual([-1, -1]); expect(s.player(0).stats.unveils).toBeGreaterThanOrEqual(3); expect(s.player(0).destroyed.filter((c) => c.def === 'medusa')).toHaveLength(2);
     // One that made itself in an earlier hour counts as another card too.
     const h = lab('quiet-town', 'field-of-crows', 'lily-pond'), first = put(h, 0, 'king-solomon'), copy = h.copyOf(first, 0); h.give(0, copy); put(h, 0, 'milkmaid', 1); play(h, 0, copy);

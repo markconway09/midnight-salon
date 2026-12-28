@@ -40,7 +40,7 @@ export function filters(onchange: (cards: CardDef[]) => void, orderly = true): H
     const cards = inOrder(COLLECTION.filter((c) => (!cost || (cost === top ? c.cost >= cost : c.cost === cost)) && (!tag.value || (tag.value === 'Animal' ? c.animal : c.tags.includes(tag.value as never))) && (kind < 0 || KINDS[kind][2](c))
       && (!mine || onShow(store.museum, c.id)) && (!q || words(c).includes(q))), orderly ? store.order : undefined);
     note.textContent = !cards.length ? (mine && !store.museum.show.length ? tr('No paintings hang in your museum right now.') : tr('No cards match. Clear a filter to see more.'))
-      : `${trn(cards.length, '{n} card', '{n} cards')}${kind >= 0 ? `: ${tr(KINDS[kind][1])}` : ''}${tag.value ? `. ${tag.value === 'Animal' ? tr('There’s an animal in the painting, a real one or one from a story.') : ARCHETYPES[tag.value as Archetype]}` : ''}`;
+      : `${trn(cards.length, '{n} card', '{n} cards')}${kind >= 0 ? `: ${tr(KINDS[kind][1])}` : ''}${tag.value ? `. ${tag.value === 'Animal' ? tr('Animals from the museum’s paintings.') : ARCHETYPES[tag.value as Archetype]}` : ''}`;
     onchange(cards);
   };
   queueMicrotask(apply);

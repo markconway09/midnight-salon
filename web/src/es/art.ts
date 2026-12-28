@@ -1,6 +1,7 @@
 // The paintings behind the cards in Spanish: their usual Spanish titles, and dates and painters that aren't plain names.
 // A title that isn't here keeps the one in art-credits.json, because it's a name or is only known by it.
 const TITLES: Record<string, string> = {
+  gilder: 'Retrato de Herman Doomer (El dorador)', 'saint-florian': 'San Florián',
   'candle-thief': 'Anciana y niño con velas', 'drummer-boy': 'El niño del tambor', 'saint-martin': 'San Martín y el mendigo', chameleon: 'Un camaleón', 'apotheosis-of-war': 'La apoteosis de la guerra',
   'room.iron-works': 'El laminador de hierro', 'room.homeward-beach': 'La vuelta de la pesca',
   'room.crooked-town': 'Media luna de casas II (Ciudad en la isla)', 'room.bathing-hut': 'La caseta de baño', 'room.sheringham-beach': 'La playa de Sheringham, Norfolk', 'room.sheringham-gap': 'La bajada a la playa de Sheringham',

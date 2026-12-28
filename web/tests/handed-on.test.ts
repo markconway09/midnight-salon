@@ -78,12 +78,12 @@ describe('shifting shapes', () => {
   });
   it('the Changeling is somebody dearer every hour, and goes on until nothing is', () => {
     const g = lab(1), [c] = play(g, 0, 'changeling');
-    for (const cost of [2, 3, 4, 5, 6]) {
+    for (const cost of [3, 4, 5, 6]) {
       expect([c.cost, c.dream]).toEqual([cost, 'changeling']); expect(g.raw(c)).toBeGreaterThanOrEqual(0); expect(g.def(c).hour).toBe(CARDS.changeling.hour);
       expect(g.def(c).display).toBeUndefined();
       if (cost < 6) rest(g);
     }
-    expect(g.player(0).stats.repaints).toBe(5);
+    expect(g.player(0).stats.repaints).toBe(4);
   });
 });
 

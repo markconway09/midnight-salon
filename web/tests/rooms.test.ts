@@ -160,12 +160,14 @@ describe('the seaside, and a town that leans', () => {
     expect(both.map((s) => g.player(s).candles)).toEqual([5, 5]);
     move(g, a, 1); move(g, a, 0); rest(g); expect(both.map((s) => g.player(s).candles)).toEqual([6, 5]);
   });
-  it('Ramsgate Sands gives every card +1 Power for each other card there', () => {
+  it('Ramsgate Sands gives every card +1 Power for each other card on its side there', () => {
     const g = lab(3, 'ramsgate-sands'), a = put(g, 0, 'golden-helmet');
     expect(g.power(a)).toBe(g.raw(a));
     const b = put(g, 0, 'magpie'), e = put(g, 1, 'magpie'), away = put(g, 1, 'magpie', 1);
-    expect([a, b, e].map((c) => g.power(c) - g.raw(c))).toEqual([2, 2, 2]); expect(g.power(away)).toBe(g.raw(away));
-    g.destroy(e); expect(g.power(a) - g.raw(a)).toBe(1);
+    expect([a, b, e].map((c) => g.power(c) - g.raw(c))).toEqual([1, 1, 0]); expect(g.power(away)).toBe(g.raw(away));
+    // A card that’s still face down counts as well.
+    const down = put(g, 0, 'magpie'); down.revealed = false; expect(g.power(a) - g.raw(a)).toBe(2);
+    g.destroy(b); expect(g.power(a) - g.raw(a)).toBe(1);
   });
 });
 

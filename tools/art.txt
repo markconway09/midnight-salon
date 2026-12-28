@@ -458,3 +458,5 @@ regatta-dog|A Distinguished Member of the Humane Society by Sir Edwin Landseer.j
 room.last-supper|Leonardo da Vinci - The Last Supper high res.jpg|The Last Supper|Leonardo da Vinci|1495–98|.27,.33,.46,2560
 room.copyists-room|Louis Beroud - les copistes Louvre 1909.jpg|The Copyists in the Louvre|Louis Béroud|1909|0,.12,1,1920
 room.plaster-casts|Christen Købke - The View of the Plaster Cast Collection at Charlottenborg Palace.jpg|View of the Plaster Cast Collection at Charlottenborg|Christen Købke|1830|0,.24,1,1920
+gilder|Herman Doomer (born about 1595, died 1650) MET DP145921.jpg|Portrait of Herman Doomer (The Gilder)|Rembrandt|1640|0.06,0.08,0.88
+saint-florian|Francesco del Cossa, Saint Florian, c. 1473-1474, NGA 368.jpg|Saint Florian|Francesco del Cossa|c. 1473–74|0.1,0.075,0.8,arch

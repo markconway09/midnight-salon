@@ -49,7 +49,8 @@ describe('Distort', () => {
     g.buff(angel, 5); g.distort(angel, foe); expect(g.raw(angel)).toBe(P('wounded-angel') + 5 + (P('wounded-angel') + 5 - C('wounded-angel')));
     const big = put(g, 1, 'medusa', 1); put(g, 1, 'night-watch', 1);
     expect(g.distort(big, foe)).toBe(false); expect(g.raw(big)).toBe(P('medusa'));
-    expect(g.distort(big)).toBe(true); // its own side may
+    expect(g.distort(big)).toBe(false); // not even its own side may weaken it
+    const k = put(g, 1, 'sun-king'); expect(g.distort(k)).toBe(true); expect(g.raw(k)).toBe(5); // but this one gains by it
   });
   it('is forgotten when the card becomes another one, and copied with a copy', () => {
     const g = lab(), k = g.give(0, 'sun-king')!;
@@ -108,20 +109,19 @@ describe('Caprichos', () => {
   });
   it('the Straw Manikin goes up and down, and Saturn eats him at either end', () => {
     const g = lab(), m = play(g, 0, 'straw-manikin'); expect([m.cost, g.raw(m)]).toEqual([P('straw-manikin'), C('straw-manikin')]);
-    const s = play(g, 0, 'saturn'); expect(m.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + 2 * P('straw-manikin'));
+    const s = play(g, 0, 'saturn'); expect(m.room).toBe(-1); expect(g.raw(s)).toBe(P('saturn') + P('straw-manikin'));
     const u = lab(), [y] = [u.give(0, 'straw-manikin')!], z = u.give(0, 'saturn')!; u.player(0).candles = 40;
-    u.resolve([[{ type: 'play', uid: y.uid, room: 0 }, { type: 'play', uid: z.uid, room: 0 }], []]); expect(y.room).toBe(-1); expect(u.raw(z)).toBe(P('saturn') + 2 * P('straw-manikin'));
+    u.resolve([[{ type: 'play', uid: y.uid, room: 0 }, { type: 'play', uid: z.uid, room: 0 }], []]); expect(y.room).toBe(-1); expect(u.raw(z)).toBe(P('saturn') + P('straw-manikin'));
     const t = lab(), n = put(t, 0, 'straw-manikin'); t.resolve([[], []]); t.resolve([[], []]); expect(t.raw(n)).toBe(P('straw-manikin'));
   });
   it('the White Duchess takes a strong enemy to pieces', () => {
     const g = lab(), e = put(g, 1, 'milkmaid'); g.buff(e, 11); play(g, 0, 'white-duchess'); expect(g.raw(e)).toBe(1);
   });
-  it('the Three Musicians make the frail ones strong, one in each room, but not themselves', () => {
-    const g = lab(), a = put(g, 0, 'sun-king'), b = put(g, 0, 'the-infanta', 1), t = play(g, 0, 'three-musicians');
-    expect([g.raw(a), g.raw(b), g.raw(t)]).toEqual([5 + 2, 5 + 2, P('three-musicians')]);
-    // The one who gains the most, and nobody who would lose by it.
-    const h = lab(), weak = put(h, 0, 'milkmaid'), some = put(h, 0, 'the-infanta'), most = put(h, 0, 'figs-and-bread'), proud = put(h, 0, 'red-dragon', 1), even = put(h, 0, 'milkmaid', 2);
-    play(h, 0, 'three-musicians'); expect([weak, some, most, proud, even].map((c) => c.distorts)).toEqual([0, 0, 1, 0, 0]);
+  it('the Three Musicians play in every room, and the copies don’t bring more', () => {
+    const g = lab('quiet-town', 'field-of-crows', 'lily-pond'), t = g.give(0, 'three-musicians')!; g.buff(t, 2); play(g, 0, t);
+    expect([0, 1, 2].map((r) => g.at(r, 0).map((c) => [c.def, g.raw(c)]))).toEqual([0, 1, 2].map(() => [['three-musicians', P('three-musicians') + 2]])); expect(g.player(0).stats.unveils).toBe(1);
+    // A full room gets none.
+    const h = lab('quiet-town', 'field-of-crows', 'lily-pond'); while (h.hasSpace(1, 0)) put(h, 0, 'milkmaid', 1); play(h, 0, 'three-musicians'); expect(h.table(0).filter((c) => c.def === 'three-musicians')).toHaveLength(2);
   });
   it('the Two Women turn round every hour you hold them, and stop on the table', () => {
     const g = lab(), w = g.give(0, 'women-at-the-window')!;
@@ -140,13 +140,13 @@ describe('Caprichos', () => {
 describe('New company', () => {
   it('the Red Dragon burns only your own side', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'milkmaid'), d = play(g, 0, 'red-dragon');
-    expect([a.room, e.room, g.raw(d)]).toEqual([-1, 0, 14]);
+    expect([a.room, e.room, g.raw(d)]).toEqual([-1, 0, P('red-dragon')]);
   });
   it('King Arthur wakes with 9 Power', () => { expect(P('king-arthur')).toBe(9); });
-  it('the Four Seasons make 4-Cost cards cheaper in the hand and the deck', () => {
-    const g = lab(), a = g.give(0, 'medusa')!, b = g.give(0, 'milkmaid')!, [c, d] = stock(g, 0, 'mad-meg', 'red-dragon');
-    g.player(0).deck.push(...stock(lab(), 0)); play(g, 0, 'four-seasons');
-    expect([a, b, c, d].map((x) => g.costOf(x))).toEqual([3, 1, 3, C('red-dragon')]);
+  it('the Four Seasons make 4-Cost cards cheaper for as long as they hang', () => {
+    const g = lab(), a = g.give(0, 'medusa')!, b = g.give(0, 'milkmaid')!, e = g.give(1, 'medusa')!, four = put(g, 0, 'four-seasons');
+    expect([a, b, e].map((x) => g.costOf(x))).toEqual([3, 1, 4]); expect(g.costOf(g.give(0, 'mad-meg')!)).toBe(3);
+    put(g, 0, 'four-seasons', 1); expect(g.costOf(a)).toBe(2); g.destroy(four); expect(g.costOf(a)).toBe(3);
   });
   it('the Magpie counts cards that come from anywhere but the deck', () => {
     const g = lab(), m = put(g, 0, 'magpie'), a = put(g, 0, 'milkmaid'), n = () => g.raw(m) - P('magpie');
@@ -160,10 +160,10 @@ describe('New company', () => {
     expect(problems(g.s)).toEqual([]);
     const h = lab(), alone = put(h, 0, 'elijah'); h.destroy(alone); expect(h.table(0)).toEqual([]);
   });
-  it('Whistler’s Mother copies the leftmost card', () => {
+  it('Whistler’s Mother strengthens the leftmost card, makes it cheaper and copies it', () => {
     const g = lab(), a = g.give(0, 'medusa')!; g.give(0, 'milkmaid'); g.buff(a, 1);
     play(g, 0, 'whistlers-mother');
-    const copy = g.player(0).hand.at(-1)!; expect([copy.def, ...both(g, copy)]).toEqual(['medusa', 3, P('medusa') + 5]);
+    const copy = g.player(0).hand.at(-1)!; expect([copy.def, ...both(g, copy)]).toEqual(['medusa', 3, P('medusa') + 3]); expect(both(g, a)).toEqual([3, P('medusa') + 3]);
   });
   it('everyone in the room counts for the Mona Lisa', () => {
     const g = lab(), m = put(g, 0, 'mona-lisa'); put(g, 0, 'milkmaid'); put(g, 1, 'milkmaid'); put(g, 1, 'fifer'); put(g, 1, 'fifer', 1);

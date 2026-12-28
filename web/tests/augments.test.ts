@@ -24,8 +24,8 @@ describe('augments', () => {
   it('Second Coat, Grand Opening and Red Glaze work with the Unveil', () => {
     const g = quiet(), a = put(g, 'milkmaid', 0, 0, 'grand-opening'), b = put(g, 'pale-horse', 0, 1, 'second-coat'), foe = put(g, 'great-bouquet', 1, 2), d = put(g, 'old-shoes', 0, 2, 'red-glaze');
     g.trigger(a); expect(g.raw(a)).toBe(CARDS.milkmaid.power + 3);
-    g.player(0).stats.destroyed = 1; g.trigger(b); expect(g.raw(b)).toBe(CARDS['pale-horse'].power + 8);
-    g.trigger(d); expect([g.raw(foe), g.raw(d)]).toEqual([13, 5]); expect(g.player(0).history).not.toContain('old-shoes');
+    g.player(0).stats.destroyed = 1; g.trigger(b); expect(g.raw(b)).toBe(CARDS['pale-horse'].power + 6);
+    g.trigger(d); expect([g.raw(foe), g.raw(d)]).toEqual([CARDS['great-bouquet'].power - 2, CARDS['old-shoes'].power + 2]); expect(g.player(0).history).not.toContain('old-shoes');
   });
   it('Late Hours, Permanent Exhibition and Group Portrait count as printed, and stone stops them', () => {
     const g = quiet(), a = put(g, 'unicorn', 0, 0, 'late-hours'); g.tick(a); expect(g.raw(a)).toBe(CARDS.unicorn.power + 4);

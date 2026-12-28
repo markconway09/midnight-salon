@@ -804,6 +804,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Codice_Atlantico_-_053v_detail.jpg"
  },
+ "gilder": {
+  "title": "Portrait of Herman Doomer (The Gilder)",
+  "artist": "Rembrandt",
+  "year": "1640",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Herman_Doomer_(born_about_1595,_died_1650)_MET_DP145921.jpg"
+ },
  "girl-on-the-swing": {
   "title": "The Swing",
   "artist": "Jean-Honoré Fragonard",
@@ -2399,6 +2406,13 @@
   "year": "1873–76",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Winslow_Homer_-_Breezing_Up_(A_Fair_Wind)_-_Google_Art_Project.jpg"
+ },
+ "saint-florian": {
+  "title": "Saint Florian",
+  "artist": "Francesco del Cossa",
+  "year": "c. 1473–74",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Francesco_del_Cossa,_Saint_Florian,_c._1473-1474,_NGA_368.jpg"
  },
  "saint-luke": {
   "title": "Saint Luke Drawing the Virgin",

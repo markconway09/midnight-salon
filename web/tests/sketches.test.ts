@@ -81,15 +81,14 @@ describe('Sketches', () => {
   it('count as cards you play', () => {
     const g = lab(), v = put(g, 0, 'valkyrie'), l = put(g, 0, 'saint-luke', 1), f = put(g, 0, 'floor-scrapers'), swan = put(g, 1, 'threatened-swan');
     play(g, 0, 'simoom');
-    expect([v, l, swan].map((c) => g.raw(c) - CARDS[c.def].power)).toEqual([1, 3, 3]);
-    expect(f.progress).toBe(1);
+    expect([v, l, swan].map((c) => g.raw(c) - CARDS[c.def].power)).toEqual([1, 2, 3]);
+    expect(f.progress).toBe(2); // the Sketch takes no space, so it's still the Valkyrie and themselves
   });
-  it('come back with the Royal Conjurer, one candle cheaper', () => {
-    const g = lab();
-    const a = play(g, 0, 'simoom'), b = play(g, 0, 'piece-of-turf');
-    play(g, 0, 'royal-conjurer');
-    expect(g.player(0).banished).toEqual([]);
-    expect([a, b].map((c) => g.costOf(c))).toEqual([1, 0]);
+  it('are played again by the Royal Conjurer, in his room', () => {
+    const g = lab(), old = play(g, 0, 'piece-of-turf'), a = play(g, 0, 'piece-of-turf', 1), b = play(g, 0, 'piece-of-turf', 1), luke = put(g, 0, 'saint-luke', 2), k = play(g, 0, 'royal-conjurer', 1);
+    // He's the only card there, so both strengthen him. They're used up again, and count as Sketches you've played.
+    expect(g.raw(k)).toBe(CARDS['royal-conjurer'].power + 4); expect(g.player(0).banished).toEqual([old, a, b]); expect(g.player(0).hand).toEqual([]); expect(g.raw(luke)).toBe(CARDS['saint-luke'].power + 4);
+    const h = lab(); put(h, 1, 'cerberus'); play(h, 0, 'piece-of-turf'); expect(h.raw(play(h, 0, 'royal-conjurer'))).toBe(CARDS['royal-conjurer'].power);
   });
   it('stay hidden from the other player until they are used', () => {
     const g = lab(), c = g.give(0, 'piece-of-turf')!;
@@ -99,9 +98,10 @@ describe('Sketches', () => {
   });
   it('do what they say', () => {
     let g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), e = put(g, 1, 'golden-helmet');
-    play(g, 0, 'calavera'); expect([a.room, g.raw(b)]).toEqual([-1, CARDS['red-dragon'].power + 2]);
-    play(g, 0, 'sleep-of-reason'); expect(g.raw(e)).toBe(2);
-    play(g, 0, 'abduction'); expect(g.player(1).hand).toContain(e); expect(g.costOf(e)).toBe(CARDS['golden-helmet'].cost + 1);
+    play(g, 0, 'calavera'); expect([a.room, b.room, g.raw(b)]).toEqual([-1, 0, CARDS['red-dragon'].power]); expect(g.player(0).hand).toEqual([]);
+    play(g, 0, 'sleep-of-reason'); expect(g.raw(e)).toBe(CARDS['golden-helmet'].power - 2);
+    const strong = put(g, 1, 'great-bouquet'); play(g, 0, 'abduction'); expect([e.room, strong.room, g.costOf(e)]).toEqual([-1, 0, CARDS['golden-helmet'].cost + 1]); expect(g.player(1).hand).toEqual([e]);
+    g = lab(); a = put(g, 0, 'milkmaid'); play(g, 0, 'abduction'); expect(a.room).toBe(0); // nobody to take
     g = lab(); a = put(g, 0, 'milkmaid');
     play(g, 0, 'lone-shell'); expect(g.raw(a)).toBe(1 + 5);
     put(g, 0, 'goose'); play(g, 0, 'lone-shell'); expect(g.raw(a)).toBe(1 + 5);
@@ -110,8 +110,10 @@ describe('Sketches', () => {
     play(g, 0, 'proportions'); expect(g.table(0).filter((c) => c.def === 'red-dragon').map((c) => c.room).sort()).toContain(0); expect(g.table(0).length).toBe(2);
     play(g, 0, 'stone-hercules'); expect([b.stone, g.raw(b)]).toEqual([true, CARDS['red-dragon'].power + 4]);
     g = lab(); play(g, 0, 'watching-eye', 2); expect(g.whyNotPlay(1, g.give(1, 'milkmaid')!, 2)).toMatch(/kept out/);
-    g = lab(); a = put(g, 0, 'floor-scrapers', 2); b = put(g, 0, 'mother-bear');
-    play(g, 0, 'giant-crossbow'); expect(a.done).toBe(true); // two steps, and it only needed two
+    g = lab(); a = put(g, 0, 'floor-scrapers', 2);
+    play(g, 0, 'giant-crossbow'); expect([a.progress, a.done]).toEqual([3, false]); // two steps, on top of the place they fill themselves
+    play(g, 0, 'praying-hands'); expect(a.progress).toBe(3); play(g, 0, 'goose', 2); expect(a.done).toBe(true);
+    g = lab(); b = put(g, 0, 'mother-bear'); play(g, 0, 'milkmaid', 1);
     const cubs = () => g.table(0).filter((c) => c.def === 'cub').length;
     expect(cubs()).toBe(1); // one each Hour’s end
     play(g, 0, 'black-cat'); expect(cubs()).toBe(3);
@@ -237,7 +239,7 @@ describe('Candlelight', () => {
   it('has cards that cost more than any hour gives', () => {
     expect(Math.max(...COLLECTION.map((c) => c.cost))).toBe(8);
     const g = lab(); put(g, 0, 'olympian');
-    expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([CARDS.olympian.power, 6, 6]);
+    expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([CARDS.olympian.power, 5, 5]);
   });
 });
 
@@ -283,7 +285,7 @@ describe('new abilities', () => {
     let g = lab();
     const gal = put(g, 0, 'galatea'), sl = put(g, 0, 'sleeper');
     g.resolve([[{ type: 'touch', uid: gal.uid }], []]);
-    expect([g.raw(sl), sl.touched, gal.touched]).toEqual([12, false, true]);
+    expect([g.raw(sl), sl.touched, gal.touched]).toEqual([2 * CARDS.sleeper.power, false, true]);
     g = lab(); const target = put(g, 1, 'golden-helmet'), plain = put(g, 1, 'sunflowers');
     play(g, 0, 'medusa');
     expect([target.stone, plain.stone, g.displayOn(target)]).toEqual([true, false, false]);
@@ -317,7 +319,7 @@ describe('new abilities', () => {
 
 describe('cards that used to draw', () => {
   it('only two are left that do, besides the Senses, which only draw their own, and one room', () => {
-    const draws = COLLECTION.filter((c) => /\bdraw (?!a card,)/i.test(c.text)).map((c) => c.id);
+    const draws = COLLECTION.filter((c) => /\bdraw (?!a card,|this,)/i.test(c.text)).map((c) => c.id);
     expect(draws.sort()).toEqual(['astronomer', 'birds-of-joy-and-sorrow']);
     expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual([...SENSES, 'slow-ford']);
   });
@@ -336,9 +338,10 @@ describe('cards that used to draw', () => {
   it('The Anatomist repeats Unveil abilities, then destroys', () => {
     const g = lab(), a = put(g, 0, 'spanish-singer'), b = put(g, 0, 'goose-girl'), k = put(g, 0, 'emperor-moth', 1);
     const c = play(g, 0, 'anatomist');
-    expect([a.room, b.room, k.room]).toEqual([-1, -1, 1]);
+    // The Singer has no Unveil, so he can stay.
+    expect([a.room, b.room, k.room]).toEqual([0, -1, 1]);
     expect(g.table(0).filter((x) => x.def === 'goose').length).toBe(1);
-    expect(g.at(0, 0)).toEqual([c]);
+    expect(g.at(0, 0)).toEqual([a, c]);
   });
   it('The Anatomist and the Gazer can’t send each other round in circles', () => {
     const g = lab();
@@ -379,7 +382,7 @@ describe('cards that used to draw', () => {
     const g = lab(), e = put(g, 1, 'red-dragon');
     play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power);
     g.player(0).deck = []; const x = g.give(0, 'milkmaid')!;
-    play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power - 6); expect(g.player(0).discard).toEqual([x]);
+    play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power - 5); expect(g.player(0).discard).toEqual([x]);
   });
   it('The Roc hatches at the end of the hour a big card is played', () => {
     const g = lab(), egg = put(g, 0, 'rocs-egg', 1);
@@ -408,9 +411,17 @@ describe('cards that used to draw', () => {
     g.player(0).raised = true;
     expect(g.parts(mine)).toEqual([{ n: 5, from: mine }]);
   });
-  it('Rune of the Steed runs to the room you’re losing most', () => {
-    const g = lab(), a = put(g, 0, 'milkmaid'); put(g, 0, 'red-dragon'); put(g, 1, 'milkmaid', 1); put(g, 1, 'red-dragon', 2);
-    play(g, 0, 'rune-steed'); expect([a.room, g.raw(a)]).toEqual([2, 3]);
+  it('the Runes', () => {
+    const g = lab(), w = put(g, 0, 'rune-wanderer', 1), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), was = g.raw(w);
+    play(g, 0, 'rune-ash'); expect([g.raw(a), g.raw(b), g.raw(w)]).toEqual([3, CARDS['red-dragon'].power, was + 1]);
+    play(g, 0, 'rune-wolf'); expect([a.repaints, b.repaints]).toEqual([1, 0]);
+  });
+  it('Rune of the Steed changes the room, and lets one card leave it in the next hour only', () => {
+    const g = lab('quiet-town'), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), c = put(g, 0, 'fifer', 1), e = put(g, 1, 'milkmaid');
+    expect(g.canMoveAtAll(a)).toBe(false); g.s.rng = 99; play(g, 0, 'rune-steed'); expect(g.s.rooms[0].def).not.toBe('quiet-town'); g.s.rooms[0].def = 'quiet-town';
+    expect([a, b, c, e].map((x) => g.canMoveAtAll(x))).toEqual([true, true, false, false]); expect([1, 2].map((r) => g.whyNotMove(a, r))).toEqual([null, null]);
+    expect(g.stage(0, { type: 'move', uid: a.uid, room: 2 })).toBe(true); expect(g.canMoveAtAll(b)).toBe(false);
+    const h = lab('quiet-town'), x = put(h, 0, 'milkmaid'); play(h, 0, 'rune-steed'); h.s.rooms[0].def = 'quiet-town'; h.resolve([[], []]); expect(h.canMoveAtAll(x)).toBe(false);
   });
   it('the Lily Pond lifts each side’s first card, and the Mirror Bar copies the strongest', () => {
     let g = lab('lily-pond'); const a = g.give(0, 'milkmaid')!, b = g.give(0, 'fifer')!, e = g.give(1, 'fifer')!;
@@ -431,7 +442,7 @@ describe('Repaint', () => {
       play(g, 0, 'second-thoughts');
       const at = g.events.findIndex((e) => e.t === 'repaint'), id = new Game(g.events[at].snap).find(a.uid)!.def, next = g.events[at + 1];
       expect(CARDS[id].cost).toBe(2); expect(CARDS[id].token || CARDS[id].sketch).toBeFalsy();
-      expect(a.repaints).toBe(1);
+      expect(a.repaints).toBe(id === 'changeling' ? 2 : 1); // he goes on by himself at the end of the hour
       expect(next.t === 'unveil' && next.uid === a.uid, id).toBe(!!CARDS[id].unveil);
       used += +!!CARDS[id].unveil;
       expect(new Game(g.events[at].snap).raw(new Game(g.events[at].snap).find(a.uid)!)).toBe(CARDS[id].power + 3);
@@ -525,9 +536,9 @@ describe('cards with their own Sketches', () => {
     expect(g.player(1).deck.length + g.player(1).hand.length).toBe(12);
   });
   it('each Prophecy comes true', () => {
-    const g = lab(), a = put(g, 0, 'milkmaid'), big = put(g, 0, 'red-dragon'), weak = put(g, 1, 'milkmaid'), strong = put(g, 1, 'three-riders');
+    const g = lab(), a = put(g, 0, 'milkmaid'), big = put(g, 0, 'red-dragon'), weak = put(g, 1, 'milkmaid'), strong = put(g, 1, 'mad-meg');
     play(g, 0, 'prophecy-bough'); expect([g.raw(a), g.raw(big)]).toEqual([1, CARDS['red-dragon'].power + 4]);
-    play(g, 0, 'prophecy-fire'); expect([weak.room, strong.room]).toEqual([-1, 0]);
+    play(g, 0, 'prophecy-fire'); expect([weak.room, g.raw(strong), strong.room]).toEqual([-1, CARDS['mad-meg'].power, 0]);
     play(g, 0, 'prophecy-flood'); expect(strong.room).not.toBe(0);
   });
   it('every card that makes others lists real ones', () => {
@@ -592,6 +603,12 @@ describe('new rooms', () => {
     let g = lab('waters-of-forgetting'); const f = play(g, 0, 'fifer'); expect(f.stone).toBe(true);
     g = lab('copyists-room'); play(g, 0, 'goose-girl'); play(g, 0, 'milkmaid'); expect(g.player(0).hand.map((c) => c.def)).toEqual(['goose-girl', 'milkmaid']);
     g = lab('white-church'); const m = put(g, 0, 'milkmaid'); g.buff(m, -3); expect(g.raw(m)).toBe(1);
+    // What was lost somewhere else comes back there: when it's played, moved or brought there, and when the room opens.
+    const hurt = (c: Card) => { c.mod = -4; return c; }, fresh = (c: Card) => expect([c.room, c.mod]).toEqual([0, 0]);
+    const own = hurt(g.give(0, 'rose-banquet')!); g.player(0).candles = 40; g.resolve([[{ type: 'play', uid: own.uid, room: 0 }], []]); fresh(own); const v = hurt(put(g, 1, 'medusa', 1)); expect(v.mod).toBe(-4); g.move(v, 0); fresh(v);
+    const up = put(g, 0, 'medusa', 1); g.buff(up, 3); g.move(up, 0); expect(up.mod).toBe(3);
+    const x = hurt(g.give(1, 'lacemaker')!); g.arrive(1, x, 0); fresh(x);
+    const late = Game.create({ seed: 7, decks: [blank, blank], rooms: ['quiet-town', 'white-church', 'lily-pond'] }), y = hurt(put(late, 0, 'medusa', 1)); y.mod = -2; late.resolve([[], []]); expect([late.s.rooms[1].open, y.mod]).toEqual([true, 0]);
     g = lab('storm-city'); const d = put(g, 0, 'red-dragon'); g.resolve([[], []]); expect(g.raw(d)).toBe(CARDS['red-dragon'].power - 2);
     g = lab('quiet-bedroom'); expect([g.power(put(g, 0, 'goose')), g.power(put(g, 0, 'milkmaid'))]).toEqual([4, 1]);
     g = lab('architects-dream'); for (const id of ['milkmaid', 'lacemaker', 'rhinoceros']) put(g, 0, id); expect(g.total(0, 0) - g.at(0, 0).reduce((n, c) => n + g.power(c), 0)).toBe(5);

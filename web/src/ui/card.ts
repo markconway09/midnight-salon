@@ -69,7 +69,7 @@ const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' 
 
 export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
 /** The symbol for each thing a room can do to a card. */
-export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', back: 'undo', cross: 'cross', doom: 'doom', veil: 'veil' };
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', back: 'undo', cross: 'cross', doom: 'doom', veil: 'veil', spared: 'lock' };
 /** Which of those cross out an ability, rather than being something that happens to the card. */
 export const strikes = (x: Clash) => ['unveil', 'display', 'sketch'].includes(x.what);
 
@@ -136,6 +136,7 @@ function progress(c: Card, d: CardDef): HTMLElement | null {
   if (c.stone) return h('p.state', null, icon('stone'), tr('It has lost its abilities for as long as it’s on the table.'));
   if (c.snuffed && d.display) return h('p.state', null, tr('Put out. Its On Display ability doesn’t work any more.'));
   if (d.hushes && c.revealed) return h('p.state', null, c.mark ? tr('Waiting: the next card you play loses its abilities.') : tr('Its silence has been spent.'));
+  if (d.burns && c.mark) return h('p.state', null, icon('doom'), tr('Waiting: the next card you play is destroyed, and this gains its Power.'));
   if (d.pledges && c.mark) return h('p.state', null, tr('Waiting: the next card you play gains +{n} Power.', { n: c.mark }));
   if (d.touch) return h('p.state', null, c.touched ? tr('Already touched.') : tr('Not touched yet.'));
   if (d.commission) return h('p.state', null, c.done ? tr('Commission finished.') : tr('Progress: {progress} of {goal}.', { progress: c.progress, goal: d.commission.goal }));
@@ -153,16 +154,18 @@ export function describe(def: CardDef, n?: Numbers): string {
   return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : wordsOf(def).replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
 }
 
+/** What a card says. One with no abilities has a line of flavor there instead, in quotes. */
+const said = (def: CardDef): string => (CARDS[def.id]?.plain && !def.dreams && def.text ? tr('“{text}”', { text: def.text }) : def.text);
 /** Rules text, with a way to say there isn't any. */
 export const textOf = (def: CardDef): Node => {
   const a = AUGMENTS[def.extra ?? ''];
-  if (!a) return def.text ? rules(def.text) : h('i', null, tr('No abilities.'));
+  if (!a) return def.text ? rules(said(def)) : h('i', null, tr('No abilities.'));
   const f = document.createDocumentFragment();
-  f.append(rules(def.text), h('span.extra', null, medal(a.id), h('span', null, h('b', null, `${a.name}.`), ' ', rules(a.text))));
+  f.append(rules(said(def)), h('span.extra', null, medal(a.id), h('span', null, h('b', null, `${a.name}.`), ' ', rules(a.text))));
   return f;
 };
 /** Everything a card says, its augment's line included, as plain text. */
-export const wordsOf = (def: CardDef): string => { const a = AUGMENTS[def.extra ?? '']; return [def.text, a && `${a.name}: ${a.text}`].filter(Boolean).join(' '); };
+export const wordsOf = (def: CardDef): string => { const a = AUGMENTS[def.extra ?? '']; return [said(def), a && `${a.name}: ${a.text}`].filter(Boolean).join(' '); };
 const warnings = (n?: Numbers) => (n?.off ?? []).map((x) => { const p = h('p.state.off', null, icon(CLASH_ICON[x.what]), `${x.text}.`); return p; });
 
 /** How things stand for a card you can still do something about. */

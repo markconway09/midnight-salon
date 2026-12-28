@@ -22,8 +22,9 @@ const AURAS: Record<string, Rule> = {
   connoisseur: (s, t, g) => 2 * mine(s, t, g) * +(t.home !== t.owner),
   collector: (s, t, g) => 3 * mine(s, t, g) * +(printed(t) >= 5),
   'golden-helmet': (s, t, g) => mine(s, t, g) * (1 - here(s, t, g)),
-  pestilence: (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g), 'sense-smell': (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
-  'general-at-the-pass': (s, t, g) => 4 * mine(s, t, g) * +(t.moves > 0),
+  pestilence: (s, t, g) => -2 * (1 - mine(s, t, g)) * here(s, t, g), 'sense-smell': (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
+  'general-at-the-pass': (s, t, g) => 3 * mine(s, t, g) * +(t.moves > 0),
+  second: (s, t, g) => mine(s, t, g) * t.fights,
   'the-infanta': (s, t, g) => 2 * mine(s, t, g) * +(printed(t) === 1),
   'the-colossus': (s, t, g) => -(1 - mine(s, t, g)) * (1 - here(s, t, g)),
   accolade: (s, t, g) => 3 * mine(s, t, g) * +t.touched,
@@ -49,7 +50,7 @@ function once(g: Game, s: Card, t: Card, id: string): number {
   if (CARDS[acts(t)].steady && !t.stone) return 0;
   if (g.s.rooms[t.room].open && g.s.rooms[t.room].def === 'white-church') return 0;
   const watch = g.table(t.owner).some((x) => using(g, x).includes('night-watch'));
-  return watch && s.owner !== t.owner ? 0 : CARDS[acts(t)].defiant && !t.stone ? -n : n;
+  return watch ? 0 : CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
 const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => typeof p.from !== 'string' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
 function checkAll(g: Game, where: string): void {
@@ -79,21 +80,21 @@ describe('ongoing effects', () => {
     const reach = Object.values(CARDS).filter((d) => d.display?.power).filter((d) => {
       const g = lab(), s = g.summon(0, d.id, 0)!;
       const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
-      others[0].moves = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1;
+      others[0].moves = 1; others[0].fights = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1;
       return others.some((t) => given(g, s, t));
     });
     expect(reach.map((d) => d.id).sort()).toEqual(Object.keys(AURAS).sort());
   });
 
-  it('rebuilds the reported board: Ballet Master 9, Lacemaker 3, Street Urchin 6', () => {
+  it('rebuilds the reported board: Ballet Master 9, Lacemaker 2, Street Urchin 5', () => {
     const g = lab(['unfinished-tower', 'lily-pond', 'mirror-bar']);
     const [boy, urchin, ballet, lace] = ['young-listener', 'street-urchin', 'ballet-master', 'lacemaker'].map((id) => g.give(0, id)!);
     g.buff(ballet, 2);
     hour(g, [boy, 0], [urchin, 0]);
     hour(g, [ballet, 0]);
     hour(g, [lace, 0], [urchin, 0]);
-    expect([ballet, lace, urchin].map((c) => g.power(c))).toEqual([9, 3, 6]);
-    expect(explain(g, urchin)).toBe(`6 = printed 2, changes +3, lacemaker#${lace.uid} +1`);
+    expect([ballet, lace, urchin].map((c) => g.power(c))).toEqual([9, 2, 5]);
+    expect(explain(g, urchin)).toBe(`5 = printed 1, changes +3, lacemaker#${lace.uid} +1`);
   });
 
   // Each source against each kind of target, arriving in every way a card can arrive.
@@ -166,7 +167,7 @@ describe('ongoing effects', () => {
           const x = new Game(e.snap);
           events++;
           checkAll(x, `seed ${seed}, ${e.t}`);
-          expect(problems(e.snap), `seed ${seed}`).toEqual([]);
+          expect(problems(e.snap, e.t), `seed ${seed}`).toEqual([]);
           for (const side of [0, 1] as Side[]) {
             const v = new Game(x.viewFor(side));
             for (const c of x.table()) { seen++; if (v.power(v.find(c.uid)!) !== x.power(c)) views.push(`seed ${seed} ${e.t} ${c.def}: ${explain(x, c)}, seat ${side} sees ${explain(v, v.find(c.uid)!)}`); }
