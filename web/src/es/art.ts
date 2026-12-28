@@ -1,6 +1,9 @@
 // The paintings behind the cards in Spanish: their usual Spanish titles, and dates and painters that aren't plain names.
 // A title that isn't here keeps the one in art-credits.json, because it's a name or is only known by it.
 const TITLES: Record<string, string> = {
+  'plate-ghost': 'La mansión de los platos', 'fuji-lake': 'Reflejo en el lago Misaka, provincia de Kai', 'sudden-shower': 'Chaparrón en Shōno', nihonbashi: 'Nihonbashi por la mañana', 'treasure-ship': 'El barco del tesoro',
+  'ground-spider': 'Minamoto no Yorimitsu ataca a la araña de tierra', hannya: 'La diablesa que ríe', 'frog-hare': 'Rollo de los animales retozando', benkei: 'El puente de Gojō, episodio de la vida de Yoshitsune', musashi: 'Miyamoto Musashi ataca a la ballena gigante',
+  urashima: 'Urashima Tarō regresa sobre la tortuga', oniji: 'Ōtani Oniji III como el criado Edobei', 'lantern-ghost': 'El fantasma del farol, Oiwa', tamamo: 'Miura-no-suke frente a Tamamo-no-mae',
   gilder: 'Retrato de Herman Doomer (El dorador)', 'saint-florian': 'San Florián',
   'candle-thief': 'Anciana y niño con velas', 'drummer-boy': 'El niño del tambor', 'saint-martin': 'San Martín y el mendigo', chameleon: 'Un camaleón', 'apotheosis-of-war': 'La apoteosis de la guerra',
   'room.iron-works': 'El laminador de hierro', 'room.homeward-beach': 'La vuelta de la pesca',
@@ -64,7 +67,7 @@ const TITLES: Record<string, string> = {
 /** Painters whose names are written differently in Spanish. */
 export const PAINTERS: Record<string, string> = {
   'Peter Paul Rubens': 'Pedro Pablo Rubens', 'Vasily Vereshchagin': 'Vasili Vereshchaguin',
-  'Unknown painter': 'Pintor desconocido', 'After Philip Reinagle': 'Según Philip Reinagle', 'Lucas Cranach the Younger': 'Lucas Cranach el Joven',
+  'Unknown painter': 'Pintor desconocido', 'Attributed to Toba Sōjō': 'Atribuido a Toba Sōjō', 'After Philip Reinagle': 'Según Philip Reinagle', 'Lucas Cranach the Younger': 'Lucas Cranach el Joven',
   'Unknown lubok artist': 'Autor de lubok desconocido', 'Pieter Bruegel the Elder': 'Pieter Brueghel el Viejo', 'Hieronymus Bosch': 'El Bosco', 'Hieronymus Bosch and workshop': 'El Bosco y taller', 'David Teniers the Younger': 'David Teniers el Joven', 'Ivan Shishkin and Konstantin Savitsky': 'Iván Shishkin y Konstantín Savitski',
   'Unknown illuminator, Paris': 'Iluminador desconocido, París', 'Circle of Rembrandt': 'Círculo de Rembrandt', 'Hans Holbein the Younger': 'Hans Holbein el Joven', 'Attributed to Jacopo de’ Barbari': 'Atribuido a Jacopo de’ Barbari', 'Unknown hand': 'Mano desconocida', 'Attributed to Daniel van Heil': 'Atribuido a Daniel van Heil',
   'Frans Francken the Younger': 'Frans Francken el Joven', 'Jan Brueghel the Elder and Peter Paul Rubens': 'Jan Brueghel el Viejo y Pedro Pablo Rubens', 'Unknown Icelandic artist': 'Artista islandés desconocido', 'Genoese School': 'Escuela genovesa', 'Studio of Titian, for Andreas Vesalius': 'Taller de Tiziano, para Andrés Vesalio', 'After Marinus van Reymerswaele': 'Copia de Marinus van Reymerswaele',

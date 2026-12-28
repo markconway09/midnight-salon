@@ -388,6 +388,10 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 - `onDuel`: when this card has fought a duel, whichever side started it
 - `onExhumed` and `onAllyExhumed`: when this card, or another one of yours, comes back from the lost pile
 - `onEnemyWeakened`: when one of your cards makes an enemy card lose Power
+- `onAnyWeakened` and `onAnyRepainted`: when any card, on either side and wherever it is, loses Power for good or is Repainted
+- `onGrow`: when this card gains Power for good on the table
+- `onRivalPlayed`: when your opponent plays a card in any room. `onEnemyPlayed` is only for the card's own room
+- `onSketchUsed`: when you use a Sketch, wherever this card is: in your hand, your deck or your lost pile too
 - `lostHour` and `lostEnd`: at the end of every hour, or of the match, while the card is in the lost pile
 
 `opens: true` puts a card in its owner's opening hand, `due: 2` makes it the card they get in that hour, and `thrift: true` shows "Every candle spent" while the card is on the table.
@@ -398,6 +402,7 @@ A card that makes other cards lists them in `MAKES`, so its info window shows th
 `g.distort(card, by)` swaps a card's Cost and Power, along with their lasting changes, so doing it twice puts the card back.
 `g.count(room, side)` counts the cards in a room and `g.crowd(side)` all of a player's cards on the table, face-down ones included. Use them for every ability that counts cards; `g.table(side)` only has the revealed ones.
 `g.sketchHere(card, sketch)` plays a Sketch in that card's room for free, `g.shelter(card)` keeps its owner's cards from being destroyed for the rest of the hour, and `g.borrowTouch(card)` uses a Touch ability without spending it.
+`g.mend(card)` gives a card back the Power and the abilities it has lost, `g.gift(card)` makes a card in hand cost nothing next hour, and `g.snatch(card, by)` takes an enemy card from any room to the room of the card `by`.
 On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(card, id)`. A plain `transform` doesn't.
 `g.arrive(side, card, room)` puts a card on the table and lets its Unveil happen, and `g.summon` does the same without the Unveil.
 `g.dream(card)` lends a card the abilities of another, and `g.learn(card, id)` also uses its Unveil. The Card Reader's tarot cards are in `ARCANA`.
@@ -417,7 +422,7 @@ An On Display ability can also add to every drink (`drink`) or to how many cards
 A room with `ends` ends the match after that hour. Ask `g.dawn` for the last hour, never `HOURS`.
 Cards that arrive through another card's effect use their Unveil. The copies a card makes of itself don't, and the same Unveil can only happen three deep (`CHAIN` in `game.ts`).
 `g.call(card)` lets the player move one other card to that card's room in the next hour, and `g.call(card, true)` lets one leave it.
-`g.snare(card)` makes a trap of that card's room: the next card the other side plays there in the next hour is destroyed after its Unveil. `g.light(side, n)` gives a player candles right away.
+`g.snare(card)` makes a trap of that card's room: the next card the other side plays there in the last hour is destroyed after its Unveil. `g.light(side, n)` gives a player candles right away.
 `g.lure(card, room, by)` takes an enemy card to the other side of the table, `g.pinch(side)` steals a candle, `g.pace(side, n)` sets a player's candles, and `g.reprint(card, cost, power)` gives a card new numbers.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 

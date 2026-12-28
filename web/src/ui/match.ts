@@ -331,10 +331,11 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       b.el.classList.toggle('locked', room.lock[me] === s.hour);
       const due = room.open && def.due === s.hour && !s.result, gone = room.open && g.finished(r), last = room.open && def.ends === s.hour && !s.result;
       // Somebody's next card here is waiting to be destroyed. Yours is the one you need to hear about.
-      const snared = s.result ? undefined : [me, foe].find((side) => room.snares.some((x) => x.side === side && x.hour === s.hour));
-      const note = snared === me ? tr('Your next card here is destroyed') : last ? tr('The last hour') : due ? tr('At the end of this hour') : snared !== undefined ? tr('Their next card here is destroyed') : gone ? tr('Used up') : '';
-      b.el.classList.toggle('due', due || last); b.el.classList.toggle('used', gone && snared === undefined);
-      if (b.soon.textContent !== note) { b.soon.hidden = !note; b.soon.replaceChildren(...(note ? [icon(snared === me ? 'doom' : due || last ? 'hour' : snared !== undefined ? 'doom' : 'check'), note] : [])); b.fit(); }
+      const snared = s.result ? undefined : [me, foe].find((side) => g.snared(r, side));
+      const later = s.result || snared !== undefined ? undefined : [me, foe].find((side) => room.snares.some((x) => x.side === side));
+      const note = snared === me ? tr('Your next card here is destroyed') : last ? tr('The last hour') : due ? tr('At the end of this hour') : snared !== undefined ? tr('Their next card here is destroyed') : later !== undefined ? tr(later === me ? 'Last hour: your next card is destroyed' : 'Last hour: their next card is destroyed') : gone ? tr('Used up') : '';
+      b.el.classList.toggle('due', due || last); b.el.classList.toggle('used', gone && snared === undefined && later === undefined);
+      if (b.soon.textContent !== note) { b.soon.hidden = !note; b.soon.replaceChildren(...(note ? [icon(snared === me ? 'doom' : due || last ? 'hour' : snared !== undefined || later !== undefined ? 'doom' : 'check'), note] : [])); b.fit(); }
     });
     tally(g);
     // Both hands are held in a fan, yours a shallow one. A bigger hand is spread flatter.
@@ -1045,7 +1046,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         case 'fate': await fortune(e); redraw(); flash(e.uid, 'glow'); say(`${ARCANA[e.def!].name} comes true for ${who.replace(/^Y/, 'y').replace(/^T/, 't')}.`); await wait(320); break;
         case 'promise': redraw(); flash(e.uid, 'glow'); flash(e.uid, e.what || e.def ? 'note' : 'gain', e.def ? tr('Next card: {omen}', { omen: ARCANA[e.def].name }) : e.what === 'doom' ? tr('Next card burns') : e.what ? tr('Next card is silenced') : tr('Next card {n}', { n: signed(e.n!) })); sound.unveil(); await wait(760); break;
         case 'snare': {
-          const at = bays[e.room!].scene.getBoundingClientRect(), text = tr(e.side === me ? 'Next hour, your next card here is destroyed' : 'Next hour, their next card here is destroyed');
+          const at = bays[e.room!].scene.getBoundingClientRect(), text = tr(e.side === me ? 'In the last hour, your next card here is destroyed' : 'In the last hour, their next card here is destroyed');
           redraw(); stroke(from, at, 'loss'); floatAt(at, 'note', text); sound.unveil(); await wait(900); break;
         }
         case 'safe': redraw(); flash(e.uid, 'glow'); flash(e.uid, 'note', tr(e.side === me ? 'Your cards can’t be destroyed this hour' : 'Their cards can’t be destroyed this hour')); sound.unveil(); await wait(760); break;
@@ -1088,9 +1089,14 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
           await wait(900); break;
         }
         case 'stone': stroke(from, rectOf(e.uid), 'plain'); await wait(180); sound.stone(); redraw(); flash(e.uid, 'shake'); ribbon(e.uid!, 'stone', tr('Abilities lost'), 'grey'); say(tr('{who} loses its abilities.', { who })); await wait(900); break;
+        case 'mend': stroke(from, rectOf(e.uid), 'gain'); await wait(180); sound.transform(); redraw(); flash(e.uid, 'glow'); ribbon(e.uid!, 'check', tr('Abilities back')); say(tr('{who} gets its abilities back.', { who })); await wait(800); break;
         case 'cost': {
           redraw(); sound.tick();
-          const less = e.n! < 0;
+          if (!e.n) {
+            if (visible) { stroke(from, rectOf(e.uid), 'gain'); flash(e.uid, 'gain', tr('Costs nothing next hour')); }
+            say(tr('{who} costs nothing next hour.', { who })); await wait(visible ? 420 : 160); break;
+          }
+          const less = e.n < 0;
           if (visible) { stroke(from, rectOf(e.uid), less ? 'gain' : 'loss'); flash(e.uid, less ? 'gain' : 'loss', tr('Cost {n}', { n: signed(e.n!) })); }
           say(`${who} costs ${Math.abs(e.n!)} ${less ? 'less' : 'more'}.`);
           await wait(visible ? 620 : 260); break;

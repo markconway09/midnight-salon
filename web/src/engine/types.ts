@@ -141,8 +141,8 @@ export interface Room {
   line: [number[], number[]];
   /** Hour during which each side cannot play here. */
   lock: [number, number];
-  /** The next card this side plays here in that hour is destroyed, and the card behind that. */
-  snares: { side: Side; hour: number; by: number }[];
+  /** The next card this side plays here in the last hour is destroyed, and the card behind that. */
+  snares: { side: Side; by: number }[];
   /** Free slots for per-side bookkeeping. */
   mark: [number, number];
 }
@@ -190,7 +190,7 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'snare' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'snare' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe' | 'mend';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {

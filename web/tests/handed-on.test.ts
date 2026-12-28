@@ -118,8 +118,4 @@ describe('Sketches that only one card brings', () => {
     expect(['tale-net', 'prophecy-fire', 'rune-ash', 'pact'].filter((id) => seen.has(id)).length).toBeGreaterThanOrEqual(3);
     expect([...seen].every((id) => CARDS[id].sketch)).toBe(true);
   });
-  it('Scheherazade grows with her own Tales, and with no other Sketch', () => {
-    const g = lab(), s = put(g, 0, 'scheherazade', 1), was = g.raw(s);
-    play(g, 0, 'piece-of-turf'); expect(g.raw(s)).toBe(was); play(g, 0, 'tale-dawn'); expect(g.raw(s)).toBe(was + 1);
-  });
 });

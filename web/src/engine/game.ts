@@ -454,7 +454,7 @@ export class Game {
     if (rule?.rejects && this.loose(c) && !safe) stop('back', tr('It will go back to your hand'));
     if (!safe && !keeper && !keeps('saint-florian')) {
       const king = d.steady || d.slips ? undefined : this.pyre(c);
-      const snare = d.steady || d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.s.rooms[room].snares.find((x) => x.side === c.owner && x.hour === this.s.hour), fire = snare && this.find(snare.by);
+      const snare = d.steady || d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.snared(room, c.owner), fire = snare && this.find(snare.by);
       if (king) stop('doom', tr('{cards} will destroy it', { cards: CARDS[king.def].name }), king);
       // The Sketch behind it is gone by now, so it's the room that shows it.
       else if (fire) stop('doom', tr('{cards} will destroy it', { cards: CARDS[fire.def].name }));
@@ -625,7 +625,7 @@ export class Game {
     s.hour++;
     if (s.pending) { s.stake *= 2 ** s.pending; s.pending = 0; }
     s.queue = [];
-    for (const r of s.rooms) { r.played = [0, 0]; r.snares = r.snares.filter((x) => x.hour >= s.hour); }
+    for (const r of s.rooms) r.played = [0, 0];
     const lead = this.leader(), lit = this.table().filter((c) => this.has(c, 'candlelight') && this.winning(c.room) === c.owner);
     s.first = lead ?? this.coin();
     const last = s.hour >= this.dawn && !s.late;
@@ -769,9 +769,11 @@ export class Game {
     if (this.def(c).display) this.player(side).lastDisplay = this.acts(c);
     if (!sketch) { const p = this.player(side); if (p.last !== c.uid) p.before = p.last; p.last = c.uid; }
     for (const a of this.table(side)) if (a.uid !== c.uid) this.by(a, () => this.def(a).onAllyPlayed?.(this, a, c, room));
+    if (sketch) this.answer(c, room);
     for (const v of vows) this.keep(v, side, c, room, false);
     if (snare !== undefined) this.as({ src: snare }, () => this.destroy(c, this.find(snare)));
     for (const e of this.at(room, other(side))) this.by(e, () => this.def(e).onEnemyPlayed?.(this, e, c));
+    for (const e of this.table(other(side))) this.by(e, () => this.def(e).onRivalPlayed?.(this, e, c));
     const rule = this.rule(room);
     if (rule?.onPlayed && (sketch || c.room === room)) this.as({ srcRoom: room }, () => rule.onPlayed!(this, room, c));
     this.notice(side, { kind: 'play', card: c, room, n: paid });
@@ -828,6 +830,12 @@ export class Game {
     this.emit('banish', { uid: c.uid, room });
   }
 
+  /** Tell this side's cards that a Sketch has been used, wherever they are. */
+  private answer(used: Card, room: number): void {
+    const p = this.player(used.owner);
+    for (const c of [...this.table(used.owner), ...p.hand, ...p.deck, ...p.discard, ...p.destroyed]) this.by(c, () => this.def(c).onSketchUsed?.(this, c, used, room));
+  }
+
   /**
    * Play a Sketch in the room of the card whose ability this is, as if it had come from the hand: a new one, or one that was banished.
    * It costs nothing, and counts as played for every card that asks.
@@ -840,20 +848,21 @@ export class Game {
     this.s.rooms[room].sketches[x.owner].push(x);
     this.reveal(x, 0);
   }
-  /** Next hour, the next card the other side plays in this card's room is destroyed. */
+  /** In the last hour, the next card the other side plays in this card's room is destroyed. If this is the last hour, that starts right now. */
   snare(c: Card): void {
     const room = this.spot(c), side = other(c.owner);
-    if (room < 0 || this.s.hour >= this.dawn) return;
-    this.s.rooms[room].snares.push({ side, hour: this.s.hour + 1, by: c.uid });
+    if (room < 0) return;
+    this.s.rooms[room].snares.push({ side, by: c.uid });
     this.emit('snare', { room, side });
   }
+  /** What is waiting to destroy the next card this side plays in a room, now that it's the last hour. */
+  snared(room: number, side: Side): Room['snares'][number] | undefined { return this.s.hour >= this.dawn ? this.s.rooms[room].snares.find((x) => x.side === side) : undefined; }
   /** What was waiting in this room for a card this side has played this hour. It's all spent on this one. */
   private spring(c: Card, room: number): number | undefined {
-    const r = this.s.rooms[room], due = (x: Room['snares'][number]) => x.side === c.owner && x.hour === this.s.hour;
+    const r = this.s.rooms[room], by = this.snared(room, c.owner)?.by;
     // A card that was face down until now was played in another hour.
     if (!this.s.queue.some((q) => q.uid === c.uid && q.kind === 'play')) return undefined;
-    const by = r.snares.find(due)?.by;
-    r.snares = r.snares.filter((x) => !due(x));
+    if (by !== undefined) r.snares = r.snares.filter((x) => x.side !== c.owner);
     return by;
   }
   /** Nothing destroys this side's cards for the rest of this hour. */
@@ -893,6 +902,11 @@ export class Game {
     if (!c) return;
     c.costMod += n;
     this.emit('cost', { uid: c.uid, n });
+  }
+  /** A card in hand costs nothing next hour. */
+  gift(c: Card): void {
+    if (this.s.hour >= this.dawn) return;
+    c.free = this.s.hour + 1; this.emit('cost', { uid: c.uid, n: 0 });
   }
   /** The room this side is losing by the most, or winning by the least. */
   behind(side: Side, among: number[]): number | undefined {
@@ -1074,6 +1088,7 @@ export class Game {
     if (v < 0) { this.weakened(c, -v, by); return; }
     this.notice(c.owner, { kind: 'grow', card: c, n: v });
     if (c.room < 0 || !c.revealed) return;
+    this.by(c, () => this.def(c).onGrow?.(this, c));
     for (const a of this.table(c.owner)) {
       const more = a.uid === c.uid || !this.def(a).display ? 0 : this.shown(a).reduce((sum, x) => sum + (x.grow ?? 0), 0);
       if (!more) continue;
@@ -1083,6 +1098,7 @@ export class Game {
   }
   /** A card has lost Power for good. When an enemy card is behind it, that side keeps count. */
   private weakened(c: Card, n: number, by?: Card): void {
+    for (const a of this.table()) this.by(a, () => this.def(a).onAnyWeakened?.(this, a, c));
     if (!by || by.owner === c.owner) return;
     this.player(by.owner).stats.drained += n;
     for (const a of this.table(by.owner)) this.by(a, () => this.def(a).onEnemyWeakened?.(this, a, c));
@@ -1101,6 +1117,8 @@ export class Game {
     const n = v - this.raw(c);
     c.mod += n;
     this.emit('buff', { uid: c.uid, n });
+    if (n < 0) this.weakened(c, -n);
+    else if (n > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c));
   }
 
   /** The Wild Hunt gathers: every copy grows, wherever it is, and can be moved in the next hour. If none is in play, one joins the hand. */
@@ -1123,6 +1141,15 @@ export class Game {
     c.stone = true;
     this.emit('stone', { uid: c.uid });
     return true;
+  }
+
+  /** Has this card lost Power for good, or abilities? */
+  broken(c: Card): boolean { return c.mod < 0 || c.stone || (c.snuffed && !!this.def(c).display); }
+  /** Give a card back the Power and the abilities it has lost. Its Unveil doesn't happen again. */
+  mend(c: Card | undefined): void {
+    if (!c) return;
+    if (c.stone || c.snuffed) { c.stone = c.snuffed = false; this.emit('mend', { uid: c.uid }); }
+    this.buff(c, Math.max(0, -c.mod));
   }
 
   destroy(c: Card | undefined, by?: Card): boolean {
@@ -1382,6 +1409,7 @@ export class Game {
     c.repaints++;
     this.player(c.owner).stats.repaints++;
     this.emit('repaint', { uid: c.uid });
+    for (const a of this.table()) this.by(a, () => this.def(a).onAnyRepainted?.(this, a, c));
     if (c.room >= 0 && c.revealed) this.settleIn(c, this.trail.length < 12);
     return true;
   }
@@ -1399,6 +1427,7 @@ export class Game {
     this.player(c.owner).stats.distorts++;
     this.emit('distort', { uid: c.uid });
     if (v < 0) this.weakened(c, -v, by);
+    else if (v > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c));
     return true;
   }
 
@@ -1440,6 +1469,20 @@ export class Game {
     this.own(c, to); c.room = room;
     this.s.rooms[room].cards[to].push(c);
     this.emit('steal', { uid: c.uid, room });
+    return true;
+  }
+
+  /** Take an enemy card from any room to this card's own, if there's space for it. In the same room it only changes sides. */
+  snatch(c: Card, by: Card): boolean {
+    const room = this.spot(by), far = c.room !== room;
+    if (c.room < 0 || room < 0 || c.owner === by.owner) return false;
+    if (this.guarded(c.owner) || !this.movable(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (!this.hasSpace(room, by.owner)) return false;
+    this.lift(c);
+    this.own(c, by.owner); c.room = room;
+    this.s.rooms[room].cards[by.owner].push(c);
+    this.emit('steal', { uid: c.uid, room });
+    if (far) this.afterMove(c);
     return true;
   }
 

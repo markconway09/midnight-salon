@@ -318,9 +318,9 @@ describe('new abilities', () => {
 });
 
 describe('cards that used to draw', () => {
-  it('only two are left that do, besides the Senses, which only draw their own, and one room', () => {
+  it('only four are left that do, besides the Senses, which only draw their own, and one room', () => {
     const draws = COLLECTION.filter((c) => /\bdraw (?!a card,|this,)/i.test(c.text)).map((c) => c.id);
-    expect(draws.sort()).toEqual(['astronomer', 'birds-of-joy-and-sorrow']);
+    expect(draws.sort()).toEqual(['astronomer', 'birds-of-joy-and-sorrow', 'sibyl', 'treasure-ship']);
     expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual([...SENSES, 'slow-ford']);
   });
   it('Ember Blower lights candles when destroyed', () => {
@@ -507,17 +507,23 @@ describe('Repaint', () => {
 });
 
 describe('cards with their own Sketches', () => {
-  it('Scheherazade tells three Tales in order, then stops', () => {
-    const g = lab(); g.s.hour = 1; put(g, 0, 'scheherazade');
-    const heard: string[][] = [];
-    for (let i = 0; i < 4; i++) { g.resolve([[], []]); heard.push(g.player(0).hand.map((c) => c.def)); }
-    expect(heard).toEqual([['tale-net'], ['tale-net', 'tale-fish'], ['tale-net', 'tale-fish', 'tale-dawn'], ['tale-net', 'tale-fish', 'tale-dawn']]);
+  it('Scheherazade has a Tale for each thing that happens, and only one of each in hand', () => {
+    const g = lab(), told = () => g.player(0).hand.map((c) => c.def), early = g.give(0, 'scheherazade')!, foe = put(g, 1, 'red-dragon'), own = put(g, 0, 'milkmaid');
+    g.buff(foe, -1); g.buff(early, 1); g.repaint(own); expect(told()).toEqual(['scheherazade']); // still in hand, so she isn't telling anything yet
+    g.player(0).hand = []; const s = put(g, 0, 'scheherazade'); g.resolve([[], []]); expect(told()).toEqual([]);
+    g.buff(own, 1); expect(told()).toEqual([]); g.buff(s, 1); g.buff(s, 1); expect(told()).toEqual(['tale-fish']);
+    g.buff(foe, -1); g.buff(own, -1); expect(told()).toEqual(['tale-fish', 'tale-dawn']);
+    g.repaint(put(g, 1, 'milkmaid')); expect(told()).toEqual(['tale-fish', 'tale-dawn', 'tale-net']);
+    g.player(0).hand = []; g.buff(foe, -1); expect(told()).toEqual(['tale-dawn']);
+    g.player(0).hand = []; g.setPower(s, 9); g.setPower(foe, 1); expect(told()).toEqual(['tale-fish', 'tale-dawn']);
   });
   it('each Tale does what it says', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'mad-meg'), e = put(g, 1, 'red-dragon'); put(g, 1, 'milkmaid');
-    play(g, 0, 'tale-net'); expect([g.raw(a), g.raw(e)]).toEqual([3, CARDS['red-dragon'].power - 2]);
-    play(g, 0, 'tale-dawn'); expect([g.raw(a), g.raw(b)]).toEqual([5, CARDS['mad-meg'].power + 2]);
-    play(g, 0, 'tale-fish'); expect([a.repaints, b.repaints]).toEqual([1, 1]);
+    play(g, 0, 'tale-net'); expect([g.raw(a), g.raw(e)]).toEqual([1, CARDS['red-dragon'].power - 3]);
+    play(g, 0, 'tale-dawn'); expect([g.raw(a), g.raw(b)]).toEqual([3, CARDS['mad-meg'].power + 2]);
+    // What they turn into is random, and some of those send the next one away before it has its turn.
+    const painted = Array.from({ length: 30 }, (_, i) => { const h = lab(), two = [put(h, 0, 'milkmaid'), put(h, 0, 'mad-meg')]; h.s.rng = (i + 1) * 7919; play(h, 0, 'tale-fish'); return two.map((c) => c.repaints).join(); });
+    expect(painted.filter((x) => x === '1,1').length).toBeGreaterThan(20);
   });
   it('the Pact feeds Mephistopheles, and comes back only if it was paid', () => {
     const g = lab(), m = play(g, 0, 'mephistopheles', 1), a = put(g, 0, 'milkmaid');
@@ -538,8 +544,8 @@ describe('cards with their own Sketches', () => {
   it('each Prophecy comes true', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), big = put(g, 0, 'red-dragon'), weak = put(g, 1, 'milkmaid'), strong = put(g, 1, 'mad-meg');
     play(g, 0, 'prophecy-bough'); expect([g.raw(a), g.raw(big)]).toEqual([1, CARDS['red-dragon'].power + 4]);
-    play(g, 0, 'prophecy-fire'); expect([weak.room, strong.room]).toEqual([0, 0]); expect(play(g, 1, 'goose').room).toBe(-1); // the one played the hour after
-    g.s.hour = 3; play(g, 0, 'prophecy-flood'); expect(strong.room).not.toBe(0);
+    play(g, 0, 'prophecy-flood'); expect(strong.room).not.toBe(0);
+    play(g, 0, 'prophecy-fire'); expect(weak.room).toBe(0); g.s.hour = 6; expect(play(g, 1, 'goose').room).toBe(-1); // the one played in the last hour
   });
   it('every card that makes others lists real ones', () => {
     for (const [id, made] of Object.entries(MAKES)) { expect(CARDS[id], id).toBeDefined(); for (const m of made) expect(CARDS[m]?.token || MAKES[m]?.includes(id), m).toBe(true); }

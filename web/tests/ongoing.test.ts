@@ -14,7 +14,7 @@ const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'crying-spider', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
+  'goose', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
@@ -31,6 +31,7 @@ const AURAS: Record<string, Rule> = {
   liberty: (s, t, g) => 2 * mine(s, t, g) * +(t.stone || NO_ABILITIES.includes(acts(t))),
   'echo-nymph': (s, t, g) => 2 * mine(s, t, g) * +(t.returns > 0),
   'king-of-kings': (s, t, g) => (mine(s, t, g) ? 3 : -1) * +(t.def === 'rubble'),
+  ovid: (s, t, g) => 2 * mine(s, t, g) * +(t.repaints > 0),
   picasso: (s, t, g) => 2 * mine(s, t, g) * +(t.distorts > 0),
   'las-meninas': (s, t, g) => mine(s, t, g) * (t.distorts ? 2 : 1),
 };
@@ -80,7 +81,7 @@ describe('ongoing effects', () => {
     const reach = Object.values(CARDS).filter((d) => d.display?.power).filter((d) => {
       const g = lab(), s = g.summon(0, d.id, 0)!;
       const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
-      others[0].moves = 1; others[0].fights = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1;
+      others[0].moves = 1; others[0].fights = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1; others[0].repaints = 1;
       return others.some((t) => given(g, s, t));
     });
     expect(reach.map((d) => d.id).sort()).toEqual(Object.keys(AURAS).sort());

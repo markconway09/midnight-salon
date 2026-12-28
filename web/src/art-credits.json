@@ -125,6 +125,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilia_Efimovich_Repin_(1844-1930)_-_Volga_Boatmen_(1870-1873).jpg"
  },
+ "benkei": {
+  "title": "Gojō Bridge, an Episode from the Life of Yoshitsune",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1839",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_moonlight_fight_between_Yoshitsune_and_Benkei_on_the_Gojobashi,Kyoto.jpg"
+ },
  "bewitched-man": {
   "title": "The Bewitched Man",
   "artist": "Francisco Goya",
@@ -748,12 +755,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Hiroshige,_New_Year%27s_Eve_foxfires_at_the_changing_tree,_Oji,_1857.jpg"
  },
+ "frog-hare": {
+  "title": "Scroll of Frolicking Animals",
+  "artist": "Attributed to Toba Sōjō",
+  "year": "12th–13th century",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Chouju_sumou.jpg"
+ },
  "fruit-boy": {
   "title": "Boy with a Basket of Fruit",
   "artist": "Caravaggio",
   "year": "c. 1593",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Boy_with_a_Basket_of_Fruit-Caravaggio_(1593).jpg"
+ },
+ "fuji-lake": {
+  "title": "Reflection in the Lake at Misaka in Kai Province",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1830–32",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:%E5%86%A8%E5%B6%BD%E4%B8%89%E5%8D%81%E5%85%AD%E6%99%AF_%E7%94%B2%E5%B7%9E%E4%B8%89%E5%9D%82%E6%B0%B4%E9%9D%A2-Reflection_in_Lake_at_Misaka_in_Kai_Province_(K%C5%8Dsh%C5%AB_Misaka_suimen),_from_the_series_Thirty-six_Views_of_Mount_Fuji_(Fugaku_sanj%C5%ABrokkei)_MET_DP140993.jpg"
  },
  "galatea": {
   "title": "Pygmalion and Galatea",
@@ -895,12 +916,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Klimt_-_Pallas_Athene.jpeg"
  },
+ "ground-spider": {
+  "title": "Minamoto no Yorimitsu Cuts at the Ground Spider",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1892",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Yoshitoshi_The_Ground_Spider.jpg"
+ },
  "hanging-quince": {
   "title": "Quince, Cabbage, Melon and Cucumber",
   "artist": "Juan Sánchez Cotán",
   "year": "c. 1602",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:S%C3%A1nchez_Cot%C3%A1n_(Bodeg%C3%B3n_con_membrillo,_repollo,_mel%C3%B3n_y_pepino).jpg"
+ },
+ "hannya": {
+  "title": "The Laughing Demoness",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1831",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hokusai,_The_laughing_demon_cph.3g08747.jpg"
  },
  "harvest-king": {
   "title": "Vertumnus",
@@ -1111,6 +1146,13 @@
   "year": "c. 1640",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_The_Magdalen_with_the_Smoking_Flame_-_Google_Art_Project.jpg"
+ },
+ "lantern-ghost": {
+  "title": "The Lantern Ghost, Oiwa",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1831",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_-_The_Lantern_Ghost,_Iwa_-_Google_Art_Project.jpg"
  },
  "lantern-girls": {
   "title": "Carnation, Lily, Lily, Rose",
@@ -1371,6 +1413,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Utro_v_sosnovom_lesu.jpg"
  },
+ "musashi": {
+  "title": "Miyamoto Musashi Attacking the Giant Whale",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1847–50",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Miyamoto-Musashi-Attacking-Giant-Whale-Utagawa-Kuniyoshi.png"
+ },
  "music-master": {
   "title": "The Music Lesson",
   "artist": "Johannes Vermeer",
@@ -1462,6 +1511,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Johann_Heinrich_F%C3%BCssli_-_The_Nightmare_55.5.A-d1-2019-04-15.jpg"
  },
+ "nihonbashi": {
+  "title": "Nihonbashi: Morning Scene",
+  "artist": "Utagawa Hiroshige",
+  "year": "c. 1833–34",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hiroshige_le_pont_Nihonbashi_%C3%A0_l%27aube.jpg"
+ },
  "noah": {
   "title": "Noah's Ark",
   "artist": "Edward Hicks",
@@ -1503,6 +1559,13 @@
   "year": "1811",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:J%C3%BApiter_y_Tetis,_por_Dominique_Ingres.jpg"
+ },
+ "oniji": {
+  "title": "Ōtani Oniji III as Yakko Edobei",
+  "artist": "Tōshūsai Sharaku",
+  "year": "1794",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Toshusai_Sharaku-_Otani_Oniji,_1794.jpg"
  },
  "orpheus": {
   "title": "Orpheus",
@@ -1678,6 +1741,13 @@
   "year": "1659",
   "licence": "CC0",
   "source": "https://www.metmuseum.org/art/collection/search/905146"
+ },
+ "plate-ghost": {
+  "title": "The Mansion of the Plates",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1831",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hokusai_Sarayashiki.jpg"
  },
  "point-of-view": {
   "title": "Man Drawing a Lute",
@@ -2750,6 +2820,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg"
  },
+ "sudden-shower": {
+  "title": "Sudden Shower at Shōno",
+  "artist": "Utagawa Hiroshige",
+  "year": "c. 1833–34",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Utagawa_Hiroshige_(the_first)_-_Shono_from_the_Fifty-three_Stations_on_Tokaido_Highway,_Hoeido_version_-_Google_Art_Project.jpg"
+ },
  "sun-chariot": {
   "title": "The Chariot of Apollo",
   "artist": "Odilon Redon",
@@ -2791,6 +2868,13 @@
   "year": "1915",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Fairy_tales_from_the_Arabian_nights_-_Batten_illustration_at_page_346.png"
+ },
+ "tamamo": {
+  "title": "Miura-no-suke Confronting Tamamo-no-mae",
+  "artist": "Yashima Gakutei",
+  "year": "late 1820s",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E8%97%BB%E5%89%8D%E3%81%A8%E4%B8%89%E6%B5%A6%E4%BB%8B-The_Warrior_Miura-no-suke_Confronting_the_Court_Lady_Tamamo-no-mae_as_She_Turns_into_an_Evil_Fox_with_Nine_Tails_MET_DP135896.jpg"
  },
  "tanuki": {
   "title": "Lucky Tea Kettle of Morin Temple",
@@ -2960,6 +3044,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:M%C3%A5rten_Eskil_Winge_-_Tor%27s_Fight_with_the_Giants_-_Google_Art_Project.jpg"
  },
+ "treasure-ship": {
+  "title": "The Treasure Ship",
+  "artist": "Utagawa Hiroshige",
+  "year": "c. 1840",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Takarabune_by_Hiroshige.png"
+ },
  "triumph-of-death": {
   "title": "The Triumph of Death",
   "artist": "Pieter Bruegel the Elder",
@@ -3022,6 +3113,13 @@
   "year": "1799",
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:Plate_42_from_%27Los_Caprichos%27-_Thou_who_canst_not_(Tu_que_no_puedes.)_MET_DP816982.jpg"
+ },
+ "urashima": {
+  "title": "Urashima Tarō Returning on the Turtle",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1882",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Urashima_Taro_Returning_on_the_Turtle_LACMA_M.84.31.349.jpg"
  },
  "vacuum-philosopher": {
   "title": "An Experiment on a Bird in the Air Pump",

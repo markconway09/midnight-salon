@@ -101,8 +101,8 @@ describe('Drink', () => {
   });
   it('Lady Lilith makes it 1 more for your other cards, for each of her', () => {
     const g = lab(), foe = put(g, 1, 'great-bouquet'); put(g, 0, 'lady-lilith', 1);
-    expect(g.raw(play(g, 0, 'consequences'))).toBe(power('consequences') + 2); expect(g.raw(foe)).toBe(power('great-bouquet') - 2);
-    put(g, 0, 'lady-lilith', 1); const b = play(g, 0, 'consequences'); expect(g.raw(b)).toBe(power('consequences') + 3);
+    expect(g.raw(play(g, 0, 'love-and-pain'))).toBe(power('love-and-pain') + 4); expect(g.raw(foe)).toBe(power('great-bouquet') - 4);
+    put(g, 0, 'lady-lilith', 1); const b = play(g, 0, 'love-and-pain'); expect(g.raw(b)).toBe(power('love-and-pain') + 5);
     const theirs = put(g, 1, 'stroller', 2); put(g, 0, 'sunflowers', 2); g.drink(theirs, 1); expect(g.raw(theirs)).toBe(power('stroller') + 1);
   });
 });
@@ -145,10 +145,8 @@ describe('the Revenants', () => {
     const g = lab(), lost = Array.from({ length: 12 }, () => bury(g, 0, 'old-shoes')), j = play(g, 0, 'last-judgment');
     const back = lost.filter((c) => c.room >= 0); expect(back).toHaveLength(11); expect(lost[0].room).toBe(-1); expect(g.table(0)).toContain(j); expect(g.table(0)).toHaveLength(12);
   });
-  it('the Gravedigger exhumes any lost card, in his own room, and Alcestis her 3-Cost ones', () => {
-    const dug = new Set<string>();
-    for (let seed = 1; seed < 30; seed++) { const g = lab(); g.s.rng = seed * 7919; const lost = ['great-bouquet', 'falling-icarus', 'old-shoes'].map((id) => bury(g, 0, id)); play(g, 0, 'gravedigger', 1); const back = lost.filter((c) => c.room >= 0); expect(back.map((c) => [c.room, c.risen])).toEqual([[1, true]]); dug.add(back[0].def); }
-    expect(dug.size).toBe(3);
+  it('the Gravedigger exhumes your strongest lost card, in his own room, and Alcestis her 3-Cost ones', () => {
+    for (let seed = 1; seed < 12; seed++) { const g = lab(); g.s.rng = seed * 7919; const lost = ['falling-icarus', 'great-bouquet', 'old-shoes'].map((id) => bury(g, 0, id)); play(g, 0, 'gravedigger', 1); expect(lost.map((c) => c.room)).toEqual([-1, 1, -1]); expect(lost[1].risen).toBe(true); }
     const g = lab(); bury(g, 0, 'great-bouquet');
     const three = bury(g, 0, 'emperor-returns'); play(g, 0, 'alcestis', 0); expect([three.room, g.raw(three)]).toEqual([0, power('emperor-returns') + 6]);
   });
@@ -156,7 +154,7 @@ describe('the Revenants', () => {
 
 describe('the Sanguine', () => {
   it('Lamia grows whenever a card of yours weakens an enemy one, once for each', () => {
-    const g = lab(), l = put(g, 0, 'lamia', 1); put(g, 1, 'sunflowers'); put(g, 1, 'old-shoes'); play(g, 0, 'consequences'); expect(g.raw(l)).toBe(power('lamia') + 1);
+    const g = lab(), l = put(g, 0, 'lamia', 1); put(g, 1, 'sunflowers'); put(g, 1, 'old-shoes'); play(g, 0, 'love-and-pain'); expect(g.raw(l)).toBe(power('lamia') + 1);
     play(g, 0, 'sebastian'); expect(g.raw(l)).toBe(power('lamia') + 3);
     const mine = put(g, 0, 'stroller', 2); g.buff(mine, -1, l); expect(g.raw(l)).toBe(power('lamia') + 3);
   });
@@ -180,8 +178,8 @@ describe('the Sanguine', () => {
     const early = lab('quiet-town', 4), e = bury(early, 0, 'drowned-ghost'); hour(early); expect(e.room).toBe(-1);
   });
   it('the Voivode counts all the Power your cards have taken, however they did it', () => {
-    const g = lab(); put(g, 1, 'great-bouquet'); play(g, 0, 'consequences'); play(g, 0, 'philtre-maker'); expect(g.player(0).stats.drained).toBe(4);
-    expect(g.raw(play(g, 0, 'voivode', 1))).toBe(power('voivode') + 4); expect(g.player(1).stats.drained).toBe(0);
+    const g = lab(); put(g, 1, 'great-bouquet'); play(g, 0, 'love-and-pain'); play(g, 0, 'philtre-maker'); expect(g.player(0).stats.drained).toBe(6);
+    expect(g.raw(play(g, 0, 'voivode', 1))).toBe(power('voivode') + 6); expect(g.player(1).stats.drained).toBe(0);
   });
 });
 

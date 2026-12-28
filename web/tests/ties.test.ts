@@ -96,7 +96,9 @@ describe('a card that says “card(s)” hits every one that ties', () => {
   it('here', () => {
     let g = lab(), own = plain(g, 0, 0, 1, 1, 6);
     play(g, 0, 'alchemist'); expect(powers(g, own)).toEqual([6, 6, 6]);
-    g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'second-thoughts'); expect(own.map((c) => c.repaints)).toEqual([1, 1, 0]);
+    // Now and then the first one turns into a card whose Unveil sends the second one away, so this looks at a lot of them.
+    const painted = Array.from({ length: 30 }, (_, i) => { g = lab(); g.s.rng = (i + 1) * 7919; own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'second-thoughts'); return own.map((c) => c.repaints).join(); });
+    expect(painted.filter((x) => x === '1,1,0').length).toBeGreaterThan(20);
     g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'watching-eye'); expect(powers(g, own)).toEqual([4, 4, 6]);
     g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'upside-down'); expect(own.map((c) => c.distorts)).toEqual([1, 1, 0]);
     g = lab(); own = plain(g, 0, 0, 2, 2, 6); play(g, 0, 'lute-player'); expect(where(own)).toEqual([-1, -1, 0]); expect(g.player(0).hand).toHaveLength(2);

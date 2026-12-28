@@ -52,7 +52,7 @@ function score(g: Game, side: Side): number {
   if (left > 0) for (const w of me.vows) if (w.what !== 'stone' && w.what !== 'burn') v += 0.004 * (Number(w.what) || 3);
   for (const c of g.table(side)) {
     const d = g.def(c);
-    if (c.def === 'puck' || c.def === 'proteus' || c.def === 'fifth-seal') v += 0.01 * left;
+    if (['puck', 'proteus', 'fifth-seal', 'ground-spider', 'benkei', 'scheherazade'].includes(c.def)) v += 0.01 * left;
     if (d.touch && !c.touched) v += 0.001 * left;
     if (d.commission && !c.done) v += 0.004 * left + (0.04 * c.progress) / d.commission.goal;
   }
@@ -64,7 +64,7 @@ function score(g: Game, side: Side): number {
   if (lady && left > 0) v += 0.025 * me.senses.length + (me.hand.includes(lady) ? 0.03 + 0.02 * me.senses.length : 0);
   v += 0.008 * me.calls.filter((x) => x.hour >= g.s.hour).length;
   for (const room of g.s.rooms) if (room.lock[other(side)] === g.s.hour) v += 0.03;
-  if (left > 0) for (const room of g.s.rooms) if (room.snares.some((x) => x.side !== side && x.hour === g.s.hour)) v += 0.03;
+  if (left > 0) for (const room of g.s.rooms) if (room.snares.some((x) => x.side !== side)) v += 0.03;
   return v;
 }
 

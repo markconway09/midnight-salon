@@ -26,10 +26,10 @@ const P = (id: string) => CARDS[id].power, C = (id: string) => CARDS[id].cost;
 const kinds = (g: Game, c: string | Card, room = 0) => g.clashes(typeof c === 'string' ? g.make(0, c) : c, room).map((x) => x.what);
 
 describe('the Prophecy of Fire', () => {
-  /** Hour 4, with the fire waiting in the first room for the other side's next card. */
-  const lit = (...open: string[]) => { const g = lab(...open); play(g, 0, ['prophecy-fire']); expect(g.s.hour).toBe(4); return g; };
+  /** The last hour, with the fire waiting in the first room for the other side's next card. */
+  const lit = (...open: string[]) => { const g = lab(...open); play(g, 0, ['prophecy-fire']); while (g.s.hour < 6) g.resolve([[], []]); return g; };
   const next = (g: Game, side: Side, ...plays: [string, number][]) => { const cs = plays.map(([id]) => g.give(side, id)!), plan: Intent[] = cs.map((c, i) => ({ type: 'play', uid: c.uid, room: plays[i][1] })); g.player(side).candles = 40; g.resolve(side ? [[], plan] : [plan, []]); expect(problems(g.s)).toEqual([]); return cs; };
-  it('destroys the first card the other side plays there the hour after, once its Unveil has happened', () => {
+  it('destroys the first card the other side plays there in the last hour, once its Unveil has happened', () => {
     const g = lit(), held = g.give(1, 'medusa')!, here = put(g, 1, 'milkmaid'), was = g.raw(held);
     const [a, b] = next(g, 1, ['milkmaid', 0], ['milkmaid', 0]);
     expect([a.room, b.room, here.room]).toEqual([-1, 0, 0]); expect(g.player(1).destroyed).toEqual([a]); expect(g.raw(held)).toBeGreaterThan(was); expect(g.s.rooms[0].snares).toEqual([]);
@@ -38,9 +38,12 @@ describe('the Prophecy of Fire', () => {
     const g = lit(); g.arrive(1, 'goose', 0); const [own] = next(g.clone(), 0, ['milkmaid', 0]); expect(own.room).toBe(0);
     const [, away, late] = next(g, 1, ['call-the-hounds', 0], ['milkmaid', 1], ['old-shoes', 0]); expect([away.room, late.room]).toEqual([1, -1]); expect(g.at(0, 1).map((c) => c.def)).toEqual(['goose']);
   });
-  it('is gone an hour later, and does nothing in the last one', () => {
-    const g = lit(); g.resolve([[], []]); expect(kinds2(g, 1, 'milkmaid')).toEqual([]); expect(next(g, 1, ['milkmaid', 0])[0].room).toBe(0);
-    const h = lab(); h.s.hour = 6; h.recording = true; const c = h.give(0, 'prophecy-fire')!; h.player(0).candles = 9; h.resolve([[{ type: 'play', uid: c.uid, room: 0 }], []]); expect(h.events.some((e) => e.t === 'snare')).toBe(false);
+  it('waits until the last hour, and starts at once if it’s played in it', () => {
+    const g = lab(); play(g, 0, ['prophecy-fire']); expect(kinds2(g, 1, 'milkmaid')).toEqual([]); expect(next(g, 1, ['milkmaid', 0])[0].room).toBe(0); expect(g.s.rooms[0].snares).toHaveLength(1);
+    for (const first of [0, 1] as Side[]) {
+      const h = lab(); h.s.hour = 6; h.s.first = first; const c = h.give(0, 'prophecy-fire')!, m = h.give(1, 'milkmaid')!; h.player(0).candles = h.player(1).candles = 9;
+      h.resolve([[{ type: 'play', uid: c.uid, room: 0 }], [{ type: 'play', uid: m.uid, room: 0 }]]); expect(m.room, `side ${first} reveals first`).toBe(first ? 0 : -1);
+    }
   });
   const kinds2 = (g: Game, side: Side, id: string, room = 0) => g.clashes(g.make(side, id), room).map((x) => x.what);
   it('is said before you play a card there, for as long as it’s true', () => {
@@ -52,8 +55,8 @@ describe('the Prophecy of Fire', () => {
   it('is stopped by whatever keeps cards from being destroyed, and spent on that one', () => {
     const g = lit(); put(g, 1, 'saint-florian'); expect(kinds2(g, 1, 'milkmaid')).toEqual([]); const [a] = next(g, 1, ['milkmaid', 0]); expect(a.room).toBe(0); expect(g.s.rooms[0].snares).toEqual([]);
   });
-  it('doesn’t reach a card that stays face down', () => {
-    const g = lit(); g.s.veil = { hour: 4, by: 0 }; expect(kinds2(g, 1, 'milkmaid')).toEqual(['veil']); const [a] = next(g, 1, ['milkmaid', 0]); expect([a.room, a.veiled]).toEqual([0, true]);
+  it('doesn’t reach a card that was played earlier and stayed face down', () => {
+    const g = lab(); play(g, 0, ['prophecy-fire']); g.s.veil = { hour: 4, by: 0 }; expect(kinds2(g, 1, 'milkmaid')).toEqual(['veil']); const [a] = next(g, 1, ['milkmaid', 0]); expect([a.room, a.veiled]).toEqual([0, true]);
     while (!g.s.result) g.resolve([[], []]); expect([a.room, a.revealed]).toEqual([0, true]);
   });
 });

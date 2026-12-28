@@ -460,3 +460,17 @@ room.copyists-room|Louis Beroud - les copistes Louvre 1909.jpg|The Copyists in t
 room.plaster-casts|Christen Købke - The View of the Plaster Cast Collection at Charlottenborg Palace.jpg|View of the Plaster Cast Collection at Charlottenborg|Christen Købke|1830|0,.24,1,1920
 gilder|Herman Doomer (born about 1595, died 1650) MET DP145921.jpg|Portrait of Herman Doomer (The Gilder)|Rembrandt|1640|0.06,0.08,0.88
 saint-florian|Francesco del Cossa, Saint Florian, c. 1473-1474, NGA 368.jpg|Saint Florian|Francesco del Cossa|c. 1473–74|0.1,0.075,0.8,arch
+plate-ghost|Hokusai Sarayashiki.jpg|The Mansion of the Plates|Katsushika Hokusai|c. 1831|.15,0,.85
+fuji-lake|冨嶽三十六景 甲州三坂水面-Reflection in Lake at Misaka in Kai Province (Kōshū Misaka suimen), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei) MET DP140993.jpg|Reflection in the Lake at Misaka in Kai Province|Katsushika Hokusai|c. 1830–32|.3,.02,.49,1920
+sudden-shower|Utagawa Hiroshige (the first) - Shono from the Fifty-three Stations on Tokaido Highway, Hoeido version - Google Art Project.jpg|Sudden Shower at Shōno|Utagawa Hiroshige|c. 1833–34|.18,.03,.47,1920
+nihonbashi|Hiroshige le pont Nihonbashi à l'aube.jpg|Nihonbashi: Morning Scene|Utagawa Hiroshige|c. 1833–34|.24,0,.5,1920
+treasure-ship|Takarabune by Hiroshige.png|The Treasure Ship|Utagawa Hiroshige|c. 1840|.24,0,.524,1920
+ground-spider|Yoshitoshi The Ground Spider.jpg|Minamoto no Yorimitsu Cuts at the Ground Spider|Tsukioka Yoshitoshi|1892|.1,.08,.82
+hannya|Hokusai, The laughing demon cph.3g08747.jpg|The Laughing Demoness|Katsushika Hokusai|c. 1831|.13,.05,.85
+frog-hare|Chouju sumou.jpg|Scroll of Frolicking Animals|Attributed to Toba Sōjō|12th–13th century|.02,0,.475
+benkei|The moonlight fight between Yoshitsune and Benkei on the Gojobashi,Kyoto.jpg|Gojō Bridge, an Episode from the Life of Yoshitsune|Utagawa Kuniyoshi|c. 1839|.01,0,.356,2560
+musashi|Miyamoto-Musashi-Attacking-Giant-Whale-Utagawa-Kuniyoshi.png|Miyamoto Musashi Attacking the Giant Whale|Utagawa Kuniyoshi|c. 1847–50|.43,0,.225,2560
+urashima|Urashima Taro Returning on the Turtle LACMA M.84.31.349.jpg|Urashima Tarō Returning on the Turtle|Tsukioka Yoshitoshi|1882|.25,.03,.53,1920
+oniji|Toshusai Sharaku- Otani Oniji, 1794.jpg|Ōtani Oniji III as Yakko Edobei|Tōshūsai Sharaku|1794|.05,.04,.9
+lantern-ghost|Katsushika Hokusai - The Lantern Ghost, Iwa - Google Art Project.jpg|The Lantern Ghost, Oiwa|Katsushika Hokusai|c. 1831|.07,.08,.9
+tamamo|玉藻前と三浦介-The Warrior Miura-no-suke Confronting the Court Lady Tamamo-no-mae as She Turns into an Evil Fox with Nine Tails MET DP135896.jpg|Miura-no-suke Confronting Tamamo-no-mae|Yashima Gakutei|late 1820s|.06,.05,.6,1920

@@ -109,8 +109,8 @@ describe('spending every candle', () => {
     const h = lab(); expect(h.raw(play(h, 0, 'blind-leading', 1, 3))).toBe(P('blind-leading'));
     const v = lab(3); v.player(0).stats.full = 2; const c = play(v, 0, 'venice', 0, 0); expect(v.raw(c)).toBe(P('venice') + 2 * 3);
   });
-  it('the Magi only pay for a perfect record', () => {
-    for (const [full, spare, bonus] of [[3, 0, 2], [2, 0, 0], [3, 1, 0]]) { const g = lab(4); g.player(0).stats.full = full; play(g, 0, 'magi', 0, spare); expect(g.player(0).bonus).toBe(bonus); }
+  it('Tamamo-no-Mae only pays for a perfect record', () => {
+    for (const [full, spare, bonus] of [[3, 0, 2], [2, 0, 0], [3, 1, 0]]) { const g = lab(4); g.player(0).stats.full = full; play(g, 0, 'tamamo', 0, spare); expect(g.player(0).bonus).toBe(bonus); }
   });
   it('can be done by burning what’s left', () => {
     const g = lab(), a = put(g, 0, 'old-shoes'); g.s.rooms[0].line[0].push(a.uid); play(g, 0, 'foxfires', 0, 2);
