@@ -284,7 +284,7 @@ export function shelvesScreen(place: 'regular' | 'online' | 'decks'): HTMLElemen
     const y = wall.isConnected ? wall.scrollTop : undefined;
     // The deck you've changed may have left the shelf you took it from.
     if (stood && !decksOf(stood).some((d) => d.id === taken) && stood !== 'yours') stood = from === 'random' ? null : from;
-    root.replaceChildren(build ? signs(tr('Build decks'), '#menu', finder, h('button.quiet', { onclick: pasteCode }, tr('Paste a deck code'))) : signs(online ? tr('Online match') : tr('Regular match'), '#play', finder), h('div.library-body', null, wall, desk));
+    root.replaceChildren(build ? signs(tr('Build decks'), '#menu', finder, h('button.quiet', { onclick: pasteCode }, tr('Paste a deck code')), h('button.quiet', { onclick: () => { location.hash = '#test-match'; }, title: tr('Try any card on a table of your own, where you play both sides') }, tr('Testing room'))) : signs(online ? tr('Online match') : tr('Regular match'), '#play', finder), h('div.library-body', null, wall, desk));
     fillWall(); lay();
     if (y !== undefined) wall.scrollTop = y;
     else requestAnimationFrame(() => (stood ? [...books].find(([, id]) => id === taken)?.[0] : from && bays.get(from))?.scrollIntoView({ block: 'nearest' }));

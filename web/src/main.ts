@@ -6,6 +6,7 @@ import './style.css';
 import { tr, trn } from './lang';
 import { augmenting, boostsOf, botDraft, botGifts, drafted, enhanced, enhancing, LIVES, record } from './engine/draft';
 import { log } from './net/backend';
+import { Bench } from './net/bench';
 import { LocalTable, type Table } from './net/table';
 import { stepBack } from './ui/back';
 import { hideTip, watchRightClicks } from './ui/card';
@@ -61,6 +62,14 @@ function startMatch(): void {
     if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
     return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, home: tr('Main menu'), ready: ready.then(() => introduce(mine)), leave: () => { location.hash = '#menu'; }, again: startMatch, finished: (won) => pathAfter(mine, !!won) });
   });
+}
+
+/** The testing room: both sides are yours, every card is there, and nothing counts. */
+function startTesting(): void {
+  table?.close();
+  tidyUp();
+  const back = () => { location.hash = '#decks'; };
+  void curtainTo(app, (ready) => matchScreen(table = new Bench(), [], { deckName: tr('Testing room'), home: tr('Back to your decks'), ready, leave: back, again: back }));
 }
 
 /** The first match of a new player. It leads to the menu, and never comes back. */
@@ -123,6 +132,7 @@ const routes: Record<string, () => void> = {
   '#draft': () => show(() => draftScreen()),
   '#match': startMatch,
   '#draft-match': startDraftMatch,
+  '#test-match': () => (store.onboarding ? location.replace('#menu') : startTesting()),
   '#tutorial-match': startTutorial,
   '#decks': () => (store.onboarding ? location.replace('#menu') : show(() => shelvesScreen('decks'))),
   '#edit': () => (store.onboarding ? location.replace('#menu') : show(() => editScreen(location.hash.split('=')[1] ?? 'new'))),
@@ -134,7 +144,7 @@ const routes: Record<string, () => void> = {
 let at = '';
 function route(): void {
   wander(location.hash, at);
-  if (!/^#(decks|edit|regular|online)\b(?!-)/.test(location.hash)) leaveShelf();
+  if (!/^#(decks|edit|regular|online|test-match)\b(?!-)/.test(location.hash)) leaveShelf();
   at = location.hash;
   if (!location.hash.endsWith('match')) { table?.close(); table = null; music.scene('menu'); }
   (routes[location.hash.split('=')[0]] ?? routes['#menu'])();

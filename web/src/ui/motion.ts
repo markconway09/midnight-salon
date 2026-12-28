@@ -151,26 +151,36 @@ export function tilt(el: HTMLElement, leaf: HTMLElement): void {
 }
 
 /**
- * Carry a card on a spring. It trails behind the pointer, leans into the direction it's going,
- * and keeps swinging a little after you stop, so it feels like something held by one corner.
+ * Carry a card. The spot you took hold of stays under the pointer from the first moment, without any lag.
+ * Only the lean is on a spring: it chases the pointer's speed and swings a little after you stop, so it feels like something held by one corner.
+ * `was` is where the card was seen when you took hold of it, at `x0`, `y0`.
  */
-export function carry(el: HTMLElement, leaf: HTMLElement): { to(dx: number, dy: number): void; drop(): void } {
-  let tx = 0, ty = 0, x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0, wx = 0, wy = 0, last = performance.now(), frame = 0;
+export function carry(el: HTMLElement, leaf: HTMLElement, was: DOMRect, x0: number, y0: number): { to(x: number, y: number): void; drop(): void } {
+  settle(el);
+  el.style.transformOrigin = '50% 50%'; el.style.transform = '';
+  const [cx, cy] = middle(was), [hx, hy] = middle(el.getBoundingClientRect()), gx = x0 - cx, gy = y0 - cy, begun = performance.now();
+  // It may already be leaning towards the pointer.
+  let ax = -24 * (parseFloat(el.style.getPropertyValue('--py')) || 0), ay = 24 * (parseFloat(el.style.getPropertyValue('--px')) || 0);
+  let tx = x0, ty = y0, x = x0, y = y0, vx = 0, vy = 0, wx = 0, wy = 0, last = begun, frame = 0;
+  const hang = (now: number) => {
+    const t = calm.matches ? 1 : Math.min(1, (now - begun) / 130), s = 1 + 0.16 * (1 - (1 - t) ** 3);
+    el.style.transform = `translate(${tx - gx * s - hx}px,${ty - gy * s - hy}px) scale(${s})`;
+  };
   const step = (now: number) => {
-    const still = calm.matches, n = 4, dt = Math.min(0.034, (now - last) / 1000) / n;
+    const n = 4, dt = Math.max(0, Math.min(0.034, (now - last) / 1000)) / n;
     last = now;
     for (let i = 0; i < n; i++) {
       vx += ((tx - x) * 620 - vx * 40) * dt; vy += ((ty - y) * 620 - vy * 40) * dt;
       x += vx * dt; y += vy * dt;
-      // The lean chases the speed on a looser spring, which is what makes it swing.
       wx += ((clamp(-vy / 26, 34) - ax) * 170 - wx * 13) * dt; wy += ((clamp(vx / 26, 38) - ay) * 170 - wy * 13) * dt;
       ax += wx * dt; ay += wy * dt;
     }
-    if (still) { x = tx; y = ty; ax = ay = 0; }
-    el.style.transform = `translate(${x}px,${y}px) scale(1.16)`;
+    if (calm.matches) ax = ay = 0;
+    hang(now);
     pose(el, leaf, ax, ay, ay * 0.3, clamp(-ay * 0.22, 8));
     frame = requestAnimationFrame(step);
   };
+  hang(begun);
   frame = requestAnimationFrame(step);
-  return { to: (dx, dy) => { tx = dx; ty = dy; }, drop: () => { cancelAnimationFrame(frame); el.style.transform = ''; relax(el, leaf); } };
+  return { to: (px, py) => { tx = px; ty = py; hang(performance.now()); }, drop: () => { cancelAnimationFrame(frame); el.style.transform = el.style.transformOrigin = ''; relax(el, leaf); } };
 }

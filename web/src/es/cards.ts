@@ -4,7 +4,7 @@
 type Texts = Record<string, readonly [name: string, text: string]>;
 
 export const CARDS_ES: Texts = {
-  'lamp-keeper': ['La guardiana del candil', '**Desvelo:** Tienes +1 vela la próxima hora.'],
+  'lamp-keeper': ['La guardiana del candil', '**Toque:** Tienes +1 vela la próxima hora.'],
   'goose-girl': ['La pastora de ocas', '**Desvelo:** Envía una Oca con 1 de Poder a otra sala al azar.'],
   'reverend-on-ice': ['El reverendo patinador', 'Puedes mover esta carta una vez.'],
   'street-urchin': ['El joven mendigo', '**Desvelo:** +1 de Poder por cada otra carta que tengas aquí.'],
@@ -171,7 +171,7 @@ export const CARDS_ES: Texts = {
   'print-collector': ['El coleccionista de estampas', '**En exposición:** +2 de Poder por cada Boceto que hayas jugado esta partida.'],
   'royal-conjurer': ['El mago real', '**Desvelo:** Vuelve a jugar aquí tus últimos 2 Bocetos desterrados.'],
   'scholars-vision': ['La visión del erudito', 'Repite en esta sala el último otro Boceto que hayas usado. Luego da +2 de Poder a tu carta más débil aquí.'],
-  'strike-a-light': ['Estudio a la luz de una vela', 'Tienes +2 velas la próxima hora.'],
+  'strike-a-light': ['Estudio a la luz de una vela', 'Tienes +1 vela la próxima hora.'],
   'call-the-hounds': ['La visión del cazador', '**Reúne 3.**'],
   'sleep-of-reason': ['El sueño de la razón', 'Da −2 de Poder a cada carta enemiga aquí.'],
   'way-of-flying': ['Modo de volar', 'Mueve tu carta más débil de aquí a otra sala al azar y le da +3 de Poder.'],
@@ -202,7 +202,7 @@ export const CARDS_ES: Texts = {
   david: ['David', '**Desvelo:** Destruye tu otra carta de mayor Coste aquí y gana su Poder.'],
   ogre: ['El ogro', '**Desvelo:** Destruye todas las demás cartas de Coste 1 aquí, en ambos lados.'],
   sardanapalus: ['Sardanápalo', '**Desvelo:** Destruye en todas las salas todas tus otras cartas que hagan algo al destruirse.'],
-  reaper: ['El segador', 'Tienes +1 vela la próxima hora por cada una de tus cartas destruidas en esta partida, hasta +3.'],
+  reaper: ['El segador', 'Llega aquí un Esqueleto con 3 de Poder.'],
   'falling-icarus': ['La caída de Ícaro', '**Desvelo:** Descarta tu carta de mayor Coste.'],
   'ship-of-fools': ['La nave de los locos', '**Fin de hora:** Descarta una carta al azar. Si lo has hecho, +3 de Poder.'],
   'centaur-forge': ['El centauro en la fragua', 'Cada vez que otra de tus cartas se mueve, gana +1 de Poder.'],

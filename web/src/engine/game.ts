@@ -13,6 +13,8 @@ const newPlayer = (): Player => ({
   lastDisplay: '', hunt: 0, wide: 0, playedThisHour: 0, fullHour: 0, flatHour: 0, last: 0, before: 0, safeHour: 0, safeBy: 0, vows: [], read: '', senses: [], calls: [],
 });
 
+const newRoom = (def: string): Room => ({ def, open: false, cards: [[], []], sketches: [[], []], played: [0, 0], line: [[], []], lock: [0, 0], snares: [], mark: [0, 0] });
+
 /** Costs that the Nightmare raises don't go any higher than this. */
 const TAX_TOP = 6;
 /** How often one Unveil can happen inside another of the same card, like a King Solomon who copies a King Solomon. Without an end, some would never finish. */
@@ -83,6 +85,15 @@ export class Game {
 
   constructor(public s: State, public recording = false) {}
 
+  /** A table with nothing on it, where every room is open from the start and nobody runs out of candles. */
+  static bare(seed: number, rooms?: string[]): Game {
+    const g = new Game({ bench: true, rng: seed >>> 0, nextUid: 1, hour: 1, players: [newPlayer(), newPlayer()], rooms: [], first: 0, stake: 1, pending: 0, queue: [], held: [], veil: { hour: 0, by: 0 }, house: '', result: null });
+    g.s.rooms = (rooms ?? g.shuffle(Object.keys(ROOMS)).slice(0, 3)).map((def) => ({ ...newRoom(def), open: true }));
+    for (const p of g.s.players) p.candles = p.purse = 1;
+    g.s.first = g.coin();
+    return g;
+  }
+
   static create({ seed, decks, rooms, house = '', boosts, stacked }: Setup, recording = false): Game {
     const g = new Game({
       rng: seed >>> 0, nextUid: 1, hour: 0, players: [newPlayer(), newPlayer()], rooms: [],
@@ -90,7 +101,7 @@ export class Game {
     }, recording);
     const opening = OPENING + (g.house?.cards ?? 0);
     const pool = g.shuffle(Object.keys(ROOMS));
-    g.s.rooms = (rooms ?? pool.slice(0, 3)).map((def) => ({ def, open: false, cards: [[], []], sketches: [[], []], played: [0, 0], line: [[], []], lock: [0, 0], snares: [], mark: [0, 0] }));
+    g.s.rooms = (rooms ?? pool.slice(0, 3)).map(newRoom);
     for (const side of [0, 1] as Side[]) {
       if (decks[side].length !== DECK_SIZE) throw new Error(`A deck needs ${DECK_SIZE} cards.`);
       g.s.players[side].deck = (stacked ? decks[side] : g.shuffle(decks[side])).map((id) => g.make(side, id, false)); // shuffled first, so uids say nothing about the list
@@ -416,7 +427,7 @@ export class Game {
     if (this.def(c).needsEmpty && r.cards[side].length) return tr('{card} needs a room where you have no cards.', { card: this.def(c).name });
     const cost = this.costOf(c, room);
     if (cost <= 2 && this.active('gate-angel', other(side), room)) return tr('The Gate Angel bars cards that cost 2 or less.');
-    if (cost > this.player(side).candles) return trn(cost, 'Costs {n} candle. You have {candles}.', 'Costs {n} candles. You have {candles}.', { candles: this.player(side).candles });
+    if (!this.s.bench && cost > this.player(side).candles) return trn(cost, 'Costs {n} candle. You have {candles}.', 'Costs {n} candles. You have {candles}.', { candles: this.player(side).candles });
     return null;
   }
 
@@ -578,7 +589,7 @@ export class Game {
       if (at < 0 || this.whyNotPlay(side, p.hand[at], i.room)) return false;
       const c = p.hand[at];
       const paid = this.costOf(c, i.room);
-      p.candles -= paid;
+      p.candles = Math.max(0, p.candles - paid);
       p.hand.splice(at, 1);
       c.room = i.room;
       c.revealed = false;
@@ -646,7 +657,7 @@ export class Game {
     this.step();
     // Both players draw before any card looks at the other hand, so nobody sees more than the other. The opening hand has been drawn as well.
     const drawn = ([0, 1] as Side[]).flatMap((side) => this.draw(side, s.players[side].deck.find((c) => CARDS[c.def].due === s.hour), true) ?? []);
-    for (const c of s.hour === 1 ? s.players.flatMap((p) => p.hand.slice()) : drawn) this.drawnNow(c);
+    for (const c of s.hour === 1 && !s.bench ? s.players.flatMap((p) => p.hand.slice()) : drawn) this.drawnNow(c);
     if (s.hour === 1 && this.house?.loan) {
       const lent = this.pick(STRAYS.filter((d) => d.cost >= this.house!.loan!))!.id;
       this.step();
@@ -1030,7 +1041,7 @@ export class Game {
   /** Forget everything that happened to a card on the table. */
   private refresh(c: Card): void { c.snuffed = false; c.mark = 0; c.touched = false; c.progress = 0; c.pushed = 0; c.done = false; c.stone = false; if (this.def(c).tarot) this.omen(c); }
   /** Turn up a tarot card this reader hasn't shown yet. */
-  private omen(c: Card): void {
+  omen(c: Card): void {
     const seen = c.omens ? c.omens.split(' ') : [], ids = Object.keys(ARCANA), left = ids.filter((id) => !seen.includes(id));
     c.omens = (left.length ? [this.pick(left)!, ...seen] : [this.pick(ids.filter((id) => id !== seen[0]))!]).join(' ');
   }
@@ -1229,7 +1240,7 @@ export class Game {
   private drawnNow(c: Card): void { this.by(c, () => this.def(c).onDrawn?.(this, c)); }
 
   /** Open a room. */
-  private unlock(r: number): void {
+  unlock(r: number): void {
     this.s.rooms[r].open = true;
     this.emit('open', { room: r });
     for (const side of [0, 1] as Side[]) for (const c of this.at(r, side)) if (c.revealed) this.settleDown(c);

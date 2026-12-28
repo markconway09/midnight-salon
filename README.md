@@ -253,6 +253,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/engine/house.ts` | The house rules a draft can have. |
 | `web/src/engine/bot.ts` | The three bots. They plan from the same limited view a player gets. |
 | `web/src/net/table.ts` | The `Table` interface between the match screen and whoever runs the match. |
+| `web/src/net/bench.ts` | The testing room: a `Table` where both sides are yours, with everything you can do to it and the way to undo that. |
 | `web/src/net/referee.ts` | One online match: the seats, the clock, lost connections and forfeits. It runs on the server. |
 | `web/src/net/protocol.ts`, `pack.ts` | What the game and the match server say to each other, and how an hour is made small enough to send. |
 | `web/src/net/link.ts`, `remote.ts` | The connection to the match server, which comes back by itself, and the `Table` for a match over it. |
@@ -279,6 +280,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/light.ts` | The light that brings Power on loan: the ray, the gleam over the painting, and the sum that sinks into the number. |
 | `web/src/ui/piles.ts` | The deck, lost and banished piles, and the window that shows what's in them. |
 | `web/src/ui/filters.ts` | Search, cost and ability filters for the deck builder and compendium. |
+| `web/src/ui/cabinet.ts` | The testing room's menu with every card, and the windows that replace a card or a room. |
 | `web/src/ui/order.ts` | The orders you can choose for those lists: by Cost, Power or name. |
 | `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, the auction, and the paintings and sets in your museum. |
 | `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings, and the strokes that show what a card does to another one. |
@@ -357,7 +359,7 @@ A name that's too long for its card or book is written smaller, on two lines or 
 
 ## The match server
 
-The match screen only talks to a `Table`, and only receives what that seat may see. `LocalTable` runs the match against a bot, and `RemoteTable` passes it on to the match server in `server/`.
+The match screen only talks to a `Table`, and only receives what that seat may see. `LocalTable` runs the match against a bot, and `RemoteTable` passes it on to the match server in `server/`. `Bench` is the testing room, opened from Build decks: you plan for both sides, candles don't limit you, and after dawn the night starts over. It counts for nothing, so it never touches your record, florins or museum.
 That's a Cloudflare Worker with one Durable Object for each code, and it plays the real game with the same rules (`web/src/engine/`). Nobody is sent the other player's hand, deck or plans.
 Until both turns are in, you can take yours back. The server decides whether that came in time, and the other player isn't told that you've ended your turn.
 It costs nothing while nobody is playing, and forgets a code at most an hour after it was last used.
@@ -396,6 +398,8 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 
 `opens: true` puts a card in its owner's opening hand, `due: 2` makes it the card they get in that hour, and `thrift: true` shows "Every candle spent" while the card is on the table.
 `outlook(g, card, room)` is a short line the match screen shows in each room while the player holds the card, such as who it would duel or what the Power there would add up to.
+`met(g, card, room)` says whether what a card asks for is true right now. In the hand, the card then stands in blue candlelight. Without it, a good `outlook` does the same.
+`gains(g, card)` is the Power a counting card would gain right now, shown under its Power in the hand.
 
 A card that makes other cards lists them in `MAKES`, so its info window shows them. `brings` shuffles cards into its owner's deck before the match, and
 `g.repaint(card)` turns a card into a random painting that costs 1 more, and `g.transform(card, id)` into a particular one. Both keep the Power it gained or lost.

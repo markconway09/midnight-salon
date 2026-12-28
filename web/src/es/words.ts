@@ -5,6 +5,14 @@ import { PAINTERS } from './art';
 
 export const WORDS: Record<string, string> = {
   ...PAINTERS,
+  // ---- the testing room
+  'Testing room': 'Sala de pruebas', 'Try any card on a table of your own, where you play both sides': 'Prueba cualquier carta en una mesa propia, donde juegas con los dos lados',
+  'Back to your decks': 'Volver a tus mazos', 'The other side': 'El otro lado', 'All cards': 'Todas las cartas', 'Every deck': 'Todos los mazos', 'Ready-made decks': 'Mazos ya hechos',
+  'Clear all': 'Quitar todo', Replace: 'Cambiar', 'Replace {card} with…': 'Cambiar {card} por…', 'Search rooms': 'Buscar salas', 'No rooms match.': 'Ninguna sala coincide.',
+  'Drag a card to either side of a room, to a hand, or onto a deck.': 'Arrastra una carta a cualquier lado de una sala, a una mano o encima de un mazo.',
+  'Drag cards from “All cards” to either side of a room, then end the hour. Right-click an empty space to summon a goose.': 'Arrastra cartas desde «Todas las cartas» a cualquier lado de una sala y termina la hora. Clic derecho en un hueco para invocar una oca.',
+  'There’s no space left on that side.': 'No queda espacio en ese lado.', 'A bare table again, in the same rooms.': 'La mesa vuelve a estar vacía, en las mismas salas.',
+  'Dawn. The night starts over, and everything stays where it is.': 'Amanece. La noche vuelve a empezar y todo se queda donde está.',
   // ---- how things stand for a card
   'Nobody to duel here yet': 'Aún no hay con quién batirse aquí',
   'Faces {card}, {a} against {b}': 'Frente a {card}, {a} contra {b}',
@@ -58,7 +66,8 @@ export const WORDS: Record<string, string> = {
   'It will be destroyed': 'Se destruirá', '{cards} will destroy it': '{cards} la destruirá',
   '{cards} won’t let your cards be moved': '{cards} no deja que se muevan tus cartas',
   '{cards} won’t let your cards be destroyed': '{cards} no deja que se destruyan tus cartas',
-  '{n} of your cards destroyed so far': 'Cartas tuyas destruidas hasta ahora: {n}',
+  'No space for a Skeleton here': 'No hay espacio para un Esqueleto aquí',
+  'Would gain +{n} Power right now': 'Ahora mismo ganaría +{n} de Poder',
   'Would copy {card}': 'Copiaría {card}', 'You haven’t played another card yet': 'Aún no has jugado otra carta',
   'It will change sides': 'Cambiará de lado',
   'This card can’t move this hour.': 'Esta carta no se puede mover esta hora.',

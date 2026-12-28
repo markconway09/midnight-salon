@@ -1,7 +1,7 @@
 import { tr, trn } from '../lang';
 import { AUGMENTS } from './augments';
 import type { Game } from './game';
-import { type Archetype, type Card, type Notice, type Side, ROOM_SPACES, other } from './types';
+import { type Archetype, type Card, type Notice, type Player, type Side, ROOM_SPACES, other } from './types';
 
 /** What a card does for as long as it's on the table. */
 export interface Display {
@@ -102,6 +102,13 @@ export interface CardDef {
    * what its player can see. `at` is a card it's about.
    */
   outlook?(g: Game, c: Card, room: number): { text: string; good?: boolean; at?: number } | undefined;
+  /**
+   * Whether what this card asks for is true right now, if it's played in that room. In your hand it then stands in blue candlelight.
+   * A card without this that has an `outlook` goes by whether that one is good.
+   */
+  met?(g: Game, c: Card, room: number): boolean;
+  /** For cards that grow with something you count: the Power it would gain right now. Shown on it while it's in your hand. */
+  gains?(g: Game, c: Card): number;
   costShift?(g: Game, c: Card): number;
   /** When its player can move it by hand: one time, every hour, or in the hour after they Gather. */
   mobile?: 'once' | 'always' | 'gathered';
@@ -159,7 +166,7 @@ const sketch = (id: string, name: string, cost: number, tags: Archetype[], text:
   card(id, name, cost, 0, ['Sketchbook', ...tags], text, { sketch: use, ...rules });
 const kind = (rules: Partial<CardDef>) => {
   const keys = Object.keys(rules);
-  return { plain: !keys.length, later: keys.some((k) => !['unveil', 'sketch', 'shifts', 'costShift', 'needsEmpty', 'brings', 'hushes', 'pledges', 'handStart', 'tarot', 'opens', 'due', 'onDrawn', 'outlook', 'digs', 'kept'].includes(k)) };
+  return { plain: !keys.length, later: keys.some((k) => !['unveil', 'sketch', 'shifts', 'costShift', 'needsEmpty', 'brings', 'hushes', 'pledges', 'handStart', 'tarot', 'opens', 'due', 'onDrawn', 'outlook', 'met', 'gains', 'digs', 'kept'].includes(k)) };
 };
 
 /** Promise Power to the next card you play. A second promise from the same card adds to the first. */
@@ -226,8 +233,8 @@ const last = (g: Game, c: Card, room: number): Card | undefined => {
 
 // ---- Cost 1 ---------------------------------------------------------------------------------------
 
-card('lamp-keeper', 'Lamp Keeper', 1, 1, ['Candlelight', 'Grand Works'], '**Unveil:** You have +1 candle next hour.', {
-  unveil: (g, c) => { g.candles(c.owner, 1); },
+card('lamp-keeper', 'Lamp Keeper', 1, 2, ['Candlelight', 'Grand Works', 'Meddlers'], '**Touch:** You have +1 candle next hour.', {
+  touch: (g, c) => { g.candles(c.owner, 1); },
 });
 card('goose-girl', 'Goose Girl', 1, 2, ['Crowd'], '**Unveil:** Send a 1-Power Goose to another random room.', {
   unveil: (g, c) => {
@@ -356,7 +363,7 @@ card('sower', 'The Sower', 2, 2, ['Candlelight', 'Grand Works'], '**Unveil:** Yo
 
 // ---- Cost 3 ---------------------------------------------------------------------------------------
 
-card('orrery-master', 'Orrery Master', 4, 5, ['Candlelight', 'Grand Works', 'Patrons'], '**Unveil:** Sets your candles to this card’s Power. They go up by 1 every hour from there.', {
+card('orrery-master', 'Orrery Master', 5, 5, ['Candlelight', 'Grand Works', 'Patrons'], '**Unveil:** Sets your candles to this card’s Power. They go up by 1 every hour from there.', {
   unveil: (g, c) => g.pace(c.owner, g.power(c)),
   outlook: (g, c) => {
     if (c.revealed || g.s.hour >= g.dawn) return undefined;
@@ -792,7 +799,7 @@ sketch('scholars-vision', 'The Scholar’s Vision', 1, [], 'Repeat the last othe
   if (last) { g.emit('sketch', { uid: c.uid, def: last.def }); CARDS[last.def].sketch!(g, c); }
   g.buffEach(g.one(g.weakest(mine(g, c))), 2);
 });
-sketch('strike-a-light', 'Study by Candlelight', 1, ['Candlelight'], 'You have +2 candles next hour.', (g, c) => g.candles(c.owner, 2));
+sketch('strike-a-light', 'Study by Candlelight', 1, ['Candlelight'], 'You have +1 candle next hour.', (g, c) => g.candles(c.owner, 1));
 sketch('call-the-hounds', 'The Hunter’s Vision', 1, ['Wild Hunt'], '**Gather 3.**', (g, c) => g.gather(c.owner, 3));
 sketch('sleep-of-reason', 'The Sleep of Reason', 2, ['Blight'], 'Give each enemy card here −2 Power.', (g, c) => { for (const e of g.enemies(c)) g.buff(e, -2, c); });
 sketch('way-of-flying', 'A Way of Flying', 1, ['Wayfarers'], 'Move your weakest card here to another random room and give it +3 Power.', (g, c) => {
@@ -873,9 +880,9 @@ card('ogre', 'The Ogre', 3, 5, ['Embers', 'Wardens'], '**Unveil:** Destroy every
 card('sardanapalus', 'Sardanapalus', 4, 6, ['Embers', 'Echo'], '**Unveil:** Destroy all your other cards that do something when they’re destroyed, in every room.', {
   unveil: (g, c) => { for (const x of g.table(c.owner)) if (x.uid !== c.uid && (g.def(x).onDestroyed || g.def(x).slips || (g.has(x, 'insured') && !x.claimed))) g.destroy(x, c); },
 });
-sketch('reaper', 'The Reaper', 1, ['Embers', 'Candlelight'], 'You have +1 candle next hour for each of your cards destroyed this game, up to +3.', (g, c) => {
-  const n = Math.min(3, g.player(c.owner).stats.destroyed); if (n) g.candles(c.owner, n);
-}, { outlook: (g, c) => { const n = g.player(c.owner).stats.destroyed; return { text: trn(n, '{n} of your cards destroyed so far', '{n} of your cards destroyed so far'), good: n > 1 }; } });
+sketch('reaper', 'The Reaper', 1, ['Embers', 'Crowd'], 'A 3-Power Skeleton arrives here.', (g, c) => { g.arrive(c.owner, 'skeleton', g.spot(c)); }, {
+  outlook: (g, c, room) => (room < 0 || g.hasSpace(room, c.owner) ? undefined : { text: tr('No space for a Skeleton here') }),
+});
 card('falling-icarus', 'The Fall of Icarus', 3, 9, ['Vanitas'], '**Unveil:** Discard your highest-Cost card.', {
   unveil: (g, c) => { discardAll(g, dearest(g, c)); },
 });
@@ -1598,12 +1605,43 @@ const RUNES = ['rune-ash', 'rune-wolf', 'rune-steed'];
 /** Cards that other cards make, so a card's info can show them. */
 export const MAKES: Record<string, string[]> = {
   desire: SENSES, ...Object.fromEntries(SENSES.map((id) => [id, ['desire']])), scheherazade: TALES, mephistopheles: ['pact'], sibyl: PROPHECIES, 'rune-wanderer': RUNES, 'rocs-egg': ['roc'], simoom: ['rubble'], 'king-of-kings': ['rubble'],
-  'bewitched-man': ['lamp-demon'], 'goose-girl': ['goose'], 'smiling-spider': ['crying-spider'], 'owl-crone': ['hex'], 'carnival-crowd': ['reveller'], 'bone-spectre': ['skeleton'], 'skeleton-painter': ['skeleton'], 'mother-bear': ['cub'],
+  'bewitched-man': ['lamp-demon'], 'goose-girl': ['goose'], 'smiling-spider': ['crying-spider'], 'owl-crone': ['hex'], 'carnival-crowd': ['reveller'], 'bone-spectre': ['skeleton'], reaper: ['skeleton'], 'skeleton-painter': ['skeleton'], 'mother-bear': ['cub'],
   'fairy-court': ['fairy'], sorceress: ['pig'], stonebreaker: ['rubble'], sisyphus: ['rubble'], samson: ['rubble'], 'picture-dealer': ['unsold-canvas'], 'sleeping-king': ['king-arthur'],
   ...Object.fromEntries('hunt-hounds danse-macabre wolf-rider headless-horseman night-rider triumph-of-death hunt-leader erlking call-the-hounds'.split(' ').map((id) => [id, ['wild-hunt']])),
 };
 
 for (const id of 'lute-player ballet-master snake-charmer great-wave map-maker ferryman girl-on-the-swing lady-adrift storm-tiger flying-dutchman oniji'.split(' ')) list.find((c) => c.id === id)!.shifts = true;
+
+// What cards in your hand show about themselves. Both look at the table as it would be once the cards you've already planned are up.
+const ahead = (side: 'mine' | 'theirs'): CardDef['met'] => (g, c, room) => soon(g, c, room).winning(room) === (side === 'mine' ? c.owner : other(c.owner));
+const joined: CardDef['met'] = (g, c, room) => g.count(room, c.owner) > 0, first: CardDef['met'] = (g, c, room) => g.count(room, c.owner) === 0;
+const bold: CardDef['met'] = (g, c) => g.staked(c.owner), held: CardDef['met'] = (g, c) => hand(g, c).some((x) => x.uid !== c.uid);
+const thrifty = (g: Game, c: Card, room: number) => g.player(c.owner).candles - g.costOf(c, room) <= 0;
+const MET: Record<string, CardDef['met']> = {
+  'flea-wraith': joined, vulcan: joined, minotaur: joined, 'hooded-friar': first, narcissus: first, unicorn: first,
+  'insolent-letter': bold, 'wheel-of-fortune': bold, nemesis: bold, 'card-players': bold, genie: bold, cardsharp: (g, c) => g.staked(c.owner) || g.player(other(c.owner)).raised,
+  'court-fool': ahead('theirs'), pearl: ahead('mine'), 'laughing-cavalier': ahead('mine'), 'treasure-ship': ahead('mine'),
+  ragpicker: held, miser: held, 'ship-of-fools': held, 'idle-philosopher': (g, c) => g.player(c.owner).playedThisHour === 0,
+  alchemist: (g, c, room) => soon(g, c, room).at(room, c.owner).some((x) => x.uid !== c.uid && g.raw(x) < 6),
+  'potato-supper': (g, c, room) => !soon(g, c, room).hasSpace(room, c.owner), 'three-graces': (g, c, room) => g.count(room, c.owner) === 2, 'lone-shell': (g, c, room) => g.count(room, c.owner) === 1,
+  'plate-ghost': (g, c, room) => soon(g, c, room).total(room, c.owner) < 10, 'candle-thief': (g, c) => g.player(other(c.owner)).purse > g.s.hour,
+  'blind-leading': thrifty, 'sudden-shower': (g, c, room) => thrifty(g, c, room) && hand(g, c).some((x) => x.uid !== c.uid && g.costOf(x) > 0),
+  // These only count something, so there's nothing to wait for.
+  venice: () => false, magi: () => false,
+};
+const stat = (k: keyof Player['stats'], each = 1): CardDef['gains'] => (g, c) => each * g.player(c.owner).stats[k];
+const GAINS: Record<string, CardDef['gains']> = {
+  'mad-meg': (g) => 2 * (g.s.players[0].stats.destroyed + g.s.players[1].stats.destroyed), 'pale-horse': stat('destroyed', 3), 'prima-ballerina': stat('returned', 3), 'cantina-dancer': stat('unveils'),
+  'memento-mori': stat('discarded', 2), 'print-collector': stat('sketches', 2), 'white-bull': stat('repaints', 2), 'boy-in-red': stat('distorts'), horatii: stat('duels', 2), voivode: stat('drained'), derby: stat('full'),
+  'harvest-king': (g, c) => 2 * new Set([...soon(g, c, -1).table(c.owner), c].map((x) => g.price(x))).size,
+  'grey-eyed-strategist': (g, c) => { const t = soon(g, c, -1); return 2 * t.table(c.owner).filter((x) => x.uid !== c.uid && isDisplay(t, x)).length; },
+  bookworm: (g, c) => hand(g, c).filter((x) => x.uid !== c.uid).length, 'seated-demon': (g, c) => hand(g, c).filter((x) => x.uid !== c.uid).length,
+  'night-market': (g, c) => g.player(c.owner).purse, mammon: (g, c) => 3 * Math.max(0, g.player(c.owner).candles - g.costOf(c)),
+  'old-troll': (g, c) => g.crowd(c.owner), 'ruin-gazer': (g, c) => 2 * g.player(other(c.owner)).deck.length,
+  'medal-man': (g, c) => 2 * (Number(g.staked(c.owner)) + Number(g.player(other(c.owner)).raised)),
+};
+for (const [id, met] of Object.entries(MET)) list.find((c) => c.id === id)!.met = met;
+for (const [id, gains] of Object.entries(GAINS)) list.find((c) => c.id === id)!.gains = gains;
 
 export const COLLECTION: CardDef[] = list.filter((c) => !c.token);
 /** Cards that hang on a wall, and cards that are used once. */

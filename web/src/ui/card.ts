@@ -29,6 +29,8 @@ export interface Numbers {
   why?: () => [string, number][];
   /** How far it has got with what it waits for, if that isn't a Commission: “3/5”. */
   count?: string;
+  /** The Power it would gain right now, for a card in your hand that counts something. */
+  gains?: number;
   /** What doesn't work, or is about to happen to it, in the room it's in. */
   off?: Clash[];
   /** How things stand for it, for cards that depend on something you'd otherwise have to work out. */
@@ -36,8 +38,8 @@ export interface Numbers {
 }
 /** The look one of your cards wears. */
 export const lookOf = (id: string, from?: Origin): Look => worn(store.looks, id, from);
-/** What a card's info window needs, or a window of its own to open instead. */
-type Info = { def: CardDef; n?: Numbers; open?: () => void } | null;
+/** What a card's info window needs, or a window of its own to open instead. In the testing room a card can also be swapped for another one. */
+type Info = { def: CardDef; n?: Numbers; open?: () => void; swap?: () => void } | null;
 const known = new WeakMap<Element, () => Info>();
 /** Say which card an element stands for, so right-clicking it opens that card. */
 export const infoFor = (el: Element, get: () => Info): void => { known.set(el, get); };
@@ -62,7 +64,7 @@ export function watchRightClicks(back: () => void): void {
     const x = at.closest('.detail') ? null : infoAt(at);
     hideTip();
     if (!x) { if ((e as PointerEvent).pointerType === 'mouse') back(); return; }
-    if (x.open) x.open(); else showCard(x.def, x.n);
+    if (x.open) x.open(); else showCard(x.def, x.n, x.swap);
   });
 }
 const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' : (now > was) === moreIsGood ? '.up' : '.down');
@@ -114,7 +116,7 @@ export function face(def: CardDef, n?: Numbers, lazy = false, mine = true, tryin
     isLive(look.border) ? creature(look.border, def.id) : look.border ? h(`span.rim.r-${look.border}` as 'span', { style: `background-image:url(./ui/rim/${look.border}.webp);${phase()}`, 'aria-hidden': 'true' }) : null,
     omen && h(`img.omen${v.live?.mark === 2 ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
     h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
-    def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−')),
+    def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−'), v.gains !== undefined && h(`small.gains${v.gains > 0 ? '.some' : ''}` as 'small', null, `+${v.gains}`)),
     badges(def, v.live, v.off, v.count),
     h('span.name', { style: nameFit(def.name) < 1 && `--fit:${nameFit(def.name).toFixed(3)}` }, def.name));
   infoFor(el, () => ({ def, n }));
@@ -150,7 +152,7 @@ function provenance(id: string): HTMLElement | null {
 }
 
 export function describe(def: CardDef, n?: Numbers): string {
-  const stats = def.sketch ? tr('Sketch. Cost {cost}.', { cost: n?.cost ?? def.cost }) : tr('Cost {cost}, Power {power}.', { cost: n?.cost ?? def.cost, power: n?.power ?? def.power });
+  const stats = def.sketch ? tr('Sketch. Cost {cost}.', { cost: n?.cost ?? def.cost }) : tr('Cost {cost}, Power {power}.', { cost: n?.cost ?? def.cost, power: n?.power ?? def.power }) + (n?.gains === undefined ? '' : ` ${tr('Would gain +{n} Power right now', { n: n.gains })}.`);
   return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : wordsOf(def).replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
 }
 
@@ -206,7 +208,10 @@ function brings(def: CardDef): HTMLElement | null {
   return ids ? h('div.brings', null, ...ids.map((id) => h('button.card', { 'aria-label': describe(CARDS[id]), onclick: () => showCard(CARDS[id]) }, face(CARDS[id])))) : null;
 }
 
-export function showCard(def: CardDef, n?: Numbers): void {
+/** The button in an info window that puts something else in its place. */
+const swapButton = (swap: (() => void) | undefined, shut: () => void) => swap && h('button.primary', { onclick: () => { shut(); swap(); } }, tr('Replace'));
+
+export function showCard(def: CardDef, n?: Numbers, swap?: () => void): void {
   const close = h('button.quiet', { onclick: () => d.close() }, tr('Close'));
   const d = modal(h(`article.detail${def.tarot ? '.reading' : ''}` as 'article', null,
     h('div.card.big', null, face(def, n)),
@@ -225,17 +230,17 @@ export function showCard(def: CardDef, n?: Numbers): void {
       n && !def.sketch && sum(n),
       brings(def), spread(def),
       labels(def) ? h('p.tags', null, labels(def)) : null,
-      provenance(def.id), h('div.row', null, canCustomise(def, n) ? h('button.primary', { onclick: () => { d.close(); customise(def.id); } }, tr('Customise')) : null, close))));
+      provenance(def.id), h('div.row', null, canCustomise(def, n) ? h('button.primary', { onclick: () => { d.close(); customise(def.id); } }, tr('Customise')) : null, swapButton(swap, () => d.close()), close))));
 }
 /** Looks can't be changed while a match is on. */
 const canCustomise = (def: CardDef, n?: Numbers) => !def.token && !n?.live && !location.hash.endsWith('match');
 
-export function showRoom(def: RoomDef): void {
+export function showRoom(def: RoomDef, swap?: () => void): void {
   const close = h('button.quiet', { onclick: () => d.close() }, tr('Close'));
   sound.voice(def.id, 0.8);
   const d = modal(h('article.detail.wide', null,
     h('img.scene', { src: artUrl('room.' + def.id), alt: '' }),
-    h('div.placard', null, h('h2', null, def.name), h('p.rules', null, rules(def.text)), provenance('room.' + def.id), h('div.row', null, close))));
+    h('div.placard', null, h('h2', null, def.name), h('p.rules', null, rules(def.text)), provenance('room.' + def.id), h('div.row', null, swapButton(swap, () => d.close()), close))));
 }
 
 /** Floating enlargement while the pointer rests on a small card. */

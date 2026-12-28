@@ -1,13 +1,15 @@
 import { lang, tr, trn } from '../lang';
 import { AUGMENTS } from '../engine/augments';
-import { ARCANA, CARDS, SENSES } from '../engine/cards';
+import { ARCANA, type CardDef, CARDS, SENSES } from '../engine/cards';
 import { DARK_ROOM, ROOMS } from '../engine/rooms';
 import { Game, cloneState } from '../engine/game';
 import { HOUSE } from '../engine/house';
 import { type Card, type Clash, type GameEvent, type Intent, isPlayedOut, type Side, type State, ROOM_SPACES, lastLost, other } from '../engine/types';
 import { log } from '../net/backend';
+import { Bench } from '../net/bench';
 import { TURN } from '../net/protocol';
 import type { Live, Table } from '../net/table';
+import { cabinet, pickCard, pickRoom } from './cabinet';
 import { candleNote, chronicle } from './chronicle';
 import { artUrl, back, CLASH_ICON, defOf, describe, face, hideTip, infoFor, lookOf, medal, type Numbers, showCard, showRoom, textOf, tipFor, wordsOf } from './card';
 import { burn, layFire } from './fire';
@@ -75,6 +77,10 @@ export interface Setting {
 
 export function matchScreen(table: Table, deck: string[], { deckName, face: sitter, fullName, leave, again, home, ready, finished, coach }: Setting): HTMLElement {
   const me = table.side, foe = other(me);
+  /** In the testing room both sides are yours, and everything on the table can be changed. */
+  const bench = table instanceof Bench ? table : null;
+  /** Whether you decide what this card does. */
+  const ours = (c: Card) => c.owner === me || !!bench;
   let view: State;              // the last state the table told us about
   let plan: Intent[] = [];
   let busy = true;
@@ -86,6 +92,8 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   let pressed = 0;
   /** An hour is being played out right now. Against another person you can also be busy because you're waiting for their turn. */
   let watching = false;
+  /** Something is being shown in the middle of your planning, so what you've planned stays on the table. Only in the testing room. */
+  let meanwhile = false;
   /** What came in from the other player while an hour was still being shown. */
   const later: (() => void)[] = [];
 
@@ -108,7 +116,9 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   const endBtn = h('button.clock', { onclick: () => (sent ? takeBack() : submit()) }, h('span.dial', null, hourHand, h('i.hub'), minuteHand), endLabel);
   const hourCount = h('span.tally');
   const candles = h('div.candles', { role: 'img' }), candleCount = h('span.tally', { 'aria-hidden': 'true' });
-  const undoBtn = iconButton('undo', tr('Undo'), () => { plan.pop(); selected = null; sound.back(); draw(); });
+  const undoBtn = iconButton('undo', tr('Undo'), () => { if (bench) goBack(); else plan.pop(); selected = null; sound.back(); draw(); });
+  const clearBtn = bench && iconButton('broom', tr('Clear all'), () => clearAll());
+  const drawer = bench && cabinet((e, def) => pull(e, def));
 
   // Stake: a pile of coins you press to raise, with a florin beside it for each player who has.
   const coins = h('span.coins');
@@ -118,7 +128,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   seals[foe].classList.add('theirs'); seals[me].classList.add('mine');
   seals[foe].title = tr('{opponent} raised', { opponent: table.opponent }); seals[me].title = tr('You raised');
   const raiseBtn = h('button.stake', { onclick: () => raise() }, coins, stakeNow, h('span.raise-chip', null, icon('arrow'), '×2'));
-  const leaveBtn = iconButton('door', tr(coach ? 'Leave the tutorial' : 'Retreat'), () => (coach ? coach.leave() : askRetreat()));
+  const leaveBtn = iconButton('door', bench ? home : tr(coach ? 'Leave the tutorial' : 'Retreat'), () => (bench ? leave() : coach ? coach.leave() : askRetreat()));
   const optionsBtn = iconButton('gear', tr('Options'), () => options());
   const chron = chronicle(me, table.opponent);
   // The house rule hangs over the table for as long as the match lasts. Whatever it gives comes from here.
@@ -141,7 +151,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const name = h('b'), text = h('span'), sign = h('span.wording', null, name, text);
     const scores = [h('span.score', null, h('i', null, '0')), h('span.score', null, h('i', null, '0'))];
     const rows = [h('div.row-cards'), h('div.row-cards')];
-    const plate = h('button.plate', { onclick: () => { const d = ROOMS[view.rooms[r].def]; if (d && !busy) showRoom(d); } }, sign);
+    const plate = h('button.plate', { onclick: () => { const d = ROOMS[view.rooms[r].def]; if (d && !busy) showRoom(d, bench ? () => replaceRoom(r) : undefined); } }, sign);
     // Sketches hang from pins on the picture itself, so they don't take a space from either side.
     const pins = [h('div.pins'), h('div.pins')];
     pins[foe].classList.add('theirs'); pins[me].classList.add('mine');
@@ -158,40 +168,51 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const notes = h('div.notes', { role: 'status' });
     const el = h('section.bay.dark', { 'data-room': r }, rows[foe], scene, rows[me], notes, drop);
     el.addEventListener('click', (e) => { if (selected !== null && !busy && !over && !(e.target as Element).closest('.card, .plate, .drop')) tryAct(r); });
+    if (bench) el.addEventListener('contextmenu', (e) => {
+      const on = e.target as Element;
+      if (on.closest('.card')) return;
+      e.preventDefault(); e.stopPropagation(); hideTip();
+      if (on.closest('.plate')) plate.click(); else goose(r, halfAt(r, e.clientY));
+    });
     return { el, name, text, fit, scene, soon, scores, rows, pins, notes, says: '', said: '', drop, was: [0, 0], claim: null as Side | null };
   });
   const touchBtn = h('button.touch-now', { onclick: () => tryTouch() }, icon('touch'), tr('Touch#do'));
 
   const furniture = ['far-wall', 'oak', 'velvet', 'rail', 'candlelight'].map((x) => h(`i.${x}` as 'i', { 'aria-hidden': 'true' }));
   layFire();
-  const root = h('main.match', null, ...furniture,
+  const wall = h('div.bays', null, ...bays.map((b) => b.el));
+  const root = h(`main.match${bench ? '.bench' : ''}` as 'main', null, ...furniture,
     h('header.lintel', null, foeName, houseSign, h('div.right', null, chron.button, optionsBtn, leaveBtn)),
-    h('div.bays', null, ...bays.map((b) => b.el)),
+    wall,
+    drawer?.el ?? null,
     chron.el,
     caption,
     h('footer.sill', null,
       h('div.belongings', null,
         h('div.piles', null, piles[me].deck.el, piles[me].lost.el, piles[me].banished.el),
-        h('div.stakes', null, myName, h('div.purse', null, seals[me], raiseBtn, seals[foe]), stakeNext)),
+        // Nothing is at stake in the testing room, so the cabinet's key lies there instead.
+        drawer ? h('div.stakes', null, myName, drawer.key) : h('div.stakes', null, myName, h('div.purse', null, seals[me], raiseBtn, seals[foe]), stakeNext)),
       handBox,
-      h('div.go', null, h('div.supply', null, candles, h('div.row', null, candleCount, undoBtn)), h('div.time', null, hourCount, endBtn))),
+      h('div.go', null, h('div.supply', null, candles, h('div.row', null, candleCount, undoBtn, clearBtn)), h('div.time', null, hourCount, endBtn))),
     touchBtn);
 
   // ---- cards ------------------------------------------------------------------------------------
   interface Held { el: HTMLButtonElement; leaf: HTMLElement; front: HTMLElement | null; key: string; card: Card; shown: boolean; n?: Numbers }
   const held = new Map<number, Held>();
 
+  /** Whose turn something you've planned belongs to. That's always yours, except in the testing room. */
+  const sideOf = (g: Game, i: Intent): Side => (bench ? g.find(i.uid)?.owner ?? me : me);
   const current = (): Game => {
     const g = new Game(cloneState(view));
-    if (!busy) plan = plan.filter((i) => g.stage(me, i));
+    if (!busy) plan = plan.filter((i) => g.stage(sideOf(g, i), i));
     // While your turn waits for the other player's, its cards stay where you put them.
-    else if (table.live && !watching) for (const i of plan) g.stage(me, i);
+    else if ((table.live && !watching) || meanwhile) for (const i of plan) g.stage(sideOf(g, i), i);
     return g;
   };
   /** The match as it would be without one of your planned cards. */
   const without = (uid: number): Game => {
     const g = new Game(cloneState(view));
-    for (const i of plan) if (i.uid !== uid) g.stage(me, i);
+    for (const i of plan) if (i.uid !== uid) g.stage(sideOf(g, i), i);
     return g;
   };
 
@@ -204,7 +225,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     held.set(c.uid, x);
     const mine = x;
     tipFor(el, () => (mine.shown && !dragging && !busy ? { def: defOf(mine.card), n: mine.n } : null));
-    infoFor(el, () => (mine.shown ? { def: defOf(mine.card), n: mine.n } : null));
+    infoFor(el, () => (mine.shown ? { def: defOf(mine.card), n: mine.n, swap: swapOf(mine) } : null));
     el.addEventListener('pointerdown', (e) => startDrag(e, mine));
     el.addEventListener('click', () => { if (!justDragged) tap(mine); });
     return x;
@@ -221,7 +242,18 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     : g.clashes(c, c.room).filter((x) => !c.revealed || ['display', 'pinned'].includes(x.what)));
 
   /** How things stand for a card in a room. Says nothing when its ability won't happen there anyway, or only at the very end. */
-  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back', 'spared'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room));
+  const outlookOf = (g: Game, c: Card, room: number) => (room >= 0 && g.clashes(c, room).some((x) => !['pinned', 'doom', 'cross', 'back', 'spared'].includes(x.what)) ? undefined : defOf(c).outlook?.(g, c, room) ?? growth(g, c));
+  /** What a card that counts something would gain, while it's in your hand. */
+  const growth = (g: Game, c: Card): { text: string; good?: boolean; at?: number } | undefined => { const n = c.room < 0 && ours(c) ? defOf(c).gains?.(g, c) : undefined; return n === undefined ? undefined : { text: tr('Would gain +{n} Power right now', { n }), good: n > 0 }; };
+  /** Whether a card in your hand could be played right now with what it asks for being true: in this room, or in any of them. */
+  const lit = (g: Game, c: Card, room?: number): boolean => {
+    const d = defOf(c);
+    if (!d.met && (!d.outlook || d.gains)) return false;
+    return (room === undefined ? [0, 1, 2] : [room]).some((r) => {
+      if (g.whyNotPlay(c.owner, c, r) || g.clashes(c, r).some((x) => !['doom', 'cross', 'back'].includes(x.what))) return false;
+      return d.met ? d.met(g, c, r) : !!d.outlook!(g, c, r)?.good;
+    });
+  };
   const numbers = (g: Game, c: Card): Numbers => {
     // What a draft added to its Power has a line of its own, unless a Distort has swapped it with the Cost since.
     // A copy that was made as a 1/1 has those numbers printed on it instead.
@@ -230,14 +262,14 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const cut = busy && c.room < 0 && c.owner === me && c.def !== 'hidden' && !same(cutOf(g, c), toldCuts.get(c.uid)) ? held.get(c.uid)?.n?.cost ?? g.costOf(c, undefined, false) : undefined;
     const name = (from: string) => (from === 'room' ? ROOMS[g.s.rooms[c.room].def].name : from === 'house' ? tr('House rule: {rule}', { rule: g.house?.name ?? '' }) : from === 'extra' ? AUGMENTS[c.extra ?? '']?.name ?? tr('Its own ability') : from === String(c.uid) ? tr('Its own ability') : CARDS[g.find(Number(from))?.def ?? '']?.name ?? tr('A card that has left'));
     return {
-      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c), count: d.display?.claims && c.def !== 'hidden' ? `${g.player(c.owner).senses.length}/${SENSES.length}` : undefined, outlook: () => (busy || over || c.owner !== me || c.def === 'hidden' ? undefined : outlookOf(g, c, c.room)),
+      power: [...seen.values()].reduce((a, n) => a + n, own), printed: d.power, cost: c.room >= 0 ? Math.max(0, c.cost + c.costMod) : cut ?? g.costOf(c), printedCost: d.cost, live: c, off: offOf(g, c), count: d.display?.claims && c.def !== 'hidden' ? `${g.player(c.owner).senses.length}/${SENSES.length}` : undefined, gains: c.room < 0 && ours(c) && c.def !== 'hidden' ? d.gains?.(g, c) : undefined, outlook: () => (busy || over || c.owner !== me || c.def === 'hidden' ? undefined : outlookOf(g, c, c.room)),
       why: () => [[tr('Printed on the card'), print], ...(gift ? [[tr('Enhanced in the draft'), gift] as [string, number]] : []), ...(own === print + gift ? [] : [[tr('Lasting changes'), own - print - gift] as [string, number]]), ...[...seen].map(([from, n]) => [name(from), n] as [string, number])],
     };
   };
 
   /** Give a card the face it should have now. Returns the one it had, if that was different. */
   function dress(x: Held, c: Card, n: Numbers, visible: boolean): HTMLElement | null {
-    const key = visible ? [c.def, c.dream, c.extra, c.lent, c.claimed, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.wears, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.veiled, c.progress, c.done, c.stone, c.risen, n.count, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
+    const key = visible ? [c.def, c.dream, c.extra, c.lent, c.claimed, c.omens.split(' ')[0], c.omens && c.mark, c.owner, c.wears, c.room >= 0, n.power, n.cost, c.snuffed, c.touched, c.veiled, c.progress, c.done, c.stone, c.risen, n.count, n.gains, ...(n.off ?? []).map((o) => o.what)].join() : `back${c.owner}`, was = x.front;
     x.n = n;
     if (x.key === key) return null;
     const next = visible ? face(defOf(c), n, false, c.owner === me) : back(c.owner === me);
@@ -283,6 +315,8 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   let lamps = { hour: 0, n: 0 };
   const landing = { lost: [0, 0], banished: [0, 0] };
   let drawn: State | undefined, flippedBy: number | undefined, maker: DOMRect | undefined;
+  /** A new card you've just let go of in the testing room. It comes from your hand, so it isn't painted on the spot. */
+  let brought: number | undefined;
   /** While the other side's cards are being laid down: how long each one waits for its turn. */
   let laying = new Map<number, number>();
   function paint(g: Game): void {
@@ -291,8 +325,8 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const before = new Map<number, DOMRect>();
     for (const [uid, x] of held) if (x.el.isConnected) { before.set(uid, x.el.getBoundingClientRect()); arrive(x.el); }
     const live = new Set<number>(), still = busy || over;
-    const staged = new Set(busy ? [] : plan.map((i) => i.uid));
-    const touching = new Set(busy ? [] : plan.filter((i) => i.type === 'touch').map((i) => i.uid));
+    const planning = !busy || meanwhile, staged = new Set(planning ? plan.map((i) => i.uid) : []);
+    const touching = new Set(!planning ? [] : plan.filter((i) => i.type === 'touch').map((i) => i.uid));
 
     const place = (c: Card, box: HTMLElement, at: number) => {
       live.add(c.uid);
@@ -301,14 +335,14 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       if (x.card.def !== c.def) ledger.repainted(c.uid);
       // Once the hour ends, everything played lies face down until its turn comes.
       // One that stays that way is turned back to you, and only to you.
-      const visible = c.def !== 'hidden' && !(busy && c.room >= 0 && !c.revealed && !c.veiled), inPlay = c.room >= 0, d = defOf(c), n = numbers(g, c), was = dress(x, c, n, visible);
+      const visible = c.def !== 'hidden' && !(!planning && c.room >= 0 && !c.revealed && !c.veiled), inPlay = c.room >= 0, d = defOf(c), n = numbers(g, c), was = dress(x, c, n, visible);
       if (was && (x.shown !== visible || (visible && x.card.def !== c.def)) && c.uid !== flippedBy) turned.push([x, was]);
       x.card = c; x.shown = visible;
-      const canMove = !still && c.owner === me && inPlay && g.canMoveAtAll(c);
-      const canTouch = !still && c.owner === me && !g.whyNotTouch(c);
-      const affordable = !inPlay && [0, 1, 2].some((r) => !g.whyNotPlay(me, c, r));
+      const canMove = !still && ours(c) && inPlay && g.canMoveAtAll(c);
+      const canTouch = !still && ours(c) && !g.whyNotTouch(c);
+      const affordable = !inPlay && [0, 1, 2].some((r) => !g.whyNotPlay(c.owner, c, r));
       const cls = { hung: inPlay, waiting: inPlay && !c.revealed && !c.veiled, veiled: c.veiled, risen: inPlay && c.risen && visible, staged: staged.has(c.uid), touching: touching.has(c.uid), movable: canMove, touchable: canTouch,
-        selected: c.uid === selected, snuffed: c.snuffed, dear: !inPlay && !still && !affordable && c.owner === me, playable: !still && affordable && c.owner === me };
+        selected: c.uid === selected, snuffed: c.snuffed, dear: !inPlay && !still && !affordable && ours(c), playable: !still && affordable && ours(c), lit: !still && affordable && ours(c) && lit(g, c) };
       if (x.el.classList.contains('dragging')) Object.assign(cls, { dragging: true });
       x.el.className = ['card', ...Object.entries(cls).filter(([, on]) => on).map(([k]) => k)].join(' ');
       x.el.setAttribute('aria-label', visible ? describe(d, n) + (canTouch ? ` ${tr('Can be touched.')}` : '') : c.veiled ? tr('Face-down card, until the end of the last hour') : tr('Face-down card'));
@@ -372,7 +406,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       let dealt = 0;
       for (const uid of live) {
         const x = held.get(uid)!, from = before.get(uid), side = x.card.owner;
-        if (x.el.classList.contains('dragging')) continue;
+        if (x.el.classList.contains('dragging') || uid === brought) continue;
         if (from?.width) { travel(x.el, x.leaf, from, busy ? pace(560) : 300, laying.get(uid) ?? 0, !turned.some(([t]) => t === x)); continue; }
         const p = prior?.players[side], here = (cs?: Card[]) => !!cs?.some((c) => c.uid === uid);
         const fromDeck = !prior || here(p!.deck), lost = here(p?.discard) || here(p?.destroyed) || here(p?.banished);
@@ -425,22 +459,23 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const tell = p.raised ? tr('Stake: {stake}. You’ve already raised.', { stake: florins(s.stake) }) : tr('Raise: double the stake of {stake} from next hour', { stake: florins(s.stake) });
     raiseBtn.title = tell; raiseBtn.setAttribute('aria-label', tell);
 
-    const idle = !busy && !over && !p.hand.some((x) => [0, 1, 2].some((r) => !g.whyNotPlay(me, x, r)));
+    const idle = !busy && !over && !bench && !p.hand.some((x) => [0, 1, 2].some((r) => !g.whyNotPlay(me, x, r)));
     const free = undoable();
     endBtn.disabled = over || (busy && !free);
     endBtn.classList.toggle('done', idle); endBtn.classList.toggle('running', busy && !over && !free);
-    endLabel.textContent = over ? tr('Dawn') : free ? tr('Undo end turn') : busy && !watching && table.live ? tr('Waiting') : busy ? tr('Revealing') : s.hour >= dawn ? tr('Finish') : tr('End hour');
-    undoBtn.disabled = still || !plan.length;
-    leaveBtn.disabled = busy && !over && !(table.live && !watching);
+    endLabel.textContent = over ? tr('Dawn') : free ? tr('Undo end turn') : busy && !watching && table.live ? tr('Waiting') : busy ? tr('Revealing') : s.hour >= dawn && !bench ? tr('Finish') : tr('End hour');
+    undoBtn.disabled = still || !(bench ? bench.canUndo : plan.length);
+    if (clearBtn) clearBtn.disabled = still || bare(s);
+    leaveBtn.disabled = busy && !over && !bench && !(table.live && !watching);
 
     bays.forEach((b, r) => {
-      const ok = !!c && !still && (c.room < 0 ? !g.whyNotPlay(me, c, r) : !g.whyNotMove(c, r));
+      const ok = !!c && !still && (c.room < 0 ? !g.whyNotPlay(c.owner, c, r) : !g.whyNotMove(c, r));
       b.el.classList.toggle('target', ok);
       b.drop.hidden = !ok;
       b.drop.textContent = c && c.room >= 0 ? tr('Move here') : c && g.isSketch(c) ? tr('Use here') : tr('Play here');
     });
     warn(g, still ? undefined : c);
-    const t = c && !still && c.owner === me && !g.whyNotTouch(c) ? held.get(c.uid)!.el.getBoundingClientRect() : null;
+    const t = c && !still && ours(c) && !g.whyNotTouch(c) ? held.get(c.uid)!.el.getBoundingClientRect() : null;
     touchBtn.hidden = !t;
     if (t) { touchBtn.style.left = `${t.left + t.width / 2}px`; touchBtn.style.top = `${t.top - 20}px`; }
   }
@@ -477,7 +512,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   function warn(g: Game, c: Card | undefined, at: number | null = null): void {
     for (const el of root.querySelectorAll('.culprit, .opposite')) el.classList.remove('culprit', 'opposite');
     const moving = !!c && c.room >= 0;
-    const why = [0, 1, 2].map((r) => (!c || (moving && r === c.room) ? null : moving ? g.whyNotMove(c, r) : g.whyNotPlay(me, c, r)));
+    const why = [0, 1, 2].map((r) => (!c || (moving && r === c.room) ? null : moving ? g.whyNotMove(c, r) : g.whyNotPlay(c.owner, c, r)));
     // When every room says the same thing, like the card costing too much, it's only said where you point.
     const same = why.every((w) => w && w === why[0]);
     // The same goes for how things stand for the card, which is often about the whole table.
@@ -515,12 +550,13 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const c = x.card;
     if (!x.shown || busy) return;
     const g = current();
-    if (plan.some((i) => i.uid === c.uid && i.type !== 'move')) {
+    if (plan.some((i) => i.uid === c.uid && (bench ? i.type === 'touch' : i.type !== 'move'))) {
+      remember();
       plan = plan.filter((i) => i.uid !== c.uid); selected = null; sound.back(); draw(); return;
     }
-    const canAct = c.owner === me && (c.room < 0 || g.canMoveAtAll(c) || !g.whyNotTouch(c));
-    if (!canAct || over) { showCard(defOf(c), x.n); return; }
-    if (selected === c.uid) { selected = null; draw(); showCard(defOf(c), x.n); return; }
+    const canAct = ours(c) && (c.room < 0 || g.canMoveAtAll(c) || !g.whyNotTouch(c));
+    if (!canAct || over) { showCard(defOf(c), x.n, swapOf(x)); return; }
+    if (selected === c.uid) { selected = null; draw(); showCard(defOf(c), x.n, swapOf(x)); return; }
     selected = c.uid;
     sound.pick();
     draw();
@@ -532,14 +568,15 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     if (!c) return;
     if (coach && !coach.may('play', c.def, room)) { selected = null; draw(); return; }
     const intent: Intent = { type: c.room < 0 ? 'play' : 'move', uid, room };
-    const why = intent.type === 'play' ? g.whyNotPlay(me, c, room) : g.whyNotMove(c, room);
+    const why = intent.type === 'play' ? g.whyNotPlay(c.owner, c, room) : g.whyNotMove(c, room);
     selected = null;
-    if (!why) { plan.push(intent); (intent.type === 'move' ? sound.move : g.isSketch(c) ? sound.back : sound.hang)(); }
+    if (!why) { remember(); plan.push(intent); (intent.type === 'move' ? sound.move : g.isSketch(c) ? sound.back : sound.hang)(); }
     draw();
     if (why) refuse(room, why);
   }
   function tryTouch(): void {
     if (selected === null || busy || over) return;
+    remember();
     plan.push({ type: 'touch', uid: selected });
     selected = null;
     sound.touch();
@@ -548,6 +585,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
 
   let dragging = false, justDragged = false, spring: ReturnType<typeof carry> | null = null;
   function startDrag(e: PointerEvent, x: Held): void {
+    if (bench) { pull(e, x); return; }
     if (busy || over || e.button !== 0 || !x.shown || x.card.owner !== me) return;
     const isStaged = plan.some((i) => i.uid === x.card.uid && i.type === 'play');
     const g = isStaged ? without(x.card.uid) : current(), c = g.find(x.card.uid);
@@ -558,28 +596,44 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       const b = document.elementsFromPoint(ev.clientX, ev.clientY).find((n) => (n as HTMLElement).dataset?.room) as HTMLElement | undefined;
       return b ? Number(b.dataset.room) : null;
     };
-    let at: number | null = null;
-    const onMove = (ev: PointerEvent) => {
-      const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (!dragging) {
-        if (Math.hypot(dx, dy) < 7) return;
-        dragging = true; hideTip(); sound.pick();
-        selected = c.uid;
-        draw();
-        touchBtn.hidden = true;
-        x.el.classList.add('dragging');
-        spring = carry(x.el, x.leaf);
-        bays.forEach((b, r) => { b.drop.hidden = true; b.el.classList.toggle('target', !(c.room < 0 ? g.whyNotPlay(me, c, r) : g.whyNotMove(c, r))); });
-        warn(g, c);
-      }
-      spring?.to(dx, dy);
+    let at: number | null = null, ready = false, ended = false, latest = e;
+    /** Everything else that changes when you pick a card up. The card itself is already in your hand by then, so none of this can hold it back. */
+    const prepare = () => {
+      if (ended) return;
+      ready = true; selected = c.uid;
+      draw();
+      touchBtn.hidden = true;
+      bays.forEach((b, r) => { b.drop.hidden = true; b.el.classList.toggle('target', !(c.room < 0 ? g.whyNotPlay(me, c, r) : g.whyNotMove(c, r))); });
+      warn(g, c);
+      aim(latest);
+    };
+    const aim = (ev: PointerEvent) => {
       const r = roomAt(ev);
+      if (r === at) return;
+      at = r;
       bays.forEach((b, i) => b.el.classList.toggle('over', i === r));
-      if (r !== at) { at = r; warn(g, c, r); }
+      // Over a room, the blue light says whether it would work in that one.
+      if (c.room < 0) x.el.classList.toggle('lit', r === null ? lit(g, c) : lit(g, c, r));
+      warn(g, c, r);
+    };
+    const onMove = (ev: PointerEvent) => {
+      latest = ev;
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+        const was = x.el.getBoundingClientRect();
+        dragging = true; hideTip(); sound.pick();
+        x.el.classList.add('dragging');
+        spring = carry(x.el, x.leaf, was, x0, y0);
+        // The next frame shows the card following the pointer. The rest comes right after it.
+        requestAnimationFrame(() => setTimeout(prepare));
+      }
+      spring?.to(ev.clientX, ev.clientY);
+      if (ready) aim(ev);
     };
     const done = (ev: PointerEvent) => {
       removeEventListener('pointermove', onMove); removeEventListener('pointerup', done); removeEventListener('pointercancel', done);
       bays.forEach((b) => b.el.classList.remove('over'));
+      ended = true;
       if (!dragging) return;
       const r = ev.type === 'pointerup' ? roomAt(ev) : null;
       dragging = false; justDragged = true; setTimeout(() => { justDragged = false; }, 0);
@@ -595,11 +649,166 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     addEventListener('pointermove', onMove); addEventListener('pointerup', done); addEventListener('pointercancel', done);
   }
 
+  // ---- the testing room -------------------------------------------------------------------------
+  type Zone = { what: 'room'; room: number; side: Side } | { what: 'hand' | 'deck'; side: Side } | { what: 'table' };
+  /** The upper half of a room is theirs, and the lower half is yours. */
+  const halfAt = (r: number, y: number): Side => { const b = bays[r].scene.getBoundingClientRect(); return y < b.top + b.height / 2 ? foe : me; };
+  /** What's under the pointer. The frames between the rooms are still the table, and anywhere else is off it. */
+  function zoneAt(e: PointerEvent): Zone | null {
+    const under = document.elementsFromPoint(e.clientX, e.clientY), room = bays.findIndex((b) => under.includes(b.el));
+    if (room >= 0) return { what: 'room', room, side: halfAt(room, e.clientY) };
+    for (const side of [me, foe]) if (under.includes(piles[side].deck.el)) return { what: 'deck', side };
+    if (under.includes(handBox)) return { what: 'hand', side: me };
+    if (under.some((el) => el.matches('.lintel'))) return { what: 'hand', side: foe };
+    return under.includes(wall) ? { what: 'table' } : null;
+  }
+  const remember = () => bench?.keep(plan, chron.mark());
+  /** The table has been changed by hand, so everything that's compared with it later starts from here. */
+  function changed(): void { view = bench!.state; const g = new Game(view); ledger.sync(g); tellCuts(g); }
+  function goBack(): void { const was = bench!.back(); if (was) { plan = was; changed(); } }
+  const bare = (s: State) => s.hour === 1 && !s.rooms.some((r) => [...r.cards, ...r.sketches].flat().length) && !s.players.some((p) => [p.hand, p.deck, p.discard, p.destroyed, p.banished].flat().length);
+  function clearAll(): void {
+    if (busy) return;
+    remember(); bench!.clear(); plan = []; selected = null; changed();
+    chron.event({ t: 'hour', beat: 0, n: 1, snap: view }, undefined);
+    sound.banish(); draw(); say(tr('A bare table again, in the same rooms.'));
+  }
+  const crowded = () => tr('There’s no space left on that side.');
+  function goose(r: number, side: Side): void {
+    if (busy || dragging) return;
+    if (!current().hasSpace(r, side)) { refuse(r, crowded()); return; }
+    remember(); bench!.goose(r, side); selected = null; changed(); sound.create(); draw();
+  }
+  /** What an info window's button does to a card: you choose another one, and it takes its place. */
+  const swapOf = (x: Held) => (!bench || busy ? undefined : () => {
+    // A Sketch is used and gone. It can wait to be played, but it can't hang on the table.
+    const { uid } = x.card, hung = (new Game(view).find(uid)?.room ?? -1) >= 0;
+    pickCard(CARDS[x.card.def], (c) => !hung || !c.sketch, (id) => { if (busy) return; remember(); bench.swap(uid, id); selected = null; changed(); sound.transform(); draw(); });
+  });
+  /** Another room in this one's place. It opens, and does whatever it does then. */
+  const replaceRoom = (r: number) => pickRoom(view.rooms[r].def, (id) => { if (busy) return; remember(); void show(bench!.room(r, id)); });
+  async function show(events: GameEvent[]): Promise<void> {
+    busy = watching = meanwhile = true; hurry = false; selected = null; hideTip();
+    paint(current());
+    await play(events);
+    if (!root.isConnected) return;
+    busy = watching = meanwhile = hurry = false;
+    changed(); draw();
+  }
+
+  /**
+   * Any card goes anywhere: from the cabinet, a hand or the table to either side of a room. A new one can go to a hand or onto a deck as well.
+   * Whatever you let go of off the table is gone. Only a card that came from a hand goes back to it.
+   */
+  function pull(e: PointerEvent, from: Held | CardDef): void {
+    if (!bench || busy || dragging || e.button !== 0) return;
+    const old = 'leaf' in from ? from : null, def = 'leaf' in from ? defOf(from.card) : from;
+    if (old && !old.shown) return;
+    const uid = old?.card.uid, planned = plan.find((i) => i.uid === uid && i.type === 'play'), { clientX: x0, clientY: y0 } = e;
+    /** The table without this card on it, and where the card really is: planned ones are still in a hand. */
+    const g = uid === undefined ? current() : without(uid), base = uid === undefined ? undefined : g.find(uid), hung = !!base && base.room >= 0;
+    if (old && !base) return;
+    /** The card as it would be on that side. */
+    const as = (side: Side): Card => (base ? { ...base, owner: side } : g.make(side, def.id, false));
+    const spare = { [me]: as(me), [foe]: as(foe) } as Record<Side, Card>;
+    let latest = e, grip: { el: HTMLElement; leaf: HTMLElement } | null = null, seen = '', ready = false;
+
+    const aim = (ev: PointerEvent) => {
+      const to = zoneAt(ev), key = JSON.stringify(to);
+      if (key === seen) return;
+      seen = key;
+      const at = to?.what === 'room' ? to : null, c = spare[at?.side ?? base?.owner ?? me];
+      bays.forEach((b, r) => {
+        b.el.classList.toggle('over', at?.room === r);
+        b.el.classList.toggle('target', at?.room === r && (hung || !g.whyNotPlay(c.owner, c, r)));
+        for (const side of [me, foe]) b.rows[side].classList.toggle('aimed', at?.room === r && at.side === side);
+      });
+      for (const side of [me, foe]) {
+        piles[side].deck.el.classList.toggle('aimed', !hung && to?.what === 'deck' && to.side === side);
+        (side === me ? handBox : foeHand).classList.toggle('aimed', !hung && to?.what === 'hand' && to.side === side);
+      }
+      // It pales where letting go of it takes it off the table.
+      grip!.el.classList.toggle('off-table', !!old && gone(to));
+      if (hung) return;
+      grip!.el.classList.toggle('lit', at ? lit(g, c, at.room) : lit(g, c));
+      warn(g, at ? c : undefined, at?.room ?? null);
+    };
+    const gone = (to: Zone | null) => !to || (to.what !== 'room' && to.what !== 'table' && (hung || (to.what === 'hand' && !!planned && bench.isLoose(uid!))));
+    /** Do it. Says which card ends up where you let go, and why it's turned away if it is. */
+    const settle = (to: Zone | null): { uid?: number; no?: string } => {
+      if (to?.what === 'table' || (!old && !to)) return { uid };
+      const others = () => plan.filter((i) => i.uid !== uid);
+      if (!to || gone(to)) { remember(); plan = others(); bench.remove(uid!); sound.removeCard(); return {}; }
+      if (to.what !== 'room') {
+        if (!old) { remember(); const c = bench.deal(def.id, to.side, to.what === 'deck' ? 'deck' : 'hand'); (to.what === 'deck' ? sound.lay : sound.draw)(); return { uid: c.uid }; }
+        if (to.what === 'hand' && !planned && base!.owner === to.side) return { uid };
+        remember(); plan = others(); sound.back();
+        if (to.what === 'deck' || base!.owner !== to.side) bench.pass(uid!, to.side, to.what);
+        return { uid };
+      }
+      const { room, side } = to, c = spare[side];
+      if (hung) {
+        const stays = base!.room === room && base!.owner === side, walks = base!.owner === side && !g.whyNotMove(base!, room);
+        if (stays && !plan.some((i) => i.uid === uid && i.type === 'move')) return { uid };
+        if (!stays && !g.hasSpace(room, side)) return { uid, no: crowded() };
+        remember(); plan = others(); sound.move();
+        // One that can move this hour does so when the hour ends, like in any match. The others are just hung somewhere else.
+        if (walks) plan.push({ type: 'move', uid: uid!, room }); else if (!stays) bench.hang(uid!, room, side);
+        return { uid };
+      }
+      if (planned?.type === 'play' && planned.room === room && base!.owner === side) return { uid };
+      const no = !g.isSketch(c) && !g.hasSpace(room, side) ? crowded() : g.whyNotPlay(side, c, room);
+      if (no) return { uid, no };
+      remember(); plan = others();
+      const id = uid ?? bench.deal(def.id, side, 'loose').uid;
+      if (base && base.owner !== side) bench.pass(id, side, 'hand');
+      plan.push({ type: 'play', uid: id, room });
+      (def.sketch ? sound.back : sound.hang)();
+      return { uid: id };
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      latest = ev;
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+        dragging = true; hideTip(); sound.pick(); selected = null; touchBtn.hidden = true;
+        const size = cardSize();
+        grip = old ?? ghost(root, new DOMRect(x0 - size / 2, y0 - size * 0.6, size, size * 4 / 3), size, face(def));
+        const was = grip.el.getBoundingClientRect();
+        grip.el.classList.add('dragging');
+        spring = carry(grip.el, grip.leaf, was, x0, y0);
+        requestAnimationFrame(() => { ready = true; if (dragging && grip) aim(latest); });
+      }
+      spring?.to(ev.clientX, ev.clientY);
+      if (ready) aim(ev);
+    };
+    const done = (ev: PointerEvent) => {
+      removeEventListener('pointermove', onMove); removeEventListener('pointerup', done); removeEventListener('pointercancel', done);
+      if (!grip) return;
+      const to: Zone | null = ev.type === 'pointerup' ? zoneAt(ev) : { what: 'table' }, at = grip.el.getBoundingClientRect(), front = grip.leaf.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+      dragging = false; justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+      grip.el.classList.remove('dragging', 'off-table', 'lit'); spring?.drop(); spring = null;
+      if (!old) grip.el.remove();
+      for (const el of root.querySelectorAll('.aimed, .over')) el.classList.remove('aimed', 'over');
+      const { uid: id, no } = settle(to), x = () => (id === undefined ? undefined : held.get(id));
+      changed();
+      brought = old ? undefined : id; draw(); brought = undefined;
+      if (x()) { arrive(x()!.el); travel(x()!.el, x()!.leaf, at, 260); }
+      else if (front) {
+        // Nowhere to go back to: it fades where you let go of it.
+        const last = ghost(root, at, at.width, front);
+        if (calm.matches) last.el.remove(); else last.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.82)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => last.el.remove();
+      }
+      if (no && to?.what === 'room') refuse(to.room, no);
+    };
+    addEventListener('pointermove', onMove); addEventListener('pointerup', done); addEventListener('pointercancel', done);
+  }
+
   const onKey = (e: KeyboardEvent) => {
     if (!root.isConnected) { removeEventListener('keydown', onKey); return; }
     if (document.querySelector('dialog[open]')) return;
     if (watching && (e.key === ' ' || e.key === 'Enter')) { skip(); e.preventDefault(); }
-    if (e.key === 'Escape' && selected !== null) { selected = null; draw(); }
+    if (e.key === 'Escape' && selected !== null) { selected = null; draw(); } else if (e.key === 'Escape') drawer?.close();
     if (selected !== null && ['1', '2', '3'].includes(e.key)) tryAct(Number(e.key) - 1);
   };
   addEventListener('keydown', onKey);
@@ -950,7 +1159,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       // Whenever a room does something, light the room up first, so it's clear who's responsible.
       if (e.srcRoom !== undefined && e.srcRoom !== acting && e.t !== 'open') { roomActs(e.srcRoom, e.snap); await wait(420); }
       acting = e.srcRoom;
-      const before = view as State | undefined, redraw = () => { view = e.snap; paint(new Game(cloneState(e.snap))); };
+      const before = view as State | undefined, redraw = () => { view = e.snap; paint(meanwhile ? current() : new Game(cloneState(e.snap))); };
       if (e.t !== 'buff' && e.t !== 'lock') chron.event(e, before);
       const card = e.uid === undefined ? undefined : new Game(e.snap).find(e.uid);
       const visible = !card || card.def !== 'hidden';
@@ -967,7 +1176,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
             sink(root, to, candleCount.getBoundingClientRect(), true, signed(extra), sumTime()); await wait(LAND * 0.92);
             sound.gain(); await wait(260);
           }
-          if (last) music.scene('last');
+          if (last) music.scene('last'); else if (bench) music.scene('match');
           setClock(e.n!);
           sound.clock();
           if (e.n === 1) sound.owl(); else if (last) sound.dawn();
@@ -977,8 +1186,10 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         }
         case 'open': {
           const d = ROOMS[e.snap.rooms[e.room!].def], old = before?.rooms[e.room!];
-          if (e.src !== undefined) { stroke(from, bays[e.room!].scene.getBoundingClientRect(), 'plain'); await wait(240); if (old?.open) await curtainFalls(e.room!); }
-          say(e.src !== undefined && old?.open ? tr('**{was}** turns into **{room}**. {text}', { was: ROOMS[old.def].name, room: d.name, text: d.text }) : tr('**{room}** opens. {text}', { room: d.name, text: d.text }));
+          if (e.src !== undefined) { stroke(from, bays[e.room!].scene.getBoundingClientRect(), 'plain'); await wait(240); }
+          const anew = (e.src !== undefined || meanwhile) && !!old?.open;
+          if (anew) await curtainFalls(e.room!);
+          say(anew ? tr('**{was}** turns into **{room}**. {text}', { was: ROOMS[old.def].name, room: d.name, text: d.text }) : tr('**{room}** opens. {text}', { room: d.name, text: d.text }));
           const unveiled = unveilRoom(e.room!);
           // You hear a place before you've quite seen it.
           setTimeout(() => sound.voice(d.id, 0.8), pace(520));
@@ -1260,6 +1471,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
         case 'room': redraw(); if (e.room !== undefined) { bays[e.room].el.classList.add('opening'); setTimeout(() => bays[e.room!].el.classList.remove('opening'), 900); } if (e.srcRoom === undefined) sound.bolt(); await wait(700); break;
         case 'end':
           redraw(); await settleUp(e.snap);
+          if (bench) { say(tr('Dawn. The night starts over, and everything stays where it is.')); await wait(1300); break; }
           if (isPlayedOut(e.snap.result)) for (const [r, b] of bays.entries()) {
             const w = new Game(e.snap).winning(r);
             b.el.classList.add(w === me ? 'won' : w === null ? 'level' : 'lost');
@@ -1297,14 +1509,16 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     await play(list);
     watching = false;
     if (!root.isConnected) return;
+    if (bench) changed();
     checkScreen();
     if (view.result) { finish(); return; }
     busy = false; hurry = false;
-    say(view.hour >= new Game(view).dawn ? tr('Last hour. Win two of the three rooms.') : tr('Play cards, then end the hour.'));
+    say(bench ? tr('Drag cards from “All cards” to either side of a room, then end the hour. Right-click an empty space to summon a goose.') : view.hour >= new Game(view).dawn ? tr('Last hour. Win two of the three rooms.') : tr('Play cards, then end the hour.'));
     draw();
     table.seen?.();
     while (later.length && !busy) later.shift()!();
   }
+  const tellCuts = (g: Game) => { toldCuts.clear(); for (const c of g.player(me).hand) toldCuts.set(c.uid, cutOf(g, c)); };
   /** The numbers on screen have to match the match itself. If they ever don't, the technical log says so. */
   function checkScreen(): void {
     const g = new Game(view), on = g.table();
@@ -1312,7 +1526,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       const says = held.get(c.uid)?.front?.querySelector('.power')?.textContent, is = minus(g.power(c));
       if (says !== is) log(`  WARN the screen shows ${says ?? 'nothing'} on ${c.def}#${c.uid}, which has ${is}`);
     }
-    toldCuts.clear(); for (const c of g.player(me).hand) toldCuts.set(c.uid, cutOf(g, c));
+    tellCuts(g);
     g.totals().forEach((t, r) => { if (t.join() !== bays[r].was.join()) log(`  WARN the screen shows ${bays[r].was.join(' to ')} in room ${r + 1}, which is ${t.join(' to ')}`); });
     ledger.sync(g);
     log(`the screen shows ${on.length} cards on the table`);
@@ -1321,6 +1535,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     if (busy || over || (table.undo && performance.now() - pressed < 350)) return;
     if (coach && !coach.may('end')) return;
     pressed = performance.now();
+    remember();
     sound.wind();
     if (table.undo) sent = 'in';
     void run(table.submit({ intents: plan }));

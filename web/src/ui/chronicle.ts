@@ -65,6 +65,11 @@ export function chronicle(me: Side, opponent: string) {
 
   return {
     el, button, toggle,
+    /** Remember where the log is now. What you get takes out everything that's written after this. */
+    mark(): () => void {
+      const at = hour, lines = hour.childElementCount, chapters = list.childElementCount;
+      return () => { while (list.childElementCount > chapters) list.lastElementChild!.remove(); while (at.childElementCount > lines) at.lastElementChild!.remove(); hour = at; };
+    },
     /** Power given or taken by something ongoing, all of it together. */
     shift(s: State, uid: number, n: number, now: number, from: string[]): void {
       const g = new Game(s), c = g.find(uid);

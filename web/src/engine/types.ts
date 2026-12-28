@@ -163,6 +163,8 @@ export interface Result {
 export const isPlayedOut = (r: Result | null | undefined): boolean => !!r && r.reason !== 'retreat' && r.reason !== 'forfeit';
 
 export interface State {
+  /** This is the testing room: cards can be played without the candles for them. */
+  bench?: true;
   rng: number;
   nextUid: number;
   hour: number;

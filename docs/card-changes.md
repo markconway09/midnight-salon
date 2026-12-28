@@ -1,6 +1,6 @@
 # Card and room changes since v0.4.0
 
-14 cards are new, all from Japanese prints and scrolls. 7 cards have a changed ability and 2 more only have new numbers. No rooms have changed. Numbers are Cost/Power.
+14 cards are new, all from Japanese prints and scrolls. 10 cards have a changed ability and 3 more only have new numbers. No rooms have changed. Numbers are Cost/Power.
 The changes before that are in [the list for v0.4.0](https://github.com/markconway09/midnight-salon/blob/v0.4.0/docs/card-changes.md).
 
 ## New cards
@@ -29,6 +29,8 @@ The changes before that are in [the list for v0.4.0](https://github.com/markconw
 - The Sibyl comes for the third different Prophecy, from your hand, your deck, your lost pile or another room. If there's no space in the room, she stays where she is.
 - The Ground Spider takes cards from any room, including its own. It can't take Sketches, cards that can't be moved, or anything the Night Watch protects.
 - A card that gets its abilities back doesn't repeat its Unveil.
+- A card in your hand stands in blue candlelight when you can play it now and what it asks for is true, in at least one room. While you hold it over a room, the light says whether it works in that one.
+- A card that counts something shows how much Power it would gain right now, under its Power, while it's in your hand.
 
 ## Changed abilities
 
@@ -39,14 +41,18 @@ The changes before that are in [the list for v0.4.0](https://github.com/markconw
 | The Fisherman’s Tale | 1/Sketch | Give the strongest enemy card here −3 Power. | Give the strongest enemy card here −2 Power and your weakest card here +2 Power. |
 | The Gravedigger | 4/5 → **4/6** | Unveil: Exhume your strongest lost card, here. | Unveil: Exhume a random card you’ve lost, here. |
 | Journey of the Magi | 4/5 → **6/7** | Unveil: Give +2 Power to a random 1-Cost card you have on the table. Repeat for 2, 3, 4 and 5. | Unveil: If you’ve spent every candle in every hour so far, you have +2 candles every hour for the rest of the game. |
+| Lamp Keeper | 1/1 → **1/2** | Touch: You have +1 candle next hour. | Unveil: You have +1 candle next hour. |
 | Prophecy of Fire | 2/Sketch | In the last hour, the next card your opponent plays here is destroyed. | Next hour, the next card your opponent plays here is destroyed. |
+| The Reaper | 1/Sketch | A 3-Power Skeleton arrives here. | You have +1 candle next hour for each of your cards destroyed this game, up to +3. |
 | Scheherazade | 3/3 → **2/2** | Adds a Tale to your hand if you don’t have it yet: the Coloured Fish when this gains Power, the Fisherman’s when any card is Repainted, and the Thousand and First when any card loses Power. | Hour’s start: Add her next Tale to your hand. She knows three. After you play a Tale, +1 Power. |
+| Study by Candlelight | 1/Sketch | You have +1 candle next hour. | You have +2 candles next hour. |
 
 ## Only the numbers
 
 | Card | Before | Now |
 | --- | --- | --- |
 | Calavera | 1/Sketch | 2/Sketch |
+| Orrery Master | 4/5 | 5/5 |
 | The Premature Burial | 1/Sketch | 2/Sketch |
 
 ## Other archetypes
@@ -55,4 +61,6 @@ The changes before that are in [the list for v0.4.0](https://github.com/markconw
 | --- | --- | --- |
 | The Consequences | Sanguine, Echo | Sanguine, Encore |
 | Journey of the Magi | Procession, Candlelight | Patrons, Crowd, Echo |
+| Lamp Keeper | Candlelight, Grand Works | Candlelight, Grand Works, Meddlers |
+| The Reaper | Sketchbook, Embers, Candlelight | Sketchbook, Embers, Crowd |
 | Scheherazade | Sketchbook, Nocturne | Sketchbook, Pentimento, Blight |
