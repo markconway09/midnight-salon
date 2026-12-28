@@ -78,6 +78,7 @@ These are the cards you corrected. A dash means the plan's ability is in the gam
 | 197 | Study in Proportion | 2/Sketch | same | A copy of your weakest card here arrives in another random room. |
 
 These four are the way you asked for in your answer: the Bonfire King (3/4) burns the next card you play when you touch him and gains its Power, the Prophecy of Fire destroys the weakest enemy card again, the Abduction has its old ability for 4 candles, and Calavera only destroys your weakest card.
+Later the same day you changed ten Sketches and the Reverend on Ice once more, Calavera and the Prophecy of Fire among them. This page doesn’t follow those changes; [the list of changes](card-changes.md) does.
 From the last section, Saturn, the Minotaur, the Painter's Sitting and Ramsgate Sands are done. The Anatomist (264) only destroys the cards he repeated.
 
 ## How the numbers were chosen

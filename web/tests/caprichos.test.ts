@@ -131,7 +131,7 @@ describe('Caprichos', () => {
   it('the Boy in Red and Picasso reward it, and the World Upside Down does it', () => {
     const g = lab(), boy = put(g, 0, 'boy-in-red', 1), p = put(g, 0, 'picasso', 1), k = put(g, 0, 'sun-king');
     expect(g.parts(k)).toEqual([]);
-    play(g, 0, 'upside-down'); expect(g.raw(k)).toBe(5 + 3); expect(g.power(boy)).toBe(P('boy-in-red') + 1);
+    play(g, 0, 'upside-down'); expect(g.raw(k)).toBe(5); expect(g.power(boy)).toBe(P('boy-in-red') + 1);
     const late = play(g, 0, 'boy-in-red', 2); expect(g.power(late)).toBe(P('boy-in-red') + 1); expect(g.raw(late)).toBe(P('boy-in-red'));
     expect(g.parts(k)).toContainEqual({ n: 2, from: p });
   });

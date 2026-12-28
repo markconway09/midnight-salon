@@ -37,7 +37,7 @@ export function cloneState(s: State): State {
     rooms: s.rooms.map((r) => ({
       ...r, cards: [copyCards(r.cards[0]), copyCards(r.cards[1])],
       sketches: [copyCards(r.sketches[0]), copyCards(r.sketches[1])], played: [r.played[0], r.played[1]], line: [r.line[0].slice(), r.line[1].slice()],
-      lock: [r.lock[0], r.lock[1]], mark: [r.mark[0], r.mark[1]],
+      lock: [r.lock[0], r.lock[1]], snares: r.snares.map((x) => ({ ...x })), mark: [r.mark[0], r.mark[1]],
     })),
     queue: s.queue.map((q) => ({ ...q })), held: s.held.map((x) => ({ ...x })), veil: { ...s.veil },
     result: s.result && { ...s.result },
@@ -90,7 +90,7 @@ export class Game {
     }, recording);
     const opening = OPENING + (g.house?.cards ?? 0);
     const pool = g.shuffle(Object.keys(ROOMS));
-    g.s.rooms = (rooms ?? pool.slice(0, 3)).map((def) => ({ def, open: false, cards: [[], []], sketches: [[], []], played: [0, 0], line: [[], []], lock: [0, 0], mark: [0, 0] }));
+    g.s.rooms = (rooms ?? pool.slice(0, 3)).map((def) => ({ def, open: false, cards: [[], []], sketches: [[], []], played: [0, 0], line: [[], []], lock: [0, 0], snares: [], mark: [0, 0] }));
     for (const side of [0, 1] as Side[]) {
       if (decks[side].length !== DECK_SIZE) throw new Error(`A deck needs ${DECK_SIZE} cards.`);
       g.s.players[side].deck = (stacked ? decks[side] : g.shuffle(decks[side])).map((id) => g.make(side, id, false)); // shuffled first, so uids say nothing about the list
@@ -454,7 +454,10 @@ export class Game {
     if (rule?.rejects && this.loose(c) && !safe) stop('back', tr('It will go back to your hand'));
     if (!safe && !keeper && !keeps('saint-florian')) {
       const king = d.steady || d.slips ? undefined : this.pyre(c);
+      const snare = d.steady || d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.s.rooms[room].snares.find((x) => x.side === c.owner && x.hour === this.s.hour), fire = snare && this.find(snare.by);
       if (king) stop('doom', tr('{cards} will destroy it', { cards: CARDS[king.def].name }), king);
+      // The Sketch behind it is gone by now, so it's the room that shows it.
+      else if (fire) stop('doom', tr('{cards} will destroy it', { cards: CARDS[fire.def].name }));
       else if (rule?.dooms?.(this, room, c.owner) && !this.ahead(c, room)) stop('doom', tr('It will be destroyed'));
     }
     if (rule?.crosses?.(this, room, c.owner) && !this.ahead(c, room) && this.loose(c) && !safe && this.hasSpace(room, foe)) stop('cross', tr('It will change sides'));
@@ -622,7 +625,7 @@ export class Game {
     s.hour++;
     if (s.pending) { s.stake *= 2 ** s.pending; s.pending = 0; }
     s.queue = [];
-    for (const r of s.rooms) r.played = [0, 0];
+    for (const r of s.rooms) { r.played = [0, 0]; r.snares = r.snares.filter((x) => x.hour >= s.hour); }
     const lead = this.leader(), lit = this.table().filter((c) => this.has(c, 'candlelight') && this.winning(c.room) === c.owner);
     s.first = lead ?? this.coin();
     const last = s.hour >= this.dawn && !s.late;
@@ -631,14 +634,13 @@ export class Game {
       const p = s.players[side];
       p.playedThisHour = 0;
       let c = s.hour + p.bonus + p.next + (this.house?.candles ?? 0) + (last ? p.finale + (this.house?.finale ?? 0) : 0);
-      s.rooms.forEach((_, r) => { c += this.rule(r)?.candles?.(this, r, side) ?? 0; });
       p.candles = p.purse = Math.max(0, c);
       p.next = 0;
       p.calls = p.calls.filter((x) => x.hour >= s.hour);
     }
     this.step();
     this.emit('hour', { n: s.hour });
-    for (const c of lit) { const p = s.players[c.owner]; p.candles++; p.purse++; this.step(); this.shine(c); this.by(c, () => this.emit('candles', { side: c.owner, n: 1, when: 'now' })); }
+    for (const c of lit) { this.step(); this.shine(c); this.by(c, () => this.light(c.owner, 1)); }
     for (const p of s.players) for (const c of p.hand) if (this.def(c).tarot) { this.omen(c); this.emit('omen', { uid: c.uid }); }
     for (const r of this.house?.open ? [0, 1, 2] : [s.hour - 1]) if (s.rooms[r] && !s.rooms[r].open) { this.step(); this.unlock(r); }
     this.step();
@@ -650,6 +652,7 @@ export class Game {
       this.step();
       for (const side of [0, 1] as Side[]) { const c = this.make(side, lent); c.costMod = -2; c.maker = 'house'; this.give(side, c); }
     }
+    s.rooms.forEach((_, r) => { const f = this.rule(r)?.onStart; if (f) { this.step(); this.as({ srcRoom: r }, () => f(this, r)); } });
     for (const p of s.players) for (const c of p.hand.slice()) { const f = this.def(c).handStart; if (f) { this.step(); this.by(c, () => f(this, c)); } }
     for (const side of [s.first, other(s.first)]) for (const c of this.table(side)) {
       const f = this.def(c).start;
@@ -751,6 +754,7 @@ export class Game {
     const room = c.room, side = c.owner, sketch = this.isSketch(c);
     // Taken now, so a promise this card makes itself is for the one after it.
     const all = sketch ? [] : this.player(side).vows.splice(0), vows = all.filter((v) => v.what !== 'stone');
+    const snare = sketch ? undefined : this.spring(c, room);
     // Silence reaches a card while it's still face down, so it has no abilities any more when it's turned over.
     for (const v of all) if (v.what === 'stone') this.keep(v, side, c, room, true);
     c.revealed = true;
@@ -766,6 +770,7 @@ export class Game {
     if (!sketch) { const p = this.player(side); if (p.last !== c.uid) p.before = p.last; p.last = c.uid; }
     for (const a of this.table(side)) if (a.uid !== c.uid) this.by(a, () => this.def(a).onAllyPlayed?.(this, a, c, room));
     for (const v of vows) this.keep(v, side, c, room, false);
+    if (snare !== undefined) this.as({ src: snare }, () => this.destroy(c, this.find(snare)));
     for (const e of this.at(room, other(side))) this.by(e, () => this.def(e).onEnemyPlayed?.(this, e, c));
     const rule = this.rule(room);
     if (rule?.onPlayed && (sketch || c.room === room)) this.as({ srcRoom: room }, () => rule.onPlayed!(this, room, c));
@@ -835,6 +840,22 @@ export class Game {
     this.s.rooms[room].sketches[x.owner].push(x);
     this.reveal(x, 0);
   }
+  /** Next hour, the next card the other side plays in this card's room is destroyed. */
+  snare(c: Card): void {
+    const room = this.spot(c), side = other(c.owner);
+    if (room < 0 || this.s.hour >= this.dawn) return;
+    this.s.rooms[room].snares.push({ side, hour: this.s.hour + 1, by: c.uid });
+    this.emit('snare', { room, side });
+  }
+  /** What was waiting in this room for a card this side has played this hour. It's all spent on this one. */
+  private spring(c: Card, room: number): number | undefined {
+    const r = this.s.rooms[room], due = (x: Room['snares'][number]) => x.side === c.owner && x.hour === this.s.hour;
+    // A card that was face down until now was played in another hour.
+    if (!this.s.queue.some((q) => q.uid === c.uid && q.kind === 'play')) return undefined;
+    const by = r.snares.find(due)?.by;
+    r.snares = r.snares.filter((x) => !due(x));
+    return by;
+  }
   /** Nothing destroys this side's cards for the rest of this hour. */
   shelter(c: Card): void {
     const p = this.player(c.owner);
@@ -878,6 +899,8 @@ export class Game {
     const gap = (r: number) => this.total(r, other(side)) - this.total(r, side);
     return among.reduce<number | undefined>((a, b) => (a === undefined || gap(b) > gap(a) ? b : a), undefined);
   }
+  /** Candles to spend this hour, which count as ones it began with. */
+  light(side: Side, n: number): void { const p = this.player(side); p.candles += n; p.purse += n; this.emit('candles', { side, n, when: 'now' }); }
   /** Extra candles next hour. */
   candles(side: Side, n: number): void { this.player(side).next += n; this.emit('candles', { side, n, when: 'next' }); }
 

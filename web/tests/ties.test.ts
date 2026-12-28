@@ -56,12 +56,11 @@ describe('a card that says “card” hits one of those that tie', () => {
   it('when your own cards are returned, turned to stone or raised', () => {
     let g = lab(), own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'curtain-call'); expect(where(own).sort()).toEqual([-1, 0, 0]); expect(g.player(0).hand).toHaveLength(1);
     g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'stone-hercules'); expect(own.filter((c) => c.stone)).toHaveLength(1); expect(own[2].stone).toBeFalsy();
-    g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'piece-of-turf'); expect(powers(g, own).sort()).toEqual([2, 3, 7]);
     g = lab(); own = plain(g, 0, 0, 1, 1, 6); play(g, 0, 'puck'); expect(own.reduce((n, c) => n + c.repaints, 0)).toBe(1);
   });
   it('in your hand, by Cost and by Power', () => {
     let g = lab(), [a, b, c] = deal(g, 0, 'hanging-quince', 'great-bouquet', 'great-bouquet');
-    play(g, 0, 'cenotaph'); expect(g.costOf(a)).toBe(3); expect([b, c].map((x) => g.costOf(x)).sort()).toEqual([4, 6]);
+    play(g, 0, 'falling-icarus'); expect(g.player(0).hand).toContain(a); expect([b, c].filter((x) => g.player(0).discard.includes(x))).toHaveLength(1);
     g = lab(); [a, b, c] = deal(g, 0, 'old-shoes', 'wild-strawberries', 'hanging-quince'); play(g, 0, 'blind-caller'); expect(g.player(0).hand).toHaveLength(2); expect(g.player(0).hand).toContain(c);
     g = lab(); [a, b, c] = deal(g, 0, 'old-shoes', 'hanging-quince', 'hanging-quince'); play(g, 0, 'moneylender'); const n = CARDS['hanging-quince'].power; expect(powers(g, [b, c]).sort((x, y) => x - y)).toEqual([n, n + 4]); expect(g.raw(a)).toBe(CARDS['old-shoes'].power);
   });

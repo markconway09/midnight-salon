@@ -35,7 +35,7 @@ describe('Sketches', () => {
     const g = lab();
     const four = [0, 1, 2, 3].map(() => put(g, 0, 'milkmaid'));
     const s = play(g, 0, 'piece-of-turf');
-    expect(four.map((c) => g.raw(c)).sort()).toEqual([2, 2, 2, 3]);
+    expect(four.map((c) => g.raw(c))).toEqual([3, 3, 3, 3]);
     expect(g.s.rooms[0].cards[0].length).toBe(4);
     expect(g.s.rooms[0].sketches[0]).toEqual([]);
     expect(g.player(0).banished).toEqual([s]);
@@ -98,7 +98,7 @@ describe('Sketches', () => {
   });
   it('do what they say', () => {
     let g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), e = put(g, 1, 'golden-helmet');
-    play(g, 0, 'calavera'); expect([a.room, b.room, g.raw(b)]).toEqual([-1, 0, CARDS['red-dragon'].power]); expect(g.player(0).hand).toEqual([]);
+    g.destroy(a); play(g, 0, 'calavera'); expect([a.room, b.room, g.raw(b)]).toEqual([0, 0, CARDS['red-dragon'].power]); expect(g.player(0).destroyed).toEqual([]);
     play(g, 0, 'sleep-of-reason'); expect(g.raw(e)).toBe(CARDS['golden-helmet'].power - 2);
     const strong = put(g, 1, 'great-bouquet'); play(g, 0, 'abduction'); expect([e.room, strong.room, g.costOf(e)]).toEqual([-1, 0, CARDS['golden-helmet'].cost + 1]); expect(g.player(1).hand).toEqual([e]);
     g = lab(); a = put(g, 0, 'milkmaid'); play(g, 0, 'abduction'); expect(a.room).toBe(0); // nobody to take
@@ -106,23 +106,23 @@ describe('Sketches', () => {
     play(g, 0, 'lone-shell'); expect(g.raw(a)).toBe(1 + 5);
     put(g, 0, 'goose'); play(g, 0, 'lone-shell'); expect(g.raw(a)).toBe(1 + 5);
     g = lab(); a = put(g, 0, 'milkmaid'); b = put(g, 0, 'red-dragon');
-    play(g, 0, 'curtain-call'); expect(g.player(0).hand).toContain(a); expect([g.raw(a), g.costOf(a)]).toEqual([3, 0]);
+    play(g, 0, 'curtain-call'); expect(g.player(0).hand).toContain(a); expect([g.raw(a), g.costOf(a)]).toEqual([3, 1]);
     play(g, 0, 'proportions'); expect(g.table(0).filter((c) => c.def === 'red-dragon').map((c) => c.room).sort()).toContain(0); expect(g.table(0).length).toBe(2);
     play(g, 0, 'stone-hercules'); expect([b.stone, g.raw(b)]).toEqual([true, CARDS['red-dragon'].power + 4]);
     g = lab(); play(g, 0, 'watching-eye', 2); expect(g.whyNotPlay(1, g.give(1, 'milkmaid')!, 2)).toMatch(/kept out/);
     g = lab(); a = put(g, 0, 'floor-scrapers', 2);
-    play(g, 0, 'giant-crossbow'); expect([a.progress, a.done]).toEqual([3, false]); // two steps, on top of the place they fill themselves
-    play(g, 0, 'praying-hands'); expect(a.progress).toBe(3); play(g, 0, 'goose', 2); expect(a.done).toBe(true);
+    play(g, 0, 'giant-crossbow'); expect([a.progress, a.done]).toEqual([2, false]); // a step, on top of the place they fill themselves
+    play(g, 0, 'praying-hands'); expect(a.progress).toBe(2); play(g, 0, 'goose', 2); play(g, 0, 'goose', 2); expect(a.done).toBe(true);
     g = lab(); b = put(g, 0, 'mother-bear'); play(g, 0, 'milkmaid', 1);
     const cubs = () => g.table(0).filter((c) => c.def === 'cub').length;
     expect(cubs()).toBe(1); // one each Hour’s end
-    play(g, 0, 'black-cat'); expect(cubs()).toBe(3);
+    play(g, 0, 'black-cat'); expect(cubs()).toBe(3); expect(g.raw(b)).toBe(CARDS['mother-bear'].power);
     g = lab(); a = put(g, 0, 'young-listener'); a.touched = true;
-    play(g, 0, 'praying-hands'); expect(a.touched).toBe(false);
+    play(g, 0, 'praying-hands'); expect([a.touched, g.raw(a)]).toEqual([false, CARDS['young-listener'].power]);
     g = lab(); put(g, 0, 'alchemist'); b = put(g, 0, 'goose');
     play(g, 0, 'the-scream'); expect(g.raw(b)).toBe(6);
-    const big = g.give(0, 'red-dragon')!, small = g.give(0, 'milkmaid')!;
-    play(g, 0, 'cenotaph'); expect([g.costOf(big), g.costOf(small)]).toEqual([big.cost - 2, 1]);
+    const first = g.give(0, 'milkmaid')!, big = g.give(0, 'red-dragon')!;
+    play(g, 0, 'cenotaph'); expect([first, big].map((c) => [g.costOf(c), g.raw(c)])).toEqual([[0, 3], [6, CARDS['red-dragon'].power]]);
   });
 });
 
@@ -378,11 +378,11 @@ describe('cards that used to draw', () => {
     play(g, 0, 'scholars-vision', 1); expect(g.raw(a)).toBe(3 + 2 + 2);
     play(g, 0, 'scholars-vision', 1); expect(g.raw(a)).toBe(7 + 2 + 2);
   });
-  it('The Last Sword needs a card to discard', () => {
+  it('The Last Sword gives up your strongest card for as much Power off one of theirs', () => {
     const g = lab(), e = put(g, 1, 'red-dragon');
-    play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power);
-    g.player(0).deck = []; const x = g.give(0, 'milkmaid')!;
-    play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power - 5); expect(g.player(0).discard).toEqual([x]);
+    play(g, 0, 'last-sword'); expect(g.raw(e)).toBe(CARDS['red-dragon'].power); // nothing to give up
+    const a = put(g, 0, 'milkmaid'), b = put(g, 0, 'medusa'); put(g, 0, 'lacemaker');
+    play(g, 0, 'last-sword'); expect([a.room, b.room]).toEqual([0, -1]); expect(g.raw(e)).toBe(CARDS['red-dragon'].power - CARDS.medusa.power - 1); // with what the Lacemaker added
   });
   it('The Roc hatches at the end of the hour a big card is played', () => {
     const g = lab(), egg = put(g, 0, 'rocs-egg', 1);
@@ -538,8 +538,8 @@ describe('cards with their own Sketches', () => {
   it('each Prophecy comes true', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), big = put(g, 0, 'red-dragon'), weak = put(g, 1, 'milkmaid'), strong = put(g, 1, 'mad-meg');
     play(g, 0, 'prophecy-bough'); expect([g.raw(a), g.raw(big)]).toEqual([1, CARDS['red-dragon'].power + 4]);
-    play(g, 0, 'prophecy-fire'); expect([weak.room, g.raw(strong), strong.room]).toEqual([-1, CARDS['mad-meg'].power, 0]);
-    play(g, 0, 'prophecy-flood'); expect(strong.room).not.toBe(0);
+    play(g, 0, 'prophecy-fire'); expect([weak.room, strong.room]).toEqual([0, 0]); expect(play(g, 1, 'goose').room).toBe(-1); // the one played the hour after
+    g.s.hour = 3; play(g, 0, 'prophecy-flood'); expect(strong.room).not.toBe(0);
   });
   it('every card that makes others lists real ones', () => {
     for (const [id, made] of Object.entries(MAKES)) { expect(CARDS[id], id).toBeDefined(); for (const m of made) expect(CARDS[m]?.token || MAKES[m]?.includes(id), m).toBe(true); }

@@ -226,7 +226,7 @@ card('goose-girl', 'Goose Girl', 1, 2, ['Crowd'], '**Unveil:** Send a 1-Power Go
     if (r !== undefined) g.arrive(c.owner, 'goose', r);
   },
 });
-card('reverend-on-ice', 'Reverend on Ice', 1, 2, ['Wayfarers'], 'You can move this every hour.', { mobile: 'always' });
+card('reverend-on-ice', 'Reverend on Ice', 1, 3, ['Wayfarers'], 'You can move this once.', { mobile: 'once' });
 card('street-urchin', 'Street Urchin', 1, 1, ['Crowd', 'Echo'], '**Unveil:** +1 Power for each other card you have here.', {
   unveil: (g, c) => g.buff(c, company(g, c)),
 });
@@ -789,8 +789,8 @@ sketch('sleep-of-reason', 'The Sleep of Reason', 2, ['Blight'], 'Give each enemy
 sketch('way-of-flying', 'A Way of Flying', 1, ['Wayfarers'], 'Move your weakest card here to another random room and give it +3 Power.', (g, c) => {
   for (const a of g.one(g.weakest(mine(g, c)))) if (g.moveRandom(a)) g.buff(a, 3);
 }, { shifts: true });
-sketch('piece-of-turf', 'A Piece of Turf', 1, ['Crowd'], 'Give your cards here +1 Power, and your weakest card here 1 more.', (g, c) => {
-  const low = g.one(g.weakest(mine(g, c))); for (const a of mine(g, c)) g.buff(a, low.includes(a) ? 2 : 1);
+sketch('piece-of-turf', 'A Piece of Turf', 6, ['Crowd', 'Still Lifes'], 'Give your cards here +2 Power. This costs 2 less for each card with no abilities on the table, on either side.', (g, c) => g.buffEach(mine(g, c), 2), {
+  costShift: (g) => -2 * g.table().filter((x) => g.def(x).plain).length,
 });
 sketch('lone-shell', 'The Lone Shell', 1, ['Solitude'], 'If you have exactly one card here, give it +5 Power.', (g, c) => { if (g.count(g.spot(c), c.owner) === 1) g.buff(mine(g, c)[0], 5); });
 sketch('abduction', 'The Abduction', 4, ['Wardens'], 'Return the weakest enemy card here to its owner’s hand. It costs 1 more.', (g, c) => {
@@ -800,12 +800,14 @@ sketch('watching-eye', 'The Watching Eye', 2, ['Wardens'], 'Your opponent can’
   g.s.rooms[g.spot(c)].lock[other(c.owner)] = g.s.hour + 1; g.emit('room', { room: g.spot(c) });
   g.buffEach(g.weakest(mine(g, c)), 3);
 });
-sketch('last-sword', 'The Last Sword', 1, ['Vanitas'], 'Discard your lowest-Cost card. If you did, give the strongest enemy card here −5 Power.', (g, c) => {
-  if (discardAll(g, cheapest(g, c)).length) g.buffEach(g.one(g.strongest(g.enemies(c))), -5, c);
+sketch('last-sword', 'The Last Sword', 2, ['Embers', 'Blight'], 'Destroy your strongest card here. A random enemy card here loses as much Power as yours had.', (g, c) => {
+  for (const a of g.one(g.strongest(mine(g, c)))) { const n = g.power(a); if (g.destroy(a, c) && n > 0) g.buff(g.pick(g.enemies(c)), -n, c); }
 });
-sketch('calavera', 'Calavera', 1, ['Embers'], 'Destroy your weakest card here.', (g, c) => { destroyAll(g, g.one(g.weakest(mine(g, c))), c); });
-sketch('curtain-call', 'Curtain Call', 1, ['Encore'], 'Return your weakest card here to your hand with +2 Power. It costs 1 less.', (g, c) => {
-  for (const a of g.one(g.weakest(mine(g, c)))) if (g.returnToHand(a, -1)) g.buff(a, 2);
+sketch('calavera', 'Calavera', 1, ['Embers', 'Revenants', 'Vanitas'], '**Exhume** a random card you’ve lost, here.', (g, c) => { g.exhume(g.pick(g.graves(c.owner)), g.spot(c)); }, {
+  digs: true, outlook: (g, c, room) => (g.hasSpace(room, c.owner) ? heap(g, c) : { text: tr('No space to exhume a card here') }),
+});
+sketch('curtain-call', 'Curtain Call', 1, ['Encore'], 'Return your weakest card here to your hand with +2 Power.', (g, c) => {
+  for (const a of g.one(g.weakest(mine(g, c)))) if (g.returnToHand(a)) g.buff(a, 2);
 }, { shifts: true });
 sketch('proportions', 'Study in Proportion', 2, ['Forgers'], 'A copy of your weakest card here arrives in another random room.', (g, c) => {
   scatter(g, c, g.one(g.weakest(mine(g, c))).map((a) => g.copyOf(a, c.owner)));
@@ -813,18 +815,16 @@ sketch('proportions', 'Study in Proportion', 2, ['Forgers'], 'A copy of your wea
 sketch('nemesis', 'Nemesis', 1, ['Gamblers'], 'Give a random card you have here 2 to 5 Power at random. If you’ve raised the stakes, always 5.', (g, c) => {
   const a = g.pick(mine(g, c)); if (a) g.buff(a, g.bluff(c) ? 5 : 2 + g.int(4));
 });
-sketch('black-cat', 'The Black Cat', 1, ['Nocturne'], 'Trigger the Hour’s end abilities of your cards here and give those cards +1 Power.', (g, c) => {
-  for (const a of mine(g, c)) if (g.def(a).hour) { g.tick(a); g.buff(a, 1); }
+sketch('black-cat', 'The Black Cat', 1, ['Nocturne'], 'Trigger the Hour’s end abilities of your cards here.', (g, c) => { for (const a of mine(g, c)) g.tick(a); });
+sketch('praying-hands', 'Study of Two Hands', 1, ['Meddlers'], 'You can use the Touch ability of a random card you have here again.', (g, c) => {
+  const a = g.pick(mine(g, c).filter((x) => x.touched)); if (a) { a.touched = false; g.emit('ready', { uid: a.uid }); }
 });
-sketch('praying-hands', 'Study of Two Hands', 1, ['Meddlers'], 'You can use the Touch abilities of all your cards on the table again. Each card this readies gains +2 Power.', (g, c) => {
-  for (const a of g.table(c.owner)) if (a.touched) { a.touched = false; g.emit('ready', { uid: a.uid }); g.buff(a, 2); }
-});
-sketch('giant-crossbow', 'Plan for a Giant Crossbow', 1, ['Commissions'], 'Each Commission you have on the table moves 2 steps closer.', (g, c) => { for (const a of g.table(c.owner)) { g.advance(a); g.advance(a); } });
+sketch('giant-crossbow', 'Plan for a Giant Crossbow', 1, ['Commissions'], 'Each Commission you have on the table moves 1 step closer.', (g, c) => { for (const a of g.table(c.owner)) g.advance(a); });
 sketch('the-scream', 'The Scream', 2, ['Echo'], 'Repeat the Unveil ability of a random card you have here.', (g, c) => {
   const a = g.pick(mine(g, c).filter((x) => g.def(x).unveil)); if (a) g.trigger(a);
 });
 sketch('melencolia', 'Melencolia', 1, ['Patrons'], 'Give a random card in your hand +4 Power.', (g, c) => g.buff(g.pick(paintings(g, c)), 4));
-sketch('cenotaph', 'The Great Sphere', 1, ['Grand Works'], 'The highest-Cost card in your hand costs 2 less.', (g, c) => { for (const x of dearest(g, c)) g.recost(x, -2); });
+sketch('cenotaph', 'The Great Sphere', 1, ['Grand Works'], 'The leftmost card in your hand gains +2 Power and costs 1 less.', (g, c) => { const [x] = hand(g, c); g.buff(x, 2); g.recost(x, -1); });
 sketch('point-of-view', 'Point of View', 1, ['Fixtures'], 'Give your On Display cards here +3 Power.', (g, c) => { for (const a of mine(g, c)) if (isDisplay(g, a)) g.buff(a, 3); });
 sketch('stone-hercules', 'The Stone Hero', 1, ['Still Lifes'], 'Turn your weakest card here to stone. It loses its abilities and gains +4 Power.', (g, c) => {
   for (const a of g.one(g.weakest(mine(g, c)))) { g.petrify(a, c); g.buff(a, 4); }
@@ -1176,7 +1176,7 @@ card('king-of-kings', 'King of Kings', 5, 7, ['Blight', 'Crowd', 'Fixtures'], '*
 
 // ---- Caprichos: the Spanish masters, who bend a card until its Cost and Power trade places -------------------
 
-sketch('upside-down', 'The World Upside Down', 1, ['Caprichos'], '**Distort** your weakest card(s) here and give them +3 Power.', (g, c) => { for (const a of g.weakest(mine(g, c))) { g.distort(a, c); g.buff(a, 3); } });
+sketch('upside-down', 'The World Upside Down', 1, ['Caprichos'], '**Distort** your weakest card(s) here.', (g, c) => { for (const a of g.weakest(mine(g, c))) g.distort(a, c); });
 card('boy-in-red', 'The Boy in Red', 2, 3, ['Caprichos', 'Fixtures'], '**On Display:** +1 Power for each time your cards have been **Distorted** this game.', {
   display: { power: (g, s, t) => (t.uid === s.uid ? g.player(s.owner).stats.distorts : 0) },
 });
@@ -1464,7 +1464,7 @@ token('pact', 'The Pact', 1, 0, 'Destroy your weakest card(s) here other than Me
     g.give(c.owner, 'pact');
   },
 });
-token('prophecy-fire', 'Prophecy of Fire', 1, 0, 'Destroy the weakest enemy card here.', { sketch: (g, c) => { destroyAll(g, g.one(g.weakest(g.enemies(c))), c); } });
+token('prophecy-fire', 'Prophecy of Fire', 2, 0, 'Next hour, the next card your opponent plays here is destroyed.', { sketch: (g, c) => g.snare(c) });
 token('prophecy-flood', 'Prophecy of the Flood', 1, 0, 'Wash the strongest enemy card here into another random room.', {
   shifts: true, sketch: (g, c) => { for (const e of g.one(g.strongest(g.enemies(c)))) g.moveRandom(e); },
 });
@@ -1549,7 +1549,7 @@ const EVERY_SKETCH: CardDef[] = list.filter((c) => c.sketch);
 export const TOKENS: CardDef[] = list.filter((c) => c.token);
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map((c) => [c.id, c]));
 for (const id of 'lute-player ballet-master great-wave map-maker ferryman girl-on-the-swing lady-adrift flying-dutchman wisp curtain-call way-of-flying'.split(' ')) CARDS[id].upsets = 'move';
-for (const id of 'flea-wraith vulcan hungry-lion david polyphemus king-solomon saturn minotaur anatomist red-dragon sardanapalus premature-burial pact calavera bonfire-king'.split(' ')) CARDS[id].upsets = 'destroy';
+for (const id of 'flea-wraith vulcan hungry-lion david polyphemus king-solomon saturn minotaur anatomist red-dragon sardanapalus premature-burial pact last-sword bonfire-king'.split(' ')) CARDS[id].upsets = 'destroy';
 /** The Animal tag. It's a list chosen by hand, not every card with an animal in its painting. */
 for (const id of (
   'caterpillar chameleon emperor-moth hunt-hounds consequences young-hare smiling-spider winter-crow chained-goldfinch regatta-dog threatened-swan magpie drowning-dog '

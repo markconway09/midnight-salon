@@ -154,7 +154,11 @@ export function chronicle(me: Side, opponent: string) {
           else say(sub, 'touch', '{card} waits to give your next card {change}', { card: it, change: signed(e.n!) });
           break;
         case 'ready': say(sub, 'touch', '{card} can be touched again', { card: it }); break;
-        case 'candles': add(sub, null, candleNote(e, mine)); break;
+        case 'candles':
+          // A room that lights a candle every hour does it out of the blue, so it's named first.
+          if (e.srcRoom !== undefined && e.when === 'now') say(false, null, '{room} takes effect', { room: strong(place(s, e.srcRoom)) });
+          add(sub, null, candleNote(e, mine)); break;
+        case 'snare': say(sub, 'doom', mine ? 'Next hour, your next card in {room} is destroyed' : 'Next hour, their next card in {room} is destroyed', { room: room() }); break;
         case 'due': say(sub, 'hour', '{room} acts at the end of this hour', { room: room() }); break;
         case 'safe': add(sub, 'lock', tr(mine ? 'Your cards can’t be destroyed this hour' : 'Their cards can’t be destroyed this hour')); break;
         case 'widen': add(sub, null, tr(mine ? 'Your hand can hold {n} more cards' : 'Their hand can hold {n} more cards', { n: e.n! })); break;

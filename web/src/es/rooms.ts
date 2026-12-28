@@ -16,7 +16,7 @@ export const ROOMS_ES: Record<string, readonly [name: string, text: string]> = {
   'moonlit-river': ['El río a la luz de la luna', 'Una carta que esté sola en su lado aquí tiene +5 de Poder.'],
   'field-of-crows': ['El campo de cuervos', 'Tienes +1 de Poder aquí por cada carta que hayas descartado o perdido esta partida.'],
   'unfinished-tower': ['La torre inacabada', 'El primer jugador que llene su lado aquí da +6 de Poder a una carta suya al azar de aquí.'],
-  'starry-village': ['El pueblo estrellado', 'Quien vaya ganando aquí tiene +1 vela cada hora.'],
+  'starry-village': ['El pueblo estrellado', 'Al principio de cada hora, quien vaya ganando aquí tiene +1 vela.'],
   'isle-of-the-dead': ['La isla de los muertos', 'Cuando se descarta o se destruye una carta tuya, llega a tu lado aquí una Sombra con su Poder. Una Sombra perdida no trae otra.'],
   'erupting-mountain': ['El volcán en erupción', 'Al final de la hora 3, se destruyen todas las cartas de aquí.'],
   'river-bend': ['El recodo del río', 'La próxima carta que juegue aquí cada jugador pasa al otro lado.'],

@@ -132,6 +132,21 @@ describe('reworked rooms', () => {
   });
 });
 
+describe('the Starry Village', () => {
+  const candles = (g: Game) => both.map((s) => g.player(s).candles);
+  it('looks who’s winning at the start of the hour, after a new room has opened', () => {
+    const g = Game.create({ seed: 3, decks: [blank, blank], rooms: ['quiet-town', 'starry-village', 'field-of-crows'] }); put(g, 0, 'medusa', 1);
+    rest(g); expect([g.s.hour, ...candles(g)]).toEqual([2, 3, 2]); expect(g.player(0).purse).toBe(3);
+    put(g, 1, 'red-dragon', 1); expect(candles(g)).toEqual([3, 2]); rest(g); expect(candles(g)).toEqual([3, 4]);
+    put(g, 0, 'red-dragon', 1).mod = -CARDS.medusa.power; expect(g.winning(1)).toBeNull(); rest(g); expect(candles(g)).toEqual([4, 4]);
+  });
+  it('pays before Hour’s start abilities, so they count that candle, and shows where it comes from', () => {
+    const g = lab(3, 'starry-village'), bird = put(g, 0, 'firebird'); g.recording = true; rest(g);
+    expect(bird.mod).toBe(1); const e = g.events.find((x) => x.t === 'candles')!; expect(e).toMatchObject({ side: 0, n: 1, when: 'now', srcRoom: 0 }); expect(e.src).toBeUndefined();
+    const h = lab(3, 'starry-village'), w = put(h, 1, 'wisp'); rest(h); expect(w.room).toBe(-1); expect(candles(h)).toEqual([4, 5]);
+  });
+});
+
 describe('the seaside, and a town that leans', () => {
   const move = (g: Game, c: Card, room: number) => expect(g.move(c, room)).toBe(true);
   it('The Crooked Town distorts a card after its own ability has happened', () => {

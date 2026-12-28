@@ -10,8 +10,9 @@ export interface RoomDef {
   power?(g: Game, room: number, c: Card): number;
   /** Power added to a side's total. */
   side?(g: Game, room: number, side: Side): number;
-  candles?(g: Game, room: number, side: Side): number;
   onOpen?(g: Game, room: number): void;
+  /** At the start of every hour, once a new room has opened and both players have drawn, and before any card's Hour's start. */
+  onStart?(g: Game, room: number): void;
   onPlayed?(g: Game, room: number, c: Card): void;
   /** A card has moved here from another room. */
   onMovedIn?(g: Game, room: number, c: Card): void;
@@ -79,8 +80,8 @@ room('unfinished-tower', 'The Unfinished Tower', 'The first player to fill their
     for (const s of sides) if (g.count(r, s) >= g.spaces(r)) { m[s] = 1; g.buff(g.pick(g.at(r, s)), 6); }
   },
 });
-room('starry-village', 'The Starry Village', 'Whoever is winning here has +1 candle each hour.', {
-  candles: (g, r, s) => (g.winning(r) === s ? 1 : 0),
+room('starry-village', 'The Starry Village', 'At the start of each hour, whoever is winning here has +1 candle.', {
+  onStart: (g, r) => { const w = g.winning(r); if (w !== null) g.light(w, 1); },
 });
 room('isle-of-the-dead', 'Isle of the Dead', 'When your card is discarded or destroyed, a Shade with its Power arrives on your side here. A lost Shade brings no other.', {
   onLost: (g, r, c) => { if (c.def === 'shade') return; const x = g.make(c.owner, 'shade'); x.mod = g.raw(c); g.arrive(c.owner, x, r); },

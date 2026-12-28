@@ -16,11 +16,11 @@ export const SETUP: Setup = {
   seed: 5, stacked: true, rooms: ['smoking-summit', 'titans-goblet', 'quiet-town'],
   decks: [
     ['wild-strawberries', 'laughing-cavalier', 'lacemaker', 'drinking-horn', 'old-shoes', 'mother-bear', 'great-bouquet', 'rhinoceros', 'philtre-maker', 'sunflowers', 'goose-girl', 'fifer'],
-    ['reverend-on-ice', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'monarch-of-the-glen', 'golden-helmet', 'chained-goldfinch', 'lamp-keeper', 'young-hare', 'pearl', 'old-shoes', 'narcissus'],
+    ['young-hare', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'monarch-of-the-glen', 'golden-helmet', 'chained-goldfinch', 'lamp-keeper', 'reverend-on-ice', 'pearl', 'old-shoes', 'narcissus'],
   ],
 };
 /** What the other side plays each hour, and in which room. */
-const PART: [card: string, room: number][] = [['reverend-on-ice', 0], ['lemons-and-rose', 1], ['hanging-quince', 2], ['sunflowers', 1], ['monarch-of-the-glen', 2], ['golden-helmet', 0]];
+const PART: [card: string, room: number][] = [['young-hare', 0], ['lemons-and-rose', 1], ['hanging-quince', 2], ['sunflowers', 1], ['monarch-of-the-glen', 2], ['golden-helmet', 0]];
 export function theirTurn(g: Game): Intent[] {
   const [id, room] = PART[g.s.hour - 1], c = g.player(1).hand.find((x) => x.def === id);
   return c ? [{ type: 'play', uid: c.uid, room }] : [];

@@ -64,6 +64,7 @@ function score(g: Game, side: Side): number {
   if (lady && left > 0) v += 0.025 * me.senses.length + (me.hand.includes(lady) ? 0.03 + 0.02 * me.senses.length : 0);
   v += 0.008 * me.calls.filter((x) => x.hour >= g.s.hour).length;
   for (const room of g.s.rooms) if (room.lock[other(side)] === g.s.hour) v += 0.03;
+  if (left > 0) for (const room of g.s.rooms) if (room.snares.some((x) => x.side !== side && x.hour === g.s.hour)) v += 0.03;
   return v;
 }
 

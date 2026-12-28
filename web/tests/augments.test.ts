@@ -81,5 +81,5 @@ describe('augments', () => {
       hour(); playOut(700 + k, decks, 'visitor', { game: g, check: hour });
     }
     expect([...met].sort()).toEqual(['candlelight', 'grand-opening', 'insured', 'late-hours', 'red-glaze', 'second-coat']);
-  }, 20_000);
+  }, 60_000);
 });

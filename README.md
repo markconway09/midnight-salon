@@ -334,7 +334,7 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 
 ## Order of an hour
 
-1. Both players get candles, the next dark room opens (hours 1 to 3), both draw a card, and Hour's start abilities happen.
+1. Both players get candles, the next dark room opens (hours 1 to 3), both draw a card, rooms that act at the start of an hour do so, and then Hour's start abilities happen.
 2. Cards that were moved arrive, and every card that was played is laid face down in its room. They all lie there for a second, however fast you've set matches and wherever you click. Then those cards are revealed one by one, starting with whoever is winning.
    That's the player winning more rooms, then the one with more total Power, and if that's level too, it's chance. Rooms that opened and Hour's start abilities count.
    Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
@@ -417,6 +417,7 @@ An On Display ability can also add to every drink (`drink`) or to how many cards
 A room with `ends` ends the match after that hour. Ask `g.dawn` for the last hour, never `HOURS`.
 Cards that arrive through another card's effect use their Unveil. The copies a card makes of itself don't, and the same Unveil can only happen three deep (`CHAIN` in `game.ts`).
 `g.call(card)` lets the player move one other card to that card's room in the next hour, and `g.call(card, true)` lets one leave it.
+`g.snare(card)` makes a trap of that card's room: the next card the other side plays there in the next hour is destroyed after its Unveil. `g.light(side, n)` gives a player candles right away.
 `g.lure(card, room, by)` takes an enemy card to the other side of the table, `g.pinch(side)` steals a candle, `g.pace(side, n)` sets a player's candles, and `g.reprint(card, cost, power)` gives a card new numbers.
 `g.stow(side, id or card)` shuffles a card into a deck, `g.replace(card, other)` swaps a card on the table for another one, and `g.redecorate(room)` turns a room into a new one.
 
@@ -437,6 +438,7 @@ A new kind of step in `game.ts` needs a call to `step()`. The tests play matches
 
 A room that acts at the end of one hour has `due: 3`, and everything around it follows: the warning when that hour starts, the tag on its sign, and never being picked as a new room once the hour has passed.
 `spent(g, room)` says when a room has done all it will, `onOpen` is for what it brings when it opens, and `pays: 2` doubles what the winner gets.
+`onStart` happens at the start of every hour, once the new room has opened and both players have drawn, and before any card's Hour's start ability.
 
 Before a card is played, `clashes()` in `game.ts` lists what a room or an enemy card would stop. The match screen shows that list as crossed-out symbols.
 `rejects: true` sends played cards back to the hand. A new rule that stops an ability needs a line there, and a `blocked` event where it takes effect, so the player sees it both before and after.
