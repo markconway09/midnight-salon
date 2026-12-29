@@ -7,7 +7,6 @@ import { setLanguage } from './language';
 import { askSkip, skipTutorial } from './onboard';
 import { applyVolumes, canSkip, music, nowPlaying, onTrack, sound } from './sound';
 import { type Pace, save, store } from './store';
-import { setFancy } from './tags';
 import { isFull, onFull, setFull } from './window';
 
 const paces = (): [Pace, string][] => [['relaxed', tr('Relaxed')], ['normal', tr('Normal')], ['quick', tr('Quick')]];
@@ -37,7 +36,7 @@ export function options(closed?: () => void): void {
     track.replaceChildren(icon('note'), t ? h('span', null, h('b', null, tr(t.title)), ` ${t.player ? tr('by {composer}, played by {player}.', by!) : tr('by {composer}.', by!)} `, h('a', { href: t.source, target: '_blank', rel: 'noreferrer' }, tr('Source'))) : tr('Music starts after your first click.'),
       ...(canSkip() ? [h('button.quiet.round', { 'aria-label': tr('Next piece'), title: tr('Next piece'), onclick: () => music.next() }, icon('next'))] : []));
   };
-  const slider = (key: 'master' | 'music' | 'effects', name: string, after?: () => void) => {
+  const slider = (key: keyof typeof store.volume, name: string, after?: () => void) => {
     const out = h('output', null, String(store.volume[key]));
     const input = h('input', {
       type: 'range', min: '0', max: '100', step: '5', value: String(store.volume[key]), 'aria-label': name,
@@ -66,8 +65,6 @@ export function options(closed?: () => void): void {
         h('h3', null, tr('Language')),
         choice(tr('Language'), LANGUAGES, store.lang, (l) => { store.lang = l; save(); setLanguage(l); redrawn(); d.replaceChildren(sheet()); }, playing),
         playing ? h('p.hint', null, tr('You can change the language between matches.')) : null,
-        tick(tr('Fancy archetype names'), store.fancy, (on) => { store.fancy = on; setFancy(on); if (!playing) redrawn(); }),
-        h('p.hint', null, tr('Turn this on to read “Embers” instead of “Destroy”, for example.')),
         h('h3', null, tr('Bot difficulty')),
         choice(tr('Bot difficulty'), levels(), store.level, (l) => { store.level = l; save(); }),
         playing ? h('p.hint', null, tr('Counts from your next match.')) : null,
@@ -77,7 +74,7 @@ export function options(closed?: () => void): void {
         h('p.hint', null, tr('During a reveal, click anywhere to skip to the next card.'))),
       h('section', null,
         h('h3', null, tr('Volume')),
-        slider('master', tr('Everything'), sound.gain), slider('music', tr('Music')), slider('effects', tr('Sound effects'), sound.gain),
+        slider('master', tr('Everything'), sound.gain), slider('music', tr('Music')), slider('effects', tr('Sound effects'), sound.gain), slider('visitors', tr('Museum visitors'), sound.visitors),
         track,
         h('h3', null, tr('Screen')),
         h('label.check', null, full, h('span', null, tr('Full screen (F11)'))),

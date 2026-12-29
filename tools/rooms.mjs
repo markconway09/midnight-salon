@@ -4,7 +4,7 @@
 // play: Willem van Haecht, Cabinet with Anthony van Dyck's Mystic Marriage of St Catherine, c. 1630.
 // library: Stanisław Żukowski, Old Library, 1916. draft: Antoine Watteau, Gersaint's Shop Sign, 1720-21.
 // studio: Johannes Vermeer, The Art of Painting, c. 1666-68. compendium: Christian Wilhelm Ernst Dietrich, A Picture Cabinet, 1742.
-// The halls of your museum. The first is everybody's, and the others are draft prizes. hall-0: Adolph Menzel, The Balcony Room, 1845. hall-1: Frans Francken the Younger, The Cabinet of a Collector, 1619.
+// The halls of your museum. One for each city, in order. hall-0: Adolph Menzel, The Balcony Room, 1845. hall-1: Frans Francken the Younger, The Cabinet of a Collector, 1619.
 // hall-2: Adriaan de Lelie, The Art Gallery of Josephus Augustinus Brentano, c. 1790-99. hall-3: Francesco Maestosi, The Sala dell'Iliade in the Pitti Palace, c. 1870.
 // hall-4: Giuseppe Gabrielli, The National Gallery, Interior of Room 32, 1886. hall-5: Giovanni Paolo Panini, Picture Gallery with Views of Modern Rome, 1757.
 import { existsSync, mkdirSync } from 'node:fs';
@@ -15,7 +15,8 @@ mkdirSync(out, { recursive: true });
 /** left, top and width, in parts of the painting, and how light the room is on average, out of 255. The height follows from the shape of a window. A fifth number turns sunshine into moonlight. */
 const ROOMS = {
   library: [0.01, 0.12, 0.98, 32, 0.85], draft: [0.055, 0.035, 0.825, 31], studio: [0.01, 0.33, 0.98, 27], compendium: [0.015, 0.17, 0.97, 28],
-  'hall-0': [0.01, 0.3, 0.98, 40], 'hall-1': [0.005, 0.03, 0.99, 29], 'hall-2': [0.008, 0.15, 0.984, 32], 'hall-3': [0.01, 0.1, 0.98, 32], 'hall-4': [0.005, 0.19, 0.99, 31], 'hall-5': [0.005, 0.08, 0.99, 32],
+  // Your museum is open, so its lamps are lit: its visitors throw shadows on the wall.
+  'hall-0': [0.01, 0.3, 0.98, 80], 'hall-1': [0.005, 0.03, 0.99, 58], 'hall-2': [0.008, 0.15, 0.984, 64], 'hall-3': [0.01, 0.1, 0.98, 64], 'hall-4': [0.005, 0.19, 0.99, 62], 'hall-5': [0.005, 0.08, 0.99, 64],
 };
 const WIDE = 2200, TALL = Math.round(WIDE / 1.6), find = (n) => ['jpg', 'png'].map((x) => `${src}/${n}.${x}`).find(existsSync);
 

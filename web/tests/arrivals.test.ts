@@ -165,9 +165,9 @@ describe('Late arrivals', () => {
     expect([last.room, high.room, low.room]).toEqual([-1, 2, -1]); expect(g.player(0).deck).toContain(last);
   });
   it('the Monkey Painter does what the enemy’s On Display cards do, from his own side', () => {
-    const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'milkmaid'); put(g, 1, 'lacemaker'); put(g, 1, 'night-watch', 1); put(g, 1, 'vacuum-philosopher', 2);
+    const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'milkmaid'); put(g, 1, 'lacemaker'); put(g, 1, 'vacuum-philosopher', 2);
     expect(g.power(a)).toBe(1); const m = put(g, 0, 'monkey-painter');
-    expect([g.power(a), g.power(e), g.guarded(0), g.active('vacuum-philosopher', 0, 0)]).toEqual([2, 2, true, m]);
+    expect([g.power(a), g.power(e), g.active('vacuum-philosopher', 0, 0)]).toEqual([2, 2, m]);
     put(g, 1, 'monkey-painter', 1); expect(g.power(a)).toBe(2); // two apes don’t copy each other for ever
   });
   it('the Sun King doubles, the Grand Gallery counts twice', () => {

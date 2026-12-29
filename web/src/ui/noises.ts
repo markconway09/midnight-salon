@@ -4,8 +4,8 @@ import { sound } from './sound';
 // A null means the thing already makes its own sound: a card in a match, or anything that opens or shuts a sheet of paper.
 const CLICKS: [string, (() => void) | null][] = [
   ['.cubby.lucky', sound.dice], ['.cubby.next', sound.takeBook], ['.cubby:not(.blank), .to-case', null], ['.blank', sound.openBook], ['.book', sound.takeBook], ['.open-desk', sound.openBook], ['.shut-desk', sound.closeBook],
-  ['.of-museum', sound.plaque], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
-  ['.look, .promo, .prize, .shelf-of-prizes, .gift, .priced, .lot button.primary, .undo', null], ['summary', sound.leaf],
+  ['.of-museum, .signed, .to-city', sound.plaque], ['.guest', sound.knock], ['.tag-pick', sound.plaque], ['.chip', sound.token], ['[role=tab]', sound.drawer], ['.segments button', sound.tickTock], ['input[type=checkbox]', sound.toggle],
+  ['.look, .promo, .prize, .shelf-of-prizes, .gift, .priced, .box, .do, .nudge button, .tools button, .trait', null], ['summary', sound.leaf],
   ['.match button, .card, .offered, .room-tile, .pile, a, .thing, dialog button, .gear, .deck-panel li button', null],
   ['button.primary', sound.press], ['button', sound.tap],
 ];

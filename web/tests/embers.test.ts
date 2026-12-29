@@ -78,10 +78,6 @@ describe('choosing what burns', () => {
     play(g, 0, 'ogre');
     expect([a, b].map((x) => x.room)).toEqual([-1, -1]); expect([c, cheap, away].map((x) => x.room)).toEqual([0, 0, 1]);
   });
-  it('but the Night Watch keeps its side safe', () => {
-    const g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 1, 'milkmaid'); put(g, 1, 'night-watch');
-    play(g, 0, 'ogre'); expect([a.room, b.room]).toEqual([-1, 0]);
-  });
   it('Sardanapalus burns only the cards that want to burn, in every room', () => {
     const g = lab(), m = put(g, 0, 'milkmaid'), blower = put(g, 0, 'ember-blower'), k = put(g, 0, 'koschei', 1), d = put(g, 0, 'daphne', 2), e = put(g, 1, 'ember-blower');
     const s = play(g, 0, 'sardanapalus');

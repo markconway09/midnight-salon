@@ -2,7 +2,7 @@ import { calm, h } from './dom';
 
 // Borders that move and don't keep to the card's rectangle. Each is a strip cut from a painting (tools/looks.mjs) and laid along a line around the card.
 // The graphics card bends all of them in one go on a hidden sheet, and every card gets its piece of that sheet, so a full table costs about as much as one card.
-// Everything here is measured on a card of 360 by 480.
+// The name plate of a unique painting is painted on the same sheet. Everything here is measured on a card of 360 by 480.
 
 type P = [number, number];
 const W = 360, H = 480;
@@ -84,7 +84,7 @@ const from = (ring: P[], test: (p: P) => boolean) => ring.findIndex(test);
 
 /** What part of the card's surroundings a picture shows: left, top, width and height. */
 export type View = [number, number, number, number];
-interface Model { shape: Shape; pics: string[]; wave: number; speed: number; kind: 0 | 1 | 2 | 3; view: View }
+interface Model { shape: Shape; pics: string[]; wave: number; speed: number; kind: 0 | 1 | 2 | 3 | 4; view: View }
 
 /** The snake: its tail comes off the right side, the body goes all the way round, and the head comes over the top right corner. Lying close, the head rests on the picture. */
 function serpent(close: boolean): Model {
@@ -139,6 +139,13 @@ function fire(close: boolean): Model {
   s.sheet(view);
   return { shape: s, pics: ['fire', 'fire-sparks'], wave: close ? 46 : 84, speed: close ? 8 : 11, kind: 3, view };
 }
+/** The name plate of a unique painting, or the whole page of a Sketch: the wind of the cosmos in pale colours, on a flat sheet as large as that. */
+function plate(): Model {
+  const s = new Shape(), view: View = [0, 0, 1, 1];
+  s.sheet(view);
+  return { shape: s, pics: ['cosmos'], wave: 0, speed: 0, kind: 4, view };
+}
+const PLATE = plate();
 const MODELS: Record<Live, (close: boolean) => Model> = { serpent, dragon, ripple, cosmos, fire };
 const models = new Map<string, Model>();
 const modelOf = (id: Live, close: boolean) => { const k = id + (close && (id === 'serpent' || id === 'dragon' || id === 'fire')); if (!models.has(k)) models.set(k, MODELS[id](close)); return models.get(k)!; };
@@ -162,10 +169,17 @@ void main() {
 const PAINT = `#version 300 es
 precision highp float;
 in vec2 uv; in vec2 card; in float part, side, far, neck; in vec2 across;
-uniform sampler2D one, two, three; uniform float t, wave, speed, shadow; uniform int kind;
+uniform sampler2D one, two, three; uniform float t, wave, speed, shadow; uniform int kind; uniform vec2 size;
 out vec4 ink;
 /** How far a point is from the edge of the card. Inside is below zero. */
 float rim(vec2 p) { vec2 q = abs(p - vec2(180., 240.)) - vec2(140., 200.); return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 40.; }
+/** Every colour of the rainbow, this strong and all of them equally light to the eye (OKLCH), so dark letters stand out the same on each. */
+vec3 pale(float at, float strong, float light) {
+  float a = strong * cos(6.2831853 * at), b = strong * sin(6.2831853 * at);
+  vec3 q = vec3(light + .3963377774 * a + .2158037573 * b, light - .1055613458 * a - .0638541728 * b, light - .0894841775 * a - 1.2914855480 * b); q = q * q * q;
+  vec3 c = vec3(4.0767416621 * q.x - 3.3077115913 * q.y + .2309699292 * q.z, -1.2684380046 * q.x + 2.6097574011 * q.y - .3413193965 * q.z, -.0041960863 * q.x - .7034186147 * q.y + 1.7076147010 * q.z);
+  return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+}
 vec4 pic(float bias) { return part < .5 ? texture(one, uv, bias) : part < 1.5 ? texture(two, uv, bias) : texture(three, uv, bias); }
 void main() {
   if (kind == 2) {
@@ -210,6 +224,15 @@ void main() {
     ink = vec4(col * body + (vec3(1., .3, .06) * haze + spark.rgb * lit) * (1. - body * .7), clamp(body * .96 + haze * .5 + lit * .8, 0., 1.));
     return;
   }
+  if (kind == 4) {
+    // The same two layers of wind as the cosmos, larger on a whole page. Every brushstroke is a shade of its own, and a light runs along them.
+    vec2 p = uv * size; float grow = size.y > 200. ? .48 : 1., x = p.x * grow, mid = (p.y - size.y * .5) * grow;
+    float wind = texture(one, vec2(x / 430. - t * .035 * grow, .5 + mid / 210. + .05 * sin(x / 57. + t * .6))).r, gust = texture(one, vec2(x / 760. + t * .022 * grow + .37, .5 - mid / 150.)).r;
+    float run = pow(.5 + .5 * cos(6.2831853 * (p.x / 620. - t * .11 + (wind - .5) * .12)), 10.), paint = smoothstep(.12, .85, wind * .72 + gust * .4);
+    vec3 col = pale(p.x / 520. + p.y / 900. - t * .055 + (wind - .5) * .2 + (gust - .5) * .08, .104, .85);
+    ink = vec4(min(col * (.88 + .19 * paint) + vec3(.13, .125, .12) * run * (.4 + .6 * paint), 1.), 1.);
+    return;
+  }
   vec4 p = pic(0.);
   float body = 1. - smoothstep(1. - 1.6 * fwidth(side), 1., abs(side));
   bool cloth = part < .5;
@@ -242,7 +265,7 @@ function open(): Studio | null {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error('Moving borders can’t be drawn:', gl.getProgramInfoLog(prog), ...gl.getAttachedShaders(prog)!.map((s) => gl.getShaderInfoLog(s))); return (studio = null); }
   gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
-  const at = Object.fromEntries(['view', 't', 'wave', 'speed', 'shadow', 'kind', 'one', 'two', 'three'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  const at = Object.fromEntries(['view', 't', 'wave', 'speed', 'shadow', 'kind', 'size', 'one', 'two', 'three'].map((n) => [n, gl.getUniformLocation(prog, n)]));
   gl.uniform1i(at.one, 0); gl.uniform1i(at.two, 1); gl.uniform1i(at.three, 2);
   // The graphics card can be taken away, for instance when the computer wakes up. Then everything starts again on a new sheet.
   sheet.addEventListener('webglcontextlost', () => { if (studio?.sheet !== sheet) return; studio = undefined; for (const i of shown) i.stale = true; });
@@ -281,7 +304,7 @@ function mesh({ gl, meshes }: Studio, m: Model): Drawn {
   return d;
 }
 
-interface Item { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; id: Live; zoom: boolean; model: Model; view: View; w: number; h: number; lag: number; stale: boolean; card: HTMLElement | null; listed: boolean; seen: boolean }
+interface Item { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; id: Live | 'plate'; zoom: boolean; model: Model; view: View; /** How large a name plate is. */ size: P; w: number; h: number; lag: number; stale: boolean; card: HTMLElement | null; listed: boolean; seen: boolean }
 const items = new WeakMap<Element, Item>(), shown = new Set<Item>();
 /** The most pixels the sheet may have. A wall full of dragons is drawn a little coarser instead of slowing down. */
 const MOST = 9e6, WIDE = 4096;
@@ -310,7 +333,7 @@ function paint(list: Item[], now: number): void {
       gl.uniform1f(at.wave, m.wave); gl.uniform1f(at.speed, m.speed); gl.uniform1i(at.kind, m.kind);
     }
     gl.viewport(c.x, sheet.height - c.y - c.h, c.w, c.h); gl.scissor(c.x, sheet.height - c.y - c.h, c.w, c.h);
-    gl.uniform4fv(at.view, c.i.view); gl.uniform1f(at.t, calm.matches ? 0 : now / 1000 - c.i.lag);
+    gl.uniform4fv(at.view, c.i.view); gl.uniform2fv(at.size, c.i.size); gl.uniform1f(at.t, calm.matches ? 0 : now / 1000 - c.i.lag);
     for (const shadow of m.kind >= 2 ? [0] : [1, 0]) { gl.uniform1f(at.shadow, shadow); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); }
     c.i.stale = false;
   }
@@ -349,11 +372,11 @@ const sizes = new ResizeObserver((list) => {
     const i = items.get(target)!, cv = i.cv;
     if (!r.width || !cv.isConnected) { shown.delete(i); continue; }
     i.card = cv.closest<HTMLElement>('.card, .look'); i.listed = !!i.card?.closest('.grid');
-    i.model = modelOf(i.id, !i.zoom && !i.card?.classList.contains('big'));
-    i.view = i.zoom ? CLOSE_UP[i.id] : i.model.view;
-    const [x, y, w, tall] = i.view, k = (i.zoom ? r.width / w : r.width / W) * Math.min(2, devicePixelRatio);
+    if (i.id !== 'plate') { i.model = modelOf(i.id, !i.zoom && !i.card?.classList.contains('big')); i.view = i.zoom ? CLOSE_UP[i.id] : i.model.view; }
+    const flat = i.id === 'plate', [x, y, w, tall] = flat ? [0, 0, r.width, r.height] as View : i.view, k = (flat ? 1 : i.zoom ? r.width / w : r.width / W) * Math.min(2, devicePixelRatio);
+    if (flat) { const u = W / (cv.closest<HTMLElement>('.face')?.offsetWidth || r.width); i.size = [r.width * u, r.height * u]; }
     i.w = Math.max(1, Math.round(w * k)); i.h = Math.max(1, Math.round(tall * k)); i.stale = true;
-    cv.style.cssText = i.zoom ? 'inset:0;width:100%;height:100%' : `left:${(x / W) * 100}%;top:${(y / H) * 100}%;width:${(w / W) * 100}%;height:${(tall / H) * 100}%`;
+    cv.style.cssText = flat ? 'width:100%;height:100%' : i.zoom ? 'inset:0;width:100%;height:100%' : `left:${(x / W) * 100}%;top:${(y / H) * 100}%;width:${(w / W) * 100}%;height:${(tall / H) * 100}%`;
     if (!shown.has(i)) { shown.add(i); eyes.observe(target); }
     fresh.push(i);
   }
@@ -362,17 +385,30 @@ const sizes = new ResizeObserver((list) => {
 });
 const eyes = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) items.get(target)!.seen = isIntersecting; }, { rootMargin: '80px' });
 
+/** Paint something that moves on a canvas in this element from now on. */
+function keep(el: HTMLElement, id: Live | 'plate', model: Model, whose: string, zoom = false): HTMLElement {
+  const cv = h('canvas');
+  el.append(cv);
+  items.set(el, { cv, c: cv.getContext('2d')!, id, zoom, model, view: model.view, size: [W, H], w: 1, h: 1, lag: -([...whose].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 977, 7) / 9), stale: true, card: null, listed: false, seen: true });
+  sizes.observe(el);
+  return el;
+}
+/** The colours that move behind the name of a unique painting. Without a graphics card, the plate keeps the still ones it has from the stylesheet. */
+export const sheen = (whose = ''): HTMLElement | null => (open() ? keep(h('span.sheen', { 'aria-hidden': 'true' }), 'plate', PLATE, whose) : null);
 /** A moving border for a card, or with `zoom` a close look at its best bit. It goes where the card's rim goes. `whose` keeps two cards with the same border from moving as one. */
 export function creature(id: Live, whose = '', zoom = false): HTMLElement {
   // Without a graphics card there's still a golden frame.
   if (!open()) return h('span.rim', { style: 'background-image:url(./ui/rim/shining.webp)', 'aria-hidden': 'true' });
-  const cv = h('canvas'), c = cv.getContext('2d')!, el = h(`span.rim.live.l-${id}` as 'span', { 'aria-hidden': 'true' }, cv);
-  items.set(el, { cv, c, id, zoom, model: modelOf(id, true), view: [0, 0, W, H], w: 1, h: 1, lag: -([...whose].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 977, 7) / 9), stale: true, card: null, listed: false, seen: true });
-  sizes.observe(el);
-  return el;
+  return keep(h(`span.rim.live.l-${id}` as 'span', { 'aria-hidden': 'true' }), id, modelOf(id, true), whose, zoom);
 }
-/** Get the pictures and the graphics card ready before the first card that needs them is on screen. */
+/** A copy of a card as it looks now, with its moving parts standing still. */
+export function still(el: Element): HTMLElement {
+  const copy = el.cloneNode(true) as HTMLElement, from = el.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((cv, i) => { if (from[i].width && from[i].height) cv.getContext('2d')!.drawImage(from[i], 0, 0); });
+  return copy;
+}
+/** Get the pictures and the graphics card ready before the first card that needs them is on screen: the names of borders, and `plate` for a unique painting. */
 export function warm(ids: Iterable<string | undefined>): void {
-  const need = [...new Set(ids)].filter(isLive), s = need.length ? open() : null;
-  if (s) for (const id of need) for (const n of modelOf(id, true).pics) print(s, n);
+  const all = [...new Set(ids)], need = [...all.filter(isLive).map((id) => modelOf(id, true)), ...(all.includes('plate') ? [PLATE] : [])], s = need.length ? open() : null;
+  if (s) for (const m of need) for (const n of m.pics) print(s, n);
 }

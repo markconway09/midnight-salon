@@ -31,10 +31,11 @@ describe('the Golden Ratio', () => {
     const more = plain(g, 0, 10 - g.raw(c)); expect(g.total(0, 0)).toBe(10); hour(g); expect(g.raw(c)).toBe(P('plate-ghost') + 1);
     g.buff(more, -1); hour(g); expect(g.raw(c)).toBe(P('plate-ghost') + 2);
   });
-  it('Fuji doubles every other 5 on the table, bonuses included, and nothing else', () => {
+  it('Fuji doubles every 5 on the table, bonuses and itself included, and nothing else', () => {
     const g = lab(4), a = plain(g, 0, 5), b = plain(g, 0, 5, 1), c = plain(g, 0, 4), foe = plain(g, 1, 5), lifted = plain(g, 0, 4, 2); put(g, 0, 'lacemaker', 2); expect(g.power(lifted)).toBe(5);
-    expect(look(g, 'fuji-lake')).toMatchObject({ text: 'Would double 3 cards right now', good: true }); g.player(0).hand = [];
-    const f = play(g, 0, 'fuji-lake'); expect([a, b, c, foe].map((x) => g.raw(x))).toEqual([10, 10, 4, 5]); expect(g.power(lifted)).toBe(10); expect(g.raw(f)).toBe(5);
+    expect(look(g, 'fuji-lake')).toMatchObject({ text: 'Would double 4 cards right now', good: true }); g.player(0).hand = [];
+    const f = play(g, 0, 'fuji-lake'); expect([a, b, c, foe].map((x) => g.raw(x))).toEqual([10, 10, 4, 5]); expect(g.power(lifted)).toBe(10); expect(g.raw(f)).toBe(10);
+    const h = lab(4), big = h.give(0, 'fuji-lake')!; h.buff(big, 1); play(h, 0, big); expect(h.raw(big)).toBe(6); // not a 5 any more
   });
 });
 
@@ -76,10 +77,9 @@ describe('Duels and Wardens', () => {
     g.s.hour = 3; const c = play(g, 1, 'old-shoes', 2); expect([c.owner, c.room]).toEqual([0, 0]); expect(g.at(0, 0)).toHaveLength(4);
     const late = play(g, 1, 'old-shoes', 2); expect([late.owner, late.room]).toEqual([1, 2]); expect(s.room).toBe(0);
   });
-  it('the Ground Spider can’t take what can’t be moved, what the Night Watch keeps, or a Sketch', () => {
+  it('the Ground Spider can’t take what can’t be moved, or a Sketch', () => {
     const g = lab(), held = (put(g, 0, 'ground-spider'), play(g, 1, 'chained-goldfinch', 1)); expect([held.owner, held.room]).toEqual([1, 1]);
     play(g, 1, 'nemesis', 1); expect(g.table(0)).toHaveLength(1);
-    put(g, 1, 'night-watch', 2); g.s.hour = 3; const safe = play(g, 1, 'milkmaid', 1); expect([safe.owner, safe.room]).toEqual([1, 1]);
   });
   it('the Frog and the Hare give back Power and abilities, and leave gains alone', () => {
     const g = lab(), c = put(g, 0, 'fifer'), fine = put(g, 0, 'milkmaid'); g.buff(c, -4); g.petrify(c); g.buff(fine, 2); g.recording = true;
@@ -99,11 +99,11 @@ describe('Encore', () => {
     const o = play(g, 0, 'oniji'); expect([a, b, c, foe, o].map((x) => x.room)).toEqual([-1, -1, 0, 0, 0]); expect(g.s.hour).toBe(4); expect([a, b].map((x) => g.costOf(x))).toEqual([0, 0]);
     hour(g); expect([a, b].map((x) => g.costOf(x))).toEqual([1, 2]);
   });
-  it('the Consequences go home by themselves and drink 2 where they were, however they left', () => {
+  it('the Consequences go home by themselves and drink 1 where they were, however they left', () => {
     const g = lab(), c = put(g, 0, 'consequences', 1), foe = plain(g, 1, 9, 1), other = plain(g, 1, 20); hour(g);
-    expect(g.player(0).hand).toContain(c); expect([g.raw(c), g.raw(foe), g.raw(other)]).toEqual([P('consequences') + 2, 7, 20]);
-    play(g, 0, c, 0); expect(g.raw(other)).toBe(18); expect(g.raw(c)).toBe(P('consequences') + 4); // played, and home again as the next hour starts
-    const h = lab(), d = put(h, 0, 'consequences'), e = plain(h, 1, 9); h.returnToHand(d); expect([h.raw(d), h.raw(e)]).toEqual([P('consequences') + 2, 7]);
+    expect(g.player(0).hand).toContain(c); expect([g.raw(c), g.raw(foe), g.raw(other)]).toEqual([P('consequences') + 1, 8, 20]);
+    play(g, 0, c, 0); expect(g.raw(other)).toBe(19); expect(g.raw(c)).toBe(P('consequences') + 2); // played, and home again as the next hour starts
+    const h = lab(), d = put(h, 0, 'consequences'), e = plain(h, 1, 9); h.returnToHand(d); expect([h.raw(d), h.raw(e)]).toEqual([P('consequences') + 1, 8]);
   });
 });
 

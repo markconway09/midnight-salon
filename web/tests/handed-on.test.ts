@@ -93,10 +93,8 @@ describe('the other side’s cards', () => {
     play(g, 0, 'the-beguiler');
     expect([top.room, top.owner, top.created, g.raw(h)]).toEqual([0, 0, true, 4]); expect(next.owner).toBe(1);
   });
-  it('unless the Night Watch is on, or your side is full', () => {
-    let g = lab(), top = g.make(1, 'milkmaid'); g.player(1).deck = [top]; put(g, 1, 'night-watch', 1);
-    play(g, 0, 'the-beguiler'); expect(top.owner).toBe(1);
-    g = lab(); top = g.make(1, 'milkmaid'); g.player(1).deck = [top]; for (let i = 0; i < 3; i++) put(g, 0, 'goose');
+  it('unless your side is full', () => {
+    const g = lab(), top = g.make(1, 'milkmaid'); g.player(1).deck = [top]; for (let i = 0; i < 3; i++) put(g, 0, 'goose');
     play(g, 0, 'the-beguiler'); expect(top.owner).toBe(1);
   });
   it('the Vacuum Philosopher stops both sides', () => {

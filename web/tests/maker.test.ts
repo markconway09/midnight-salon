@@ -77,8 +77,8 @@ describe('the look of a card you made', () => {
     const g = lab();
     play(g, 0, 'goose-girl'); const [goose] = all(g, 'goose');
     expect(lookOf('goose', goose)).toEqual({});
-    looks = { 'goose-girl': { border: 'cosmos', effect: 'snow' } };
-    expect(lookOf('goose', goose)).toEqual({ border: 'cosmos', effect: 'snow' });
+    looks = { 'goose-girl': { border: 'cosmos', effect: 'petals' } };
+    expect(lookOf('goose', goose)).toEqual({ border: 'cosmos', effect: 'petals' });
     // A copy by the Copyist looks like the Copyist, and so does what the copy makes. Until the Copyist has a look, it looks like the original.
     const copy = lab(); play(copy, 0, 'goose-girl'); copy.destroy(all(copy, 'goose')[0]); play(copy, 0, 'copyist');
     const [again] = copy.player(0).hand; expect(again).toMatchObject({ def: 'goose-girl', maker: 'copyist' });

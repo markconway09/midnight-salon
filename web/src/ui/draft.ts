@@ -11,7 +11,7 @@ import { difficulty, signs, tray } from './menu';
 import { florins } from './meta';
 import { stow, ghost, turn } from './motion';
 import { applyTable, prizeShelf, purse, thing } from './museum';
-import { award, type Place, PRIZES, settleDraft, SHELVES, SPARE } from './prizes';
+import { award, type Place, PRIZES, settleDraft, SHELVES, SPARE, wonAll } from './prizes';
 import { sound } from './sound';
 import { save, store } from './store';
 import { labels, tagName } from './tags';
@@ -43,7 +43,7 @@ export function wins(d: Draft): HTMLElement {
 }
 
 /** One prize of each kind you don't have yet. They stand there for as long as you're looking. */
-const tempting = () => SHELVES.map(([, places]): [Place, string] => { const all = PRIZES.filter((p) => places.includes(p.place)), left = all.filter((p) => !store.museum.prizes.includes(p.id)), from = left.length ? left : all, p = from[Math.floor(Math.random() * from.length)]; return [p.place, p.id]; });
+const tempting = () => SHELVES.filter(([, places]) => !places.includes('hall')).map(([, places]): [Place, string] => { const all = PRIZES.filter((p) => places.includes(p.place)), left = all.filter((p) => !store.museum.prizes.includes(p.id)), from = left.length ? left : all, p = from[Math.floor(Math.random() * from.length)]; return [p.place, p.id]; });
 /** A card's numbers with everything it was given in this draft, and what one more enhancement would make of them. */
 function numbersOf(d: Draft, id: string, plus = ''): Numbers | undefined {
   const all = [...(d.boosts?.[id] ?? []), ...(plus ? [plus] : [])].filter((x) => ENHANCEMENTS[x]), c = CARDS[id], after = (n: number) => numbersIn({ [id]: all.slice(0, n) }, id), [cost, power] = after(all.length);
@@ -52,7 +52,7 @@ function numbersOf(d: Draft, id: string, plus = ''): Numbers | undefined {
 }
 const costNow = (d: Draft, id: string, plus = '') => numbersOf(d, id, plus)?.cost ?? CARDS[id].cost;
 /** Where a prize goes the moment you win it. */
-const placed = (p: Place) => (p === 'hall' ? tr('Your paintings hang there now.') : p === 'back' ? tr('It’s on the back of your cards now.') : p === 'pointer' ? tr('It’s your mouse pointer now.') : tr('It’s on your table from the next match on.'));
+const placed = (p: Place) => (p === 'back' ? tr('It’s on the back of your cards now.') : p === 'pointer' ? tr('It’s your mouse pointer now.') : tr('It’s on your table from the next match on.'));
 /** The house rule you're playing by, on its own small sign. */
 const ruleSign = (d: Draft) => { const r = HOUSE[d.house ?? '']; return r ? h('div.house', null, h('img', { src: artUrl(r.art), alt: '' }), h('span', null, h('b', null, r.name), h('small', null, r.text))) : null; };
 
@@ -216,7 +216,7 @@ export function draftScreen(): HTMLElement {
     ];
   }
   function closed(d: Draft): HTMLElement[] {
-    const paid = d.wins * DRAFT_PAY, spare = d.wins >= GOAL && d.due === false && store.museum.prizes.length === PRIZES.length;
+    const paid = d.wins * DRAFT_PAY, spare = d.wins >= GOAL && d.due === false && wonAll(store.museum);
     return [
       h('div.draft-head', null, h('div.standing', null, lives(d), h('div', null, h('h2', null, tr('Your last draft closed with {wins}', { wins: inWins(d.wins) })), wins(d),
         h('p', null, [d.wins ? tr('It paid {paid} florins.', { paid }) : tr('No wins, so no florins that time.'), spare && tr('You own every prize, so a draft you win pays {spare} more instead.', { spare: SPARE }), store.bestDraft && tr('Your best draft is {wins}.', { wins: inWins(store.bestDraft) })].filter(Boolean).join(' '))))),

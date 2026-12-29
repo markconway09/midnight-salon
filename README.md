@@ -15,48 +15,48 @@ Decks are built around one or two of these 28 archetypes. Here are three cards f
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/embers.webp" width="400" alt="Embers: Flea Wraith, The Phoenix, Mad Meg"><br>
-<b>Embers</b><br>Destroy your own cards for value.
+<img src="docs/cards/embers.webp" width="400" alt="Destroy: Flea Wraith, The Phoenix, Mad Meg"><br>
+<b>Destroy</b><br>Destroy your own cards for value.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/vanitas.webp" width="400" alt="Vanitas: Emperor Moth, Memento Mori, The Seated Demon"><br>
-<b>Vanitas</b><br>Discard cards that pay you back.
-</td>
-</tr>
-<tr>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/wayfarers.webp" width="400" alt="Wayfarers: Wanderer Above the Fog, The Great Wave, Cloud Dragon"><br>
-<b>Wayfarers</b><br>Move cards between rooms.
-</td>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/nocturne.webp" width="400" alt="Nocturne: The Lady Adrift, The Witch in the Mortar, The Flying Dutchman"><br>
-<b>Nocturne</b><br>Grow at the end of every hour.
+<img src="docs/cards/vanitas.webp" width="400" alt="Discard: Emperor Moth, Memento Mori, The Seated Demon"><br>
+<b>Discard</b><br>Discard cards that pay you back.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/crowd.webp" width="400" alt="Crowd: Goose Girl, The Lacemaker, Midsummer Court"><br>
-<b>Crowd</b><br>Go wide with cheap cards.
+<img src="docs/cards/wayfarers.webp" width="400" alt="Move: Wanderer Above the Fog, The Great Wave, Cloud Dragon"><br>
+<b>Move</b><br>Move cards between rooms.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/encore.webp" width="400" alt="Encore: Will-o’-the-Wisp, Prima Ballerina, Ballet Master"><br>
-<b>Encore</b><br>Return cards and replay them.
-</td>
-</tr>
-<tr>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/fixtures.webp" width="400" alt="Fixtures: The Librarian, The Riddling Sphinx, The Night Watch"><br>
-<b>Fixtures</b><br>Stack On Display abilities.
-</td>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/echo.webp" width="400" alt="Echo: The Scream, Priestess of Fumes, Crystal Gazer"><br>
-<b>Echo</b><br>Repeat Unveil abilities.
+<img src="docs/cards/nocturne.webp" width="400" alt="Hour’s end: The Lady Adrift, The Witch in the Mortar, The Flying Dutchman"><br>
+<b>Hour’s end</b><br>Grow at the end of every hour.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/patrons.webp" width="400" alt="Patrons: Milkmaid, The Pearl, The Moneylender"><br>
-<b>Patrons</b><br>Grow cards while they’re in your hand.
+<img src="docs/cards/crowd.webp" width="400" alt="Swarm: Goose Girl, The Lacemaker, Midsummer Court"><br>
+<b>Swarm</b><br>Go wide with cheap cards.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/encore.webp" width="400" alt="Return: Will-o’-the-Wisp, Prima Ballerina, Ballet Master"><br>
+<b>Return</b><br>Return cards and replay them.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/fixtures.webp" width="400" alt="On Display: The Librarian, The Riddling Sphinx, The Night Watch"><br>
+<b>On Display</b><br>Stack On Display abilities.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/echo.webp" width="400" alt="Unveil: The Scream, Priestess of Fumes, Crystal Gazer"><br>
+<b>Unveil</b><br>Repeat Unveil abilities.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/patrons.webp" width="400" alt="Boost hand: Milkmaid, The Pearl, The Moneylender"><br>
+<b>Boost hand</b><br>Grow cards while they’re in your hand.
 </td>
 <td width="50%" align="center" valign="top">
 <img src="docs/cards/commissions.webp" width="400" alt="Commissions: The Lone Sculler, The Dragon Slayer, Flock of Sirens"><br>
@@ -65,68 +65,68 @@ Decks are built around one or two of these 28 archetypes. Here are three cards f
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/forgers.webp" width="400" alt="Forgers: Ape Forger, The Conjurer, The Double"><br>
-<b>Forgers</b><br>Copy, swap and steal.
+<img src="docs/cards/forgers.webp" width="400" alt="Copy and steal: Ape Forger, The Conjurer, The Double"><br>
+<b>Copy and steal</b><br>Copy, swap and steal.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/pentimento.webp" width="400" alt="Pentimento: Merian’s Caterpillar, The Fox Wife, Medea"><br>
-<b>Pentimento</b><br>Repaint cards into ones that cost more.
-</td>
-</tr>
-<tr>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/blight.webp" width="400" alt="Blight: Smiling Spider, The Nightmare, The Gorgon"><br>
-<b>Blight</b><br>Weaken and clog the other side.
-</td>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/wardens.webp" width="400" alt="Wardens: Threatened Swan, Armoured Rhinoceros, The Gate Angel"><br>
-<b>Wardens</b><br>Disrupt and protect.
+<img src="docs/cards/pentimento.webp" width="400" alt="Repaint: Merian’s Caterpillar, The Fox Wife, Medea"><br>
+<b>Repaint</b><br>Repaint cards into ones that cost more.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/grand-works.webp" width="400" alt="Grand Works: Orrery Master, The Collector, Typhoeus"><br>
-<b>Grand Works</b><br>Hang expensive cards, sometimes for less.
+<img src="docs/cards/blight.webp" width="400" alt="Weaken: Smiling Spider, The Nightmare, The Gorgon"><br>
+<b>Weaken</b><br>Weaken and clog the other side.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/candlelight.webp" width="400" alt="Candlelight: Lamp Keeper, Lantern Girls, Chariot of the Sun"><br>
-<b>Candlelight</b><br>Get extra candles and play above the hour.
-</td>
-</tr>
-<tr>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/solitude.webp" width="400" alt="Solitude: Drowning Dog, Narcissus, The Captive Unicorn"><br>
-<b>Solitude</b><br>Win rooms with one or two cards.
-</td>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/still-lifes.webp" width="400" alt="Still Lifes: The Hanging Quince, Sunflowers, The Great Bouquet"><br>
-<b>Still Lifes</b><br>Plain cards with no abilities, made bigger.
+<img src="docs/cards/wardens.webp" width="400" alt="Control: Threatened Swan, Armoured Rhinoceros, The Gate Angel"><br>
+<b>Control</b><br>Disrupt and protect.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/gamblers.webp" width="400" alt="Gamblers: Cardsharp, Laughing Cavalier, The Card Players"><br>
-<b>Gamblers</b><br>Profit from raised stakes.
+<img src="docs/cards/grand-works.webp" width="400" alt="Big cards: Orrery Master, The Collector, Typhoeus"><br>
+<b>Big cards</b><br>Hang expensive cards, sometimes for less.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/meddlers.webp" width="400" alt="Meddlers: Wide-Eyed Boy, Tiger in the Storm, The Accolade"><br>
-<b>Meddlers</b><br>Use Touch abilities at the right moment.
-</td>
-</tr>
-<tr>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/wild-hunt.webp" width="400" alt="Wild Hunt: Hounds on the Leash, The Headless Horseman, Leader of the Hunt"><br>
-<b>Wild Hunt</b><br>Gather a rider that grows all game, and make copies of it.
-</td>
-<td width="50%" align="center" valign="top">
-<img src="docs/cards/sketchbook.webp" width="400" alt="Sketchbook: A Piece of Turf, The One-Eyed Wanderer, The Print Collector"><br>
-<b>Sketchbook</b><br>Play one-use Sketches that take no space.
+<img src="docs/cards/candlelight.webp" width="400" alt="Extra candles: Lamp Keeper, Lantern Girls, Chariot of the Sun"><br>
+<b>Extra candles</b><br>Get extra candles and play above the hour.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/caprichos.webp" width="400" alt="Caprichos: The Straw Manikin, Saturn, Las Meninas"><br>
-<b>Caprichos</b><br>Spanish masters who swap a card’s Cost and Power.
+<img src="docs/cards/solitude.webp" width="400" alt="Few cards: Drowning Dog, Narcissus, The Captive Unicorn"><br>
+<b>Few cards</b><br>Win rooms with one or two cards.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/still-lifes.webp" width="400" alt="No abilities: The Hanging Quince, Sunflowers, The Great Bouquet"><br>
+<b>No abilities</b><br>Plain cards with no abilities, made bigger.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/gamblers.webp" width="400" alt="Stakes: Cardsharp, Laughing Cavalier, The Card Players"><br>
+<b>Stakes</b><br>Profit from raised stakes.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/meddlers.webp" width="400" alt="Touch: Wide-Eyed Boy, Tiger in the Storm, The Accolade"><br>
+<b>Touch</b><br>Use Touch abilities at the right moment.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/wild-hunt.webp" width="400" alt="Gather: Hounds on the Leash, The Headless Horseman, Leader of the Hunt"><br>
+<b>Gather</b><br>Gather a rider that grows all game, and make copies of it.
+</td>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/sketchbook.webp" width="400" alt="Sketches: A Piece of Turf, The One-Eyed Wanderer, The Print Collector"><br>
+<b>Sketches</b><br>Play one-use Sketches that take no space.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="docs/cards/caprichos.webp" width="400" alt="Distort: The Straw Manikin, Saturn, Las Meninas"><br>
+<b>Distort</b><br>Spanish masters who swap a card’s Cost and Power.
 </td>
 <td width="50%" align="center" valign="top">
 <img src="docs/cards/duels.webp" width="400" alt="Duels: Fight with Cudgels, Judith, Oath of the Horatii"><br>
@@ -135,22 +135,22 @@ Decks are built around one or two of these 28 archetypes. Here are three cards f
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/procession.webp" width="400" alt="Procession: Mercury, The Derby at Epsom, Journey of the Magi"><br>
-<b>Procession</b><br>Spend every candle, every hour, and be paid for it.
+<img src="docs/cards/procession.webp" width="400" alt="Spend all candles: Mercury, The Derby at Epsom, Journey of the Magi"><br>
+<b>Spend all candles</b><br>Spend every candle, every hour, and be paid for it.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/golden-ratio.webp" width="400" alt="Golden Ratio: Woman with a Balance, Luca Pacioli, The Geometer"><br>
-<b>Golden Ratio</b><br>Aim for exact numbers.
+<img src="docs/cards/golden-ratio.webp" width="400" alt="Exact numbers: Woman with a Balance, Luca Pacioli, The Geometer"><br>
+<b>Exact numbers</b><br>Aim for exact numbers.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/revenants.webp" width="400" alt="Revenants: The Dead Man Restored, The Pickled Herring, The Emperor Returns"><br>
-<b>Revenants</b><br>Bury your cards, then dig them up.
+<img src="docs/cards/revenants.webp" width="400" alt="Exhume: The Dead Man Restored, The Pickled Herring, The Emperor Returns"><br>
+<b>Exhume</b><br>Bury your cards, then dig them up.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="docs/cards/sanguine.webp" width="400" alt="Sanguine: Lamia, Love and Pain, Lady Lilith"><br>
-<b>Sanguine</b><br>Take Power from enemy cards and keep it.
+<img src="docs/cards/sanguine.webp" width="400" alt="Drink: Lamia, Love and Pain, Lady Lilith"><br>
+<b>Drink</b><br>Take Power from enemy cards and keep it.
 </td>
 </tr>
 </table>
@@ -182,7 +182,7 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
   they can cost anything, but one of them always fills a Cost your deck doesn't have yet. After every match, won or lost, you choose one of three enhancements for one of your cards: more Power, a lower Cost, some of one for the other, or new numbers altogether (2 and 2, or 6 and 12).
   After the second and the fourth match it's an augment instead: an extra ability on top of the card's own, like another Unveil or a move to another room. All of it lasts until the draft closes. A card can have two enhancements and one augment,
   and the bots' decks have had as many as yours. You play bots that drafted their decks the same way. Five wins or three losses end it, and each win pays 3 florins. After five wins you get a prize: a candlestick,
-  a clock or a velvet for your table, a hall for your museum, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought. The small shelf in the draft and in Your museum opens the cabinet with all of them, which is also where
+  a clock or a velvet for your table, a card back or a mouse pointer. Which one is chance, but never one you already have. Prizes can't be bought. The small shelf in the draft and in Your museum opens the cabinet with all of them, which is also where
   you choose the ones in use. Two of the pointers are paintbrushes, each a third as likely as any other prize: a bamboo one that paints in yellows and blues, and a red one. With either, holding the left mouse button paints on the screen, anywhere a click wouldn't do something else, and the paint
   fades a moment later. Once you own them all, a won draft pays 15 florins extra instead.
 - **Online:** a regular match against a friend. One of you gets a code of five letters, the other types it in, and the match starts. The code goes on working while you're in other menus.
@@ -199,29 +199,31 @@ In the main menu, going back opens Options, where you can turn on full screen. T
 
 ## Your museum
 
-Florins buy paintings at the auction. A painting costs 6 florins plus the card's Cost, and hangs in your museum for three matches before it leaves. There's room for six at first. While one hangs there:
+An idle game inside the game. Paintings on your wall draw visitors every hour, also while the game is closed, and playing matches is how you get more paintings.
 
-- its card gets 2 mastery points from a win instead of 1, and 1 from a loss or a draw
-- visitors pay 1 florin for it after every match, also the last one
-- if its card isn't in the deck you play in its last match here, it gets 1 mastery point as it leaves. Removing it yourself gives nothing
-- it can be part of a set. Two or more by one painter pay 2 florins more for each painting after the first, and two or more of one archetype pay 1 more for each after the first
+- **Auction:** after every match, the paintings your opponent played are for sale, with the Power they ended with. You can buy one, for 5 florins plus its Power. Sketches aren't sold. You can own a painting once: buying it again with more Power replaces the one you have, which keeps its restorations.
+- **Unique paintings:** one in every 100 paintings at the auction is unique, and its name plate moves in every colour. It stays at the auction from one match to the next until you buy it, and then that card keeps the name plate for good, in matches too, even if you sell the painting or move city. You can switch it off and on in the Studio. It changes nothing else. You can buy a unique one even if yours has more Power: yours keeps its restorations and the higher Power. A window at the end of the match says so when there's a new one, before you can play again.
+- **Crowd:** a painting draws 10 visitors an hour, 2 more for each point of Power, and 5 more if it won its room. It also has an ability for each of its archetypes, and you choose which one it uses. An ability does the same on every painting, whatever its Power. So weak paintings draw enough to be worth buying, but with the same ability a stronger one always draws more.
+- **Collection box:** every visitor leaves 1 soldo. The box holds 8 hours of visitors, and nobody else comes in until you empty it. For 30 minutes after a win, twice as many people come.
+- **Places and restorations** cost soldi. You begin with one place. A restoration doubles a painting's crowd and opens one look for its card for good: sepia, black and white, fine cracks, moonlit, ultraviolet, X-ray, varnish and gold leaf, always in that order.
+- **Rivals:** the painters behind the 75 ready-made decks come to your door, about one every 4 hours, and up to three wait there. What hangs on your wall decides who. Everybody you beat when they come to your door is ticked off in the guest book, and your whole wall draws 2% more for each of them. Regular matches don't count for the guest book.
+- **Cities:** Berlin, Antwerp, Amsterdam, Florence, London and Rome. When enough people have visited and you've beaten enough rivals, you can move on. Crowds double, and every city has more places, more restorations and a rule of its own, but you start with one place, one painting of your choice and no soldi. The paintings in the storeroom come along without their restorations.
 
-"Undo" under a painting gives it back for what you paid, at any time before your next match ends. It goes back into the auction, at half price if that's how you got it.
-After that the button says "Remove", which takes the painting down whenever you like, without a refund.
+The hall fills the screen. Everything else is on the shelf below: This painting, Auction, Storeroom, At the door and Patrons. Pressing one of them, or a painting, opens its panel, and pressing the wall, Escape or a right click closes it. A new auction opens by itself the first time you come in after a match.
+Your visitors are shadows on the wall, cast from behind you. The more people come in an hour, the more of them you see, from one to nine, and the more you hear. When the box is full they go home. How loud they are is Museum visitors in the options.
 
-Four more places can be bought, for 50, 100, 150 and 200 florins, and they stay for good.
-
-The auction has eight new paintings after every match, and the one with the least mastery is half price. Once after each match you can pay 5 florins to have eight others brought in, with a new one at half price.
-Keeping all six places full costs about 6 florins a match after what the visitors pay, and ten places 8 to 11,
-and nobody gets rich by picking only bargains and sets. The numbers are in `web/src/ui/meta.ts`, and a test checks that a full museum costs money.
+Florins come from matches and from patrons' requests, and soldi only from visitors. Neither can be changed for the other, and nothing in the museum makes a card stronger in a match.
+All the numbers, abilities and cities are in `web/src/ui/idle.ts`.
 
 ## Mastery and looks
 
-Every match you win gives 1 mastery point to each card in your deck. At 1, 3, 6, 10 and 15 points a card reaches a new level, and each level opens more borders, floating effects and
-filters for that card: black and white at 6 points, the falling rocket and the shower of gold at 10. At 15 come the shining gold border, varnish, and five borders that move:
-rippling silk, a serpent, a gold dragon, the cosmos and fire. Those five also cost 20 florins for each card that wears one: select it in the Studio to try it on, and buy it next to Done. On the table they lie close to the card, and in the large view they stretch out past it. Paintings in your museum bring extra points. The Studio, on the
+Every match you win gives 1 mastery point to each card in your deck. At 1, 3, 6, 10 and 15 points a card reaches a new level, and each level opens more borders and floating effects for that card:
+the falling rocket and the shower of gold at 10, and at 15 the shining gold border and five borders that move:
+rippling silk, a serpent, a gold dragon, the cosmos and fire. Those five also cost 20 florins for each card that wears one: select it in the Studio to try it on, and buy it next to Done. On the table they lie close to the card, and in the large view they stretch out past it. Filters and finishes come from restoring a card's painting in your museum, except for Sketches: those are never sold, so mastery opens theirs. A Sketch opens its unique look once you've bought three unique paintings that share an archetype with it, in any mix (the Sketches archetype itself doesn't count, except for The Scholar's Vision, which has no other): the colours of a unique painting's name plate then move over its whole page. The Studio, on the
 main menu, shows every card's level, and "Customise" in a card's info changes how it looks. A look you haven't opened yet can be tried on. None of it changes the rules, and only your own cards wear it.
-A filter only changes the painting, not the effect that floats over it.
+A border goes round the painting and never over it: the whole painting hangs inside, a little smaller. `--band` in `style.css` says how wide each border is.
+Every effect has its own way of moving: rain splashes on the brass plate, petals rock and turn over, a whirlwind carries the leaves round, bubbles swell and burst, crows burst up in waves and fly out in every direction, moths settle for a moment, stars turn where they are, rockets burst, and coins bounce. Snowflakes tip over as they fall and melt on the plate, and embers cool from white to red as they rise.
+A filter only changes the painting, not the effect that floats over it. Gold leaf goes on top of the filter: whatever the filter makes of the painting turns black and white, with polished gold over it.
 The levels and what they open are in `web/src/ui/looks.ts`.
 
 ## Decks
@@ -242,7 +244,7 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/engine/rooms.ts` | Every room and its rule. |
 | `web/src/engine/decks.ts` | Ready-made decks (bots use them too) and the strategy list. |
 | `web/src/ui/rivals.ts` | The painter who plays each ready-made deck, with a card from it as their portrait. Your opponent is one of them, drawn at random. |
-| `web/src/ui/tags.ts` | The two names of each archetype: the plain one, and the fancy one from Options. |
+| `web/src/ui/tags.ts` | The name of each archetype on screen. In the code, in `tags` and in saved decks they have older names, such as `Embers` for Destroy. |
 | `web/src/lang.ts`, `web/src/ui/language.ts` | The game's language, and switching it. |
 | `web/src/es/` | Everything in Spanish: cards, rooms, decks, painting titles, and in `words.ts` every other text. |
 | `web/src/ui/fit.ts` | Makes names and rules smaller when they wouldn't fit. |
@@ -271,8 +273,9 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/walk.ts` | Walking from one screen to the next, and the curtain before a match. |
 | `web/src/ui/window.ts` | Full screen. |
 | `web/src/ui/ledger.ts` | What the player has been shown of ongoing effects, and what's still to show. |
-| `web/src/ui/looks.ts` | Mastery: the levels, the borders, floating effects and filters they open, and what a made card wears. |
+| `web/src/ui/looks.ts` | Mastery: the levels, the borders and floating effects they open, the filters and finishes restorations open, and what a made card wears. |
 | `web/src/ui/live.ts` | The borders that move. One hidden sheet draws them all on the graphics card, and each card gets its own piece. |
+| `web/src/ui/float.ts` | The floating effects: where every piece is at any moment. |
 | `web/src/ui/studio.ts` | The Studio, and the window that changes how a card looks. |
 | `web/src/ui/chronicle.ts` | The match log, which lies over the table. |
 | `web/src/ui/motion.ts` | How cards tilt, swing, fly, turn over and get painted. |
@@ -282,13 +285,18 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/filters.ts` | Search, cost and ability filters for the deck builder and compendium. |
 | `web/src/ui/cabinet.ts` | The testing room's menu with every card, and the windows that replace a card or a room. |
 | `web/src/ui/order.ts` | The orders you can choose for those lists: by Cost, Power or name. |
-| `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, the auction, and the paintings and sets in your museum. |
+| `web/src/ui/meta.ts` | Florins: what a match pays, patrons' requests, what a museum is made of, and how older ones are brought over. |
+| `web/src/ui/idle.ts` | The museum's rules: crowds, wall abilities, the collection box, the auction, restorations, rivals at the door and cities. |
+| `web/src/ui/museum.ts` | The museum's screen and the prize cabinet. |
+| `web/src/ui/visitors.ts` | The shadows of the visitors: how many there are, where they stand and how they walk. |
+| `web/src/ui/guests.ts` | Playing a rival at the door, the guest book, and moving to another city. |
 | `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings, and the strokes that show what a card does to another one. |
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
 | `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, books and oak (`tools/spines.mjs`). The main menu's gallery, the big curtain, the pointer and the draft prizes are cut by `tools/table-art.mjs`. |
 | `web/public/ui/covers/` | Small covers for the bookcase, made from the paintings by `tools/covers.mjs`. |
+| `web/public/ui/shades/` | The visitors' shadows, traced from figures in the game's paintings by `tools/shades.mjs`. |
 | `web/public/ui/rooms/` | The rooms behind the menus and the halls of your museum, cut and darkened by `tools/rooms.mjs`. |
 | `web/public/ui/rim/`, `web/public/ui/motes/` | Borders and floating effects for cards, cut by `tools/looks.mjs`, with a close-up of each in `swatches/` for the Studio, and the pieces of the moving borders in `live/`. |
 | `web/src/ui/glyphs.json` | The symbols, fetched by `tools/icons.mjs`. |
@@ -323,10 +331,10 @@ which it only does while the rules are the same as when the log was written.
 stolen or transformed. Add new On Display cards that affect others to its list, or the test fails.
 `tests/arrivals.test.ts` covers abilities that finish from the lost pile, and the cards that change rooms, decks and Costs.
 `tests/caprichos.test.ts` covers Distort and the cards that came with it.
-`tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins, the auction and your museum.
+`tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins and older museums, and `tests/idle.test.ts` the crowds, the auction, rivals and cities.
 `tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
 `tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
-`tests/guards.test.ts` covers the Night Watch, Saint Florian, the Gilder and the moment Silence takes a card's abilities.
+`tests/guards.test.ts` covers Saint Florian, the Night Watch, the Gilder and the moment Silence takes a card's abilities.
 `tests/reworks.test.ts` covers the cards that got a new ability with the lower numbers, like the Bonfire King, Pandora and the Conjurer, and counting cards that are still face down.
 `tests/animals.test.ts` covers the Animal tag, the First Garden, the two rooms that copy and the Last Supper.
 `tests/draft.test.ts` covers what a draft offers, the enhancements and how it ends. `tests/augments.test.ts` covers every augment, and plays whole matches with them.
@@ -422,7 +430,7 @@ as often as the card is lost. `g.graves(side)` lists the lost cards, the newest 
 An On Display ability can also add to every drink (`drink`) or to how many cards a hand holds (`hand`), or win its room whatever the Power there (`claims`). Ask `g.winning(room)` who is winning a room, not its totals.
 `player.senses` lists the Senses a player has played, for My Only Desire. `kept: true` stops a card from turning up by chance.
 `animal` marks the 20 cards with the Animal tag. It's a list chosen by hand at the end of `cards.ts`, not every card with an animal in its painting, and Sketches are never on it.
-`upsets`, in the same place, says that a card moves or destroys its owner's other cards, so that a player hears it before playing that card under the Night Watch or in Saint Florian's room.
+`upsets`, in the same place, says that a card destroys its owner's other cards, so that a player hears it before playing that card in Saint Florian's room.
 A room with `ends` ends the match after that hour. Ask `g.dawn` for the last hour, never `HOURS`.
 Cards that arrive through another card's effect use their Unveil. The copies a card makes of itself don't, and the same Unveil can only happen three deep (`CHAIN` in `game.ts`).
 `g.call(card)` lets the player move one other card to that card's room in the next hour, and `g.call(card, true)` lets one leave it.
@@ -510,10 +518,13 @@ The unicorn on a room that's won whatever the Power there is from *Sight*, one o
 The red paintbrush is one of Thomas Moran's own (Smithsonian American Art Museum, 1948.8.5A-O), dipped in the red of Sargent's *Dr. Pozzi at Home*.
 
 The borders cards can wear are cut from what's already here: the two carved and plain frames, dyed; the cloths and lacquer of the card backs, the velvet, oak and brass, and
-a leather book spine. The effects that float over a card are lifted out of paintings in the game: snow from Van Gogh's orchard, snowflakes from the seed heads in Dürer's *Great Piece of Turf*, each turned round six times and bleached, crows from his wheatfield and stars from his
-*Starry Night*, petals from Alma-Tadema's *Roses of Heliogabalus*, leaves from Maria Sibylla Merian, Manet's soap bubble, Struyk's moth, and the sparks of Whistler's
+a leather book spine. The effects that float over a card are lifted out of paintings in the game: rain from Hiroshige's *Sudden Shower*, snowflakes from the seed heads in Dürer's *Great Piece of Turf*, each turned round six times and bleached, stars from Van Gogh's
+*Starry Night*, petals from the roses and the poppy in Rachel Ruysch's bouquet, leaves from Maria Sibylla Merian, Manet's soap bubble, Struyk's moth, and the sparks of Whistler's
 *Falling Rocket*, which also make the embers and fly off a painting that burns. The gold is the florin. Of the borders that move, the serpent is a snake from
 Caravaggio's *Medusa*, the dragon is from Chen Rong's *Nine Dragons*, the silk is the crimson one of the card backs, the cosmos is the sky of *The Starry Night*, and the fire is moved by the brushstrokes of the flames in Arcimboldo's *Fire*.
+The crows are the one effect that isn't from a painting in the game: the bird is from Kawanabe Kyōsai's *Crow Flying in the Snow*, about 1887 (The Metropolitan Museum of Art, 14.76.61.34, CC0). A smaller copy of it is in `tools/art/`.
+The shadows of the museum's visitors are the outlines of nine people in the game's paintings, by Friedrich, Sargent, Daumier, Goya, Hals, Bouguereau, Manet and Seurat.
+The fine cracks and the soldo are made from art that was already here too (`tools/finishes.mjs`): the cracks are the real ones in the paint of Vermeer's *Girl with a Pearl Earring*, and the soldo is the florin in silver.
 
 The symbols are by Lorc, Delapouite, Quoting and other artists at [game-icons.net](https://game-icons.net), CC BY 3.0. `tools/icons.mjs` lists which is which.
 

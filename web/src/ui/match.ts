@@ -16,18 +16,21 @@ import { burn, layFire } from './fire';
 import { shrink } from './fit';
 import { bend, carry, ghost, land, paintIn, roll, settle as arrive, stow, tilt, toss, travel, turn } from './motion';
 import { type Fate, openPiles, pile } from './piles';
-import { calm, h, iconButton, joined, minus, modal, signed, sleep } from './dom';
+import { calm, h, iconButton, minus, modal, signed, sleep } from './dom';
 import { mentions, rules } from './keywords';
 import { flick, type Paint } from './brush';
 import { gleam, shine, sink } from './light';
 import { type CardShift, cutOf, Ledger, type Parts, partsOf, type RoomShift, same } from './ledger';
 import { icon, type IconName } from './icons';
+import { still } from './live';
+import { FAMOUS, lasting, type Lot, played, price } from './idle';
 import { florins, settle } from './meta';
 import { museumName } from './museum';
 import { options } from './options';
 import { music, sound } from './sound';
 import { save, store } from './store';
 import { promotions } from './studio';
+import { tagName } from './tags';
 
 const SPEED = { relaxed: 1.45, normal: 1, quick: 0.5 };
 /** Before the reveals: how long after each other the opponent's cards are laid, and how long everything then lies still, face down. */
@@ -66,6 +69,8 @@ export interface Setting {
   fullName?: string;
   leave(): void;
   again(): void;
+  /** The rival across the table, by the name of their deck, if they came to your door. Beating them then counts for the guest book. */
+  rival?: string;
   /** What to call the place `leave` goes to. */
   home: string;
   /** The match starts once this is done, such as a curtain that has to open first. */
@@ -75,7 +80,7 @@ export interface Setting {
   coach?: Coach;
 }
 
-export function matchScreen(table: Table, deck: string[], { deckName, face: sitter, fullName, leave, again, home, ready, finished, coach }: Setting): HTMLElement {
+export function matchScreen(table: Table, deck: string[], { deckName, face: sitter, fullName, leave, again, home, ready, finished, coach, rival }: Setting): HTMLElement {
   const me = table.side, foe = other(me);
   /** In the testing room both sides are yours, and everything on the table can be changed. */
   const bench = table instanceof Bench ? table : null;
@@ -130,6 +135,8 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   const raiseBtn = h('button.stake', { onclick: () => raise() }, coins, stakeNow, h('span.raise-chip', null, icon('arrow'), '×2'));
   const leaveBtn = iconButton('door', bench ? home : tr(coach ? 'Leave the tutorial' : 'Retreat'), () => (bench ? leave() : coach ? coach.leave() : askRetreat()));
   const optionsBtn = iconButton('gear', tr('Options'), () => options());
+  /** What the other side has turned over, by the number of each card. One that goes back into their hand can't be seen any more at the end. */
+  const shownBy: Record<number, string> = {};
   const chron = chronicle(me, table.opponent);
   // The house rule hangs over the table for as long as the match lasts. Whatever it gives comes from here.
   const houseSign = h('div.house', { hidden: true });
@@ -785,7 +792,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     const done = (ev: PointerEvent) => {
       removeEventListener('pointermove', onMove); removeEventListener('pointerup', done); removeEventListener('pointercancel', done);
       if (!grip) return;
-      const to: Zone | null = ev.type === 'pointerup' ? zoneAt(ev) : { what: 'table' }, at = grip.el.getBoundingClientRect(), front = grip.leaf.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+      const to: Zone | null = ev.type === 'pointerup' ? zoneAt(ev) : { what: 'table' }, at = grip.el.getBoundingClientRect(), front = grip.leaf.firstElementChild ? still(grip.leaf.firstElementChild) : undefined;
       dragging = false; justDragged = true; setTimeout(() => { justDragged = false; }, 0);
       grip.el.classList.remove('dragging', 'off-table', 'lit'); spring?.drop(); spring = null;
       if (!old) grip.el.remove();
@@ -1162,6 +1169,7 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       const before = view as State | undefined, redraw = () => { view = e.snap; paint(meanwhile ? current() : new Game(cloneState(e.snap))); };
       if (e.t !== 'buff' && e.t !== 'lock') chron.event(e, before);
       const card = e.uid === undefined ? undefined : new Game(e.snap).find(e.uid);
+      if (e.t === 'reveal' && e.side === foe && card) shownBy[card.uid] = card.def;
       const visible = !card || card.def !== 'hidden';
       const who = nameOf(e.snap, e.uid), from = sourceOf(e);
       switch (e.t) {
@@ -1607,8 +1615,9 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
     if (coach) { draw(); music.scene('menu'); sound.win(); say(tr('You won.')); leaveBtn.title = home; leaveBtn.setAttribute('aria-label', home); leaveBtn.onclick = leave; coach.over(); return; }
     if (level) rec.drawn++; else if (won) rec.won++; else rec.lost++;
     const had = rec.florins, more = finished?.(level ? null : won), extra = rec.florins - had;
-    const pay = settle(store.museum, rec.florins, view, r, me, deck, new Game(view).totals(), store.wins);
+    const who = fullName ?? table.opponent, pay = settle(store.museum, rec.florins, view, r, me, deck, new Game(view).totals(), { name: who, lots: played(view, foe, shownBy), rival }, store.wins), { cheer } = pay;
     rec.florins = pay.after;
+    const rare = store.museum.lots.filter((x) => x.unique && !x.kept);
     save();
     music.scene('menu');
     (won ? sound.win : sound.lose)();
@@ -1631,17 +1640,17 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
       more?.news,
       h('ul.earned', null, ...[...pay.lines, ...(extra ? [[tr('Draft winnings'), extra] as const] : [])].map(([what, n]) => h('li', null, h('span', null, what), h('b', null, n ? signed(n) : '0'))),
         h('li.total', null, h('span', null, tr('Your purse')), h('span', null, icon('coin'), purse))),
-      pay.shown.length ? h('p.twice', null, tr(won ? 'On show in your museum, so 2 mastery points instead of 1: {cards}.' : 'On show in your museum, so 1 mastery point even without a win: {cards}.', { cards: named(pay.shown) })) : null,
-      pay.farewell.length ? h('p.twice', null, tr('Their time in your museum is over, so 1 mastery point each: {cards}.', { cards: named(pay.farewell) })) : null,
+      cheer?.beaten ? h('p.twice', null, tr('You’ve beaten {name} for the first time. It’s in your guest book, and your whole wall draws {n}% more for good.', { name: who, n: FAMOUS })) : null,
+      cheer?.minutes ? h('p.twice', null, tr('People heard about it: twice as many visit your museum for {time}.', { time: lasting(cheer.minutes * 60_000) }), cheer.gathered ? ` ${tr('Your {kind} paintings draw {n}% more until you move city.', { kind: tagName('Wild Hunt'), n: cheer.gathered })}` : '') : null,
       pay.market && h('p.twice', null, tr('{room} doubled your florins and mastery points.', { room: pay.market.name })),
       promotions(pay.promoted),
       more?.note,
-      pay.gone.length ? h('p.hint', null, trn(pay.gone.length, '{cards} has left your museum.', '{cards} have left your museum.', { cards: named(pay.gone) })) : null,
       h('div.requests', null, ...pay.requests.map((q) => requestRow(q.text, q.to, q.goal, q.pay))),
       h('div.row', null, h('button.primary', { onclick: () => { d.close(); again(); } }, more?.next ?? tr('Play again')),
-        h('button.quiet', { onclick: () => { d.close(); location.hash = '#museum'; } }, tr('Visit the auction')),
+        more?.next === tr('Visit the auction') ? null : h('button.quiet', { onclick: () => { d.close(); location.hash = '#museum'; } }, tr('Visit the auction')),
         more?.last ? null : h('button.quiet', { onclick: () => { d.close(); leave(); } }, home),
         h('button.quiet', { onclick: () => d.close() }, tr('Look at the rooms')))));
+    if (rare.length) uniqueFound(rare, () => { d.close(); location.hash = '#museum'; });
     // Count the coins into the purse.
     const step = Math.sign(pay.after - pay.before + extra);
     let n = pay.before - extra;
@@ -1656,8 +1665,16 @@ export function matchScreen(table: Table, deck: string[], { deckName, face: sitt
   return root;
 }
 
-/** Card names in a sentence. */
-const named = (ids: string[]) => joined(ids.map((id) => CARDS[id].name));
+/** There's a new unique painting in the auction. This lies over the end of the match, so nobody plays on without knowing. */
+function uniqueFound(lots: Lot[], go: () => void): void {
+  const cards = lots.map((x) => CARDS[x.id].name).join(', '), d = modal(h('div.placard.ask.found', null,
+    h('h2', null, trn(lots.length, 'A unique painting', 'Unique paintings')),
+    h('div.fan', null, ...lots.map((x) => h('span.card', null, face(CARDS[x.id], { power: x.power, printed: CARDS[x.id].power, cost: CARDS[x.id].cost, printedCost: CARDS[x.id].cost, unique: true })))),
+    h('p', null, trn(lots.length, '{cards} is at the auction for {m}, and stays there until you buy it. The card then keeps this name plate for good.', '{cards} are at the auction, and stay there until you buy them. The cards then keep this name plate for good.', { cards, m: florins(price(lots[0].power)) })),
+    h('div.row', null, h('button.primary', { onclick: () => { d.close(); go(); } }, tr('Visit the auction')), h('button.quiet', { onclick: () => d.close() }, tr('Not now')))));
+  // A click that was meant for Play again mustn't close it.
+  d.addEventListener('click', (e) => { if (e.target === d) e.stopImmediatePropagation(); }, true);
+}
 
 export function requestRow(text: string, have: number, goal: number, pay: number): HTMLElement {
   const row = h('div.request', null, h('span', null, text), h('b', null, icon('coin'), String(pay)), h('i.bar', { style: `--at:${Math.round((100 * have) / goal)}%` }), h('small', null, have >= goal ? tr('Paid') : tr('{have} of {goal}', { have, goal })));

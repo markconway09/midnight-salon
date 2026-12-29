@@ -447,7 +447,7 @@ describe('Repaint', () => {
       used += +!!CARDS[id].unveil;
       expect(new Game(g.events[at].snap).raw(new Game(g.events[at].snap).find(a.uid)!)).toBe(CARDS[id].power + 3);
     }
-    expect(used).toBeGreaterThan(15);
+    expect(used).toBeGreaterThan(10); // about three in ten of them have one
   });
   it('stays quiet in hand, and where Unveil abilities don’t happen', () => {
     for (let seed = 0; seed < 25; seed++) {
@@ -651,7 +651,7 @@ describe('Stopped effects', () => {
     expect(told(g, c)).toEqual([]);
   });
   it('say how many candles change, and when', () => {
-    const g = watch(), c = play(g, 0, 'lamp-keeper');
-    expect(g.events.filter((e) => e.t === 'candles' && e.src === c.uid)).toMatchObject([{ side: 0, n: 1, when: 'next' }]);
+    const g = watch(), c = play(g, 0, 'fire-thief');
+    expect(g.events.filter((e) => e.t === 'candles' && e.src === c.uid)).toMatchObject([{ side: 0, n: 2, when: 'next' }, { side: 1, n: 1, when: 'next' }]);
   });
 });

@@ -15,17 +15,18 @@ import { KEYWORDS } from '../src/ui/keywords';
 import { setLanguage } from '../src/ui/language';
 import { CHOICES, LEVELS, PARTS } from '../src/ui/looks';
 import { ORDERS } from '../src/ui/order';
-import { PLACES, PRIZES, SHELVES } from '../src/ui/prizes';
+import { CITIES } from '../src/ui/idle';
+import { HALLS, PLACES, PRIZES, SHELVES } from '../src/ui/prizes';
 import { meetRival, rivalOf } from '../src/ui/rivals';
 import { TRACKS } from '../src/ui/sound';
-import { tagName, setFancy, TAGS } from '../src/ui/tags';
+import { tagName, TAGS } from '../src/ui/tags';
 
 // Some of the tables live in files that listen to the page as soon as they load.
 vi.hoisted(() => {
   const listen = { addEventListener: () => {}, removeEventListener: () => {} };
   Object.assign(globalThis, listen, { document: { ...listen, documentElement: { lang: '', classList: { toggle: () => {} } } }, matchMedia: () => ({ matches: false, ...listen }), localStorage: { getItem: () => null, setItem: () => {} } });
 });
-afterEach(() => { setLanguage('en'); setFancy(false); });
+afterEach(() => { setLanguage('en'); });
 
 /** The numbers in a text, in order of size. Words like “two” are left to the translator. */
 const numbers = (s: string) => (s.match(/[+−-]?\d+/g) ?? []).sort().join(' ');
@@ -89,9 +90,10 @@ describe('the Spanish texts', () => {
     const tables: [string, string[]][] = [
       ['keywords', Object.entries(KEYWORDS).flatMap(([k, x]) => [k, x.says])],
       ['looks', [...LEVELS.map((l) => l.name), ...Object.values(CHOICES).flat().map((c) => c.name), ...PARTS.flatMap(([, a, b]) => [a, b])]],
-      ['prizes', [...PRIZES.flatMap((p) => [p.name, p.made, p.does ?? '']), ...PLACES.map(([, n]) => n), ...SHELVES.map(([n]) => n), 'Brass candlestick', 'Pearl watch', 'Plain velvet', 'Balcony Room', 'Kennet cotton', 'Watch hand']],
+      ['prizes', [...[...PRIZES, ...HALLS].flatMap((p) => [p.name, p.made, p.does ?? '']), ...PLACES.map(([, n]) => n), ...SHELVES.map(([n]) => n), 'Brass candlestick', 'Pearl watch', 'Plain velvet', 'Kennet cotton', 'Watch hand']],
+      ['cities', CITIES.map((c) => c.name)],
       ['music', Object.values(TRACKS).flatMap((t) => [t.title, t.player ?? ''])],
-      ['archetypes', TAGS.flatMap((t) => { setFancy(true); const a = tagName(t); setFancy(false); return [a, tagName(t)]; })],
+      ['archetypes', TAGS.map((t) => tagName(t))],
       ['orders', ORDERS.map(([, label]) => label)],
       ['store', ['Your own deck.', 'Kept from a draft.', 'My museum']],
     ];

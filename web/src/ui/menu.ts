@@ -3,6 +3,7 @@ import { back, describe, face, type Numbers, showCard, tipFor } from './card';
 import { calm, h } from './dom';
 import { draftNote } from './draft';
 import { icon } from './icons';
+import { big, crowds } from './idle';
 import { museumName, purse } from './museum';
 import { levelName, options } from './options';
 import { sound } from './sound';
@@ -23,11 +24,13 @@ export const signs = (title: string, before: keyof ReturnType<typeof BEFORE>, ..
 
 /** Something in a painting that takes you somewhere: a box around it, in parts of the painting, and where its light falls. */
 interface Spot { href: string; name: string; note: string; shut?: boolean; box: [number, number, number, number]; light: [number, number, number, number]; plate: [number, number] }
+/** What's going on in your museum, for the picture that leads there. */
+const atHome = () => { const { up, door } = store.museum; return !up.some(Boolean) ? tr('Hang a painting, and people come to see it.') : [tr('{n} visitors an hour.', { n: big(crowds(store.museum).all) }), door.length ? trn(door.length, '{n} rival at the door.', '{n} rivals at the door.') : ''].filter(Boolean).join(' '); };
 const SPOTS = (): Spot[] => [
   { href: '#play', name: tr('Play'), note: tr('Six hours, three rooms, one opponent.'), box: [0.4, 0.4, 0.122, 0.325], light: [0.462, 0.6, 0.1, 0.2], plate: [0.4615, 0.745] },
   { href: '#decks', name: tr('Build decks'), shut: !!store.onboarding, note: store.onboarding ? tr('Opens when you’ve won with every archetype.') : tr('Browse the shelves, or make a deck of your own.'), box: [0.182, 0.6, 0.216, 0.31], light: [0.29, 0.74, 0.14, 0.19], plate: [0.262, 0.868] },
-  { href: '#museum', name: tr('Your museum'), note: tr('Hang paintings for a few matches.'), box: [0, 0.27, 0.225, 0.33], light: [0.115, 0.46, 0.15, 0.2], plate: [0.118, 0.6] },
-  { href: '#studio', name: tr('Studio'), note: tr('New frames, effects and filters for the cards you win with.'), box: [0.605, 0.53, 0.38, 0.44], light: [0.765, 0.77, 0.21, 0.24], plate: [0.76, 0.868] },
+  { href: '#museum', name: tr('Your museum'), note: atHome(), box: [0, 0.27, 0.225, 0.33], light: [0.115, 0.46, 0.15, 0.2], plate: [0.118, 0.6] },
+  { href: '#studio', name: tr('Studio'), note: tr('New frames and effects for the cards you win with.'), box: [0.605, 0.53, 0.38, 0.44], light: [0.765, 0.77, 0.21, 0.24], plate: [0.76, 0.868] },
   { href: '#compendium', name: tr('Compendium'), note: tr('Every card, room and rule.'), box: [0.506, 0.6, 0.1, 0.32], light: [0.552, 0.76, 0.085, 0.19], plate: [0.553, 0.868] },
 ];
 const part = (n: number) => `${(n * 100).toFixed(2)}%`;
@@ -78,7 +81,7 @@ function walkable(kind: 'gallery' | 'gallery.ways', label: string, spots: Spot[]
  * The door leads to a match, the table is for decks, and the Archduke himself, who had the first printed catalogue of a collection made, keeps the Compendium.
  */
 export function menuScreen(): HTMLElement {
-  const { won, lost, drawn } = store.record, show = store.museum.show.length;
+  const { won, lost, drawn } = store.record, show = store.museum.up.filter(Boolean).length;
   return walkable('gallery', tr('Main menu'), SPOTS(), h('h1', null, tr('Midnight Salon')),
     h('footer.record', null, purse(),
       h('span', null, h('b', null, museumName()), ` ${!show ? tr('has no paintings on show') : trn(show, 'has {n} painting on show', 'has {n} paintings on show')}`),

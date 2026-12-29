@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARDS } from '../src/engine/cards';
+import { CARDS, PAINTINGS } from '../src/engine/cards';
 import { STARTER_DECKS } from '../src/engine/decks';
-import { type Bought, buyLook, CHOICES, isOpen, isPaid, keepWorn, LEVELS, levelOf, type Look, MOVING_COST, opens, practise, tidy, type Wins } from '../src/ui/looks';
+import { type Bought, buyLook, CHOICES, isOpen, isPaid, isUnique, keepOpened, kinds, keepWorn, LEVELS, levelOf, type Look, MENDS, MOVING_COST, type Opened, openLooks, opens, practise, SKETCHES, tidy, TRIO, wardrobe, type Wins } from '../src/ui/looks';
 
 const deck = STARTER_DECKS[0].cards, ui = (path: string) => existsSync(new URL(`../public/ui/${path}.webp`, import.meta.url));
 
@@ -14,42 +14,40 @@ describe('mastery', () => {
     expect(up).toContainEqual({ id: deck[0], level: 2 }); expect(up).toHaveLength(deck.length);
     expect(practise(wins, true, deck)).toEqual([]); // 4 and 2 points are between levels
   });
-  it('never counts cards made during a match', () => { const wins: Wins = {}; expect(practise(wins, true, ['goose', 'nobody'], ['goose'], ['nobody'])).toEqual([]); expect(wins).toEqual({}); });
+  it('never counts cards made during a match', () => { const wins: Wins = {}; expect(practise(wins, true, ['goose', 'nobody'])).toEqual([]); expect(wins).toEqual({}); });
   it('reaches each level at its number of wins', () => {
     LEVELS.forEach((l, i) => { expect(levelOf(l.at)).toBe(i); if (i) expect(levelOf(l.at - 1)).toBe(i - 1); });
     expect(levelOf(undefined)).toBe(0);
   });
-  it('opens black and white before the shining gold border, which comes last', () => {
-    const bw = CHOICES.filter.find((c) => c.id === 'bw')!, gold = CHOICES.border.find((c) => c.id === 'shining')!;
-    expect(isOpen(bw, 5)).toBe(false); expect(isOpen(bw, 6)).toBe(true);
-    expect(isOpen(gold, 14)).toBe(false); expect(isOpen(gold, 15)).toBe(true);
-    expect(gold.level).toBe(LEVELS.length - 1);
+  it('opens the shining gold border last', () => {
+    const gold = CHOICES.border.find((c) => c.id === 'shining')!; expect(isOpen(gold, 14)).toBe(false); expect(isOpen(gold, 15)).toBe(true); expect(gold.level).toBe(LEVELS.length - 1);
     LEVELS.slice(1).forEach((l, i) => expect(opens(i + 1).length, l.name).toBeGreaterThan(0));
-  });
-  it('keeps gold, the moving borders and varnish for 15 wins, and the old last rewards for 10', () => {
-    const last = [...CHOICES.border, ...CHOICES.effect, ...CHOICES.filter, ...CHOICES.finish].filter((c) => c.level === 5).map((c) => c.id).sort();
-    expect(last).toEqual(['cosmos', 'dragon', 'fire', 'ripple', 'serpent', 'shining', 'varnish']); expect(opens(5)).toHaveLength(last.length);
+    const last = [...CHOICES.border, ...CHOICES.effect].filter((c) => c.level === 5).map((c) => c.id).sort(); expect(last).toEqual(['cosmos', 'dragon', 'fire', 'ripple', 'serpent', 'shining']); expect(opens(5)).toHaveLength(last.length);
     for (const id of ['rocket', 'florins']) expect(CHOICES.effect.find((c) => c.id === id)!.level).toBe(4);
-    expect(isOpen(CHOICES.finish[0], 14)).toBe(false); expect(isOpen(CHOICES.finish[0], 15)).toBe(true);
   });
+  it('opens filters and finishes with restorations only, one each, in one order', () => {
+    expect(MENDS.map((x) => x.choice.id)).toEqual(['sepia', 'bw', 'cracks', 'moonlit', 'ultraviolet', 'xray', 'varnish', 'gold']); expect(MENDS.map((x) => x.choice.mend)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    const opened: Opened = {}; openLooks(opened, 'milkmaid', 2); openLooks(opened, 'milkmaid', 3); expect(opened).toEqual({ milkmaid: ['sepia', 'bw', 'cracks'] });
+    const bw = CHOICES.filter.find((c) => c.id === 'bw')!; expect(isOpen(bw, 99)).toBe(false); expect(isOpen(bw, 0, opened.milkmaid)).toBe(true);
+  });
+  it('opens the ones of a Sketch with mastery, because nobody sells it', () => {
+    const sketch = Object.values(CARDS).find((c) => c.sketch && !c.token)!.id, all = [...wardrobe('filter', sketch), ...wardrobe('finish', sketch)];
+    expect([0, 1, 3, 6, 10, 15].map((n) => all.filter((c) => isOpen(c, n)).length)).toEqual([0, 0, 2, 4, 6, 8]); expect(wardrobe('filter', 'milkmaid')).toBe(CHOICES.filter);
+  });
+  it('opens the unique look with a unique painting, or for a Sketch with three that share its archetypes', () => {
+    const [plate] = CHOICES.plate; expect(isOpen(plate, 99)).toBe(false); expect(isOpen(plate, 0, ['unique'])).toBe(true); expect(isUnique('milkmaid', ['milkmaid'])).toBe(true); expect(isUnique('milkmaid', ['magpie'])).toBe(false);
+    for (const id of SKETCHES) {
+      const [mine, others] = [true, false].map((yes) => PAINTINGS.filter((p) => p.tags.some((x) => kinds(id).includes(x)) === yes).map((p) => p.id)); expect(mine.length, id).toBeGreaterThanOrEqual(TRIO);
+      expect(isUnique(id, mine.slice(0, TRIO)), id).toBe(true); expect(isUnique(id, [...mine.slice(0, TRIO - 1), ...others]), id).toBe(false);
+    }
+    const looks: Record<string, Look> = { milkmaid: { plate: 'unique' }, magpie: { plate: 'unique' } }; tidy(looks, {}, {}, {}, ['magpie']); expect(looks).toEqual({ magpie: { plate: 'unique' } });
+  });
+  it('keeps the filters and the varnish mastery had opened before', () => { expect(keepOpened({ milkmaid: 15, saturn: 6, magpie: 1 })).toEqual({ milkmaid: ['sepia', 'bw', 'moonlit', 'varnish'], saturn: ['sepia', 'bw'] }); });
   it('opens nothing before the first win, and the plain frames with it', () => {
     const all = [...CHOICES.border, ...CHOICES.effect, ...CHOICES.filter, ...CHOICES.finish];
     expect(all.some((c) => isOpen(c, 0))).toBe(false); expect(all.filter((c) => isOpen(c, 1)).map((c) => c.id)).toEqual(['silver', 'ebony', 'rose', 'verdigris', 'lapis', 'gilt']);
   });
-  it('counts a win twice for a card that’s on show in your museum', () => {
-    const wins: Wins = { [deck[0]]: 1 }, up = practise(wins, true, deck, [deck[0], deck[1], 'nobody']);
-    expect(wins[deck[0]]).toBe(3); expect(wins[deck[1]]).toBe(2); expect(wins[deck[2]]).toBe(1); expect('nobody' in wins).toBe(false);
-    expect(up).toContainEqual({ id: deck[0], level: 2 });
-  });
-  it('gives a card that’s on show a point without a win, and the rest of the deck nothing', () => {
-    const wins: Wins = { [deck[1]]: 4 };
-    expect(practise(wins, false, deck, [deck[0]])).toEqual([{ id: deck[0], level: 1 }]); expect(wins).toEqual({ [deck[0]]: 1, [deck[1]]: 4 });
-    expect(practise(wins, false, deck)).toEqual([]); expect(wins).toEqual({ [deck[0]]: 1, [deck[1]]: 4 });
-  });
-  it('gives a painting that leaves your museum a point, won or not', () => {
-    const other = Object.keys(CARDS).find((id) => !CARDS[id].token && !deck.includes(id))!;
-    for (const won of [true, false]) { const wins: Wins = {}; practise(wins, won, deck, [], [other]); expect(wins[other]).toBe(1); }
-  });
+  it('counts double in the Carpet Bazaar, and nothing without a win', () => { const wins: Wins = {}; practise(wins, true, deck, 2); expect(wins[deck[0]]).toBe(2); expect(practise(wins, false, deck)).toEqual([]); expect(wins[deck[0]]).toBe(2); });
 });
 
 describe('looks', () => {
@@ -60,6 +58,7 @@ describe('looks', () => {
     const drawn = readFileSync(new URL('../src/ui/live.ts', import.meta.url), 'utf8'), pieces = readdirSync(new URL('../public/ui/live/', import.meta.url)).map((f) => f.replace('.webp', ''));
     for (const id of moving) { expect(CHOICES.border.some((c) => c.id === id), id).toBe(true); expect(drawn.match(/LIVE = \[.*?\]/)![0], id).toContain(`'${id}'`); }
     for (const p of ['cosmos', 'cosmos-stars', 'dragon-body', 'dragon-claw', 'dragon-head', 'fire', 'fire-sparks', 'ripple', 'serpent-body', 'serpent-head']) { expect(pieces, p).toContain(p); expect(drawn, p).toContain(`'${p}'`); }
+    expect(ui('finish/cracks')).toBe(true);
     for (const c of CHOICES.effect) expect(ui(`motes/${c.id}`) && ui(`swatches/${c.id}`), c.id).toBe(true);
   });
   it('cost florins when they move, card by card, once the card is good enough', () => {
@@ -72,13 +71,17 @@ describe('looks', () => {
     expect(isPaid(fire, 'milkmaid', bought)).toBe(true); expect(isPaid(fire, 'magpie', bought), 'only for that card').toBe(false); expect(isPaid(of('dragon'), 'milkmaid', bought)).toBe(false);
   });
   it('keep a moving border from before they had a price, and drop one that nobody paid for', () => {
-    const looks: Record<string, Look> = { milkmaid: { border: 'dragon', effect: 'snow' }, saturn: { border: 'silver' }, magpie: { border: 'cosmos' } }, wins: Wins = { milkmaid: 20, saturn: 3, magpie: 2 }, bought = keepWorn(looks, wins);
-    expect(bought).toEqual({ milkmaid: ['dragon'] }); tidy(looks, wins, { ...bought, nobody: ['fire'] }); expect(looks).toEqual({ milkmaid: { border: 'dragon', effect: 'snow' }, saturn: { border: 'silver' } });
+    const looks: Record<string, Look> = { milkmaid: { border: 'dragon', effect: 'petals' }, saturn: { border: 'silver' }, magpie: { border: 'cosmos' } }, wins: Wins = { milkmaid: 20, saturn: 3, magpie: 2 }, bought = keepWorn(looks, wins);
+    expect(bought).toEqual({ milkmaid: ['dragon'] }); tidy(looks, wins, { ...bought, nobody: ['fire'] }); expect(looks).toEqual({ milkmaid: { border: 'dragon', effect: 'petals' }, saturn: { border: 'silver' } });
+    // Snow has turned into rain.
+    const old: Record<string, Look> = { milkmaid: { effect: 'snow' } }; tidy(old, wins); expect(old).toEqual({ milkmaid: { effect: 'rain' } });
     const odd: Bought = { milkmaid: ['gone', 'dragon'], nobody: ['fire'], saturn: ['gone'] }; tidy(looks, wins, odd); expect(odd).toEqual({ milkmaid: ['dragon'] });
   });
   it('leave an effect its own colours under a filter', () => {
     const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8').replace(/\/\*.*?\*\//gs, '');
-    for (const f of CHOICES.filter) expect(css.split('}').map((x) => x.split('{')[0].trim()).filter((x) => x.startsWith(`.t-${f.id} >`)), f.id).toEqual([`.t-${f.id} > img:first-child`]);
+    const rules = css.split('}').map((x) => x.split('{').map((y) => y.trim())), uses = rules.filter(([, x]) => x?.includes('var(--tint')).map(([x]) => x);
+    expect(uses).toHaveLength(2); for (const x of uses) expect(x).toMatch(/ > img:first-child$/);
+    for (const f of CHOICES.filter) { expect(rules.filter(([x]) => x === `.t-${f.id}`).map(([, x]) => x.startsWith('--tint:')), f.id).toEqual([true]); expect(uses[0], f.id).toContain(`.t-${f.id}`); }
   });
   it('are never handed to the stylesheet by a path that stops working once the game is built', () => {
     const dir = new URL('../src/ui/', import.meta.url);

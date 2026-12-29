@@ -296,18 +296,13 @@ export class Game {
     cards[other(c.owner)].forEach((e, i) => { if (e.revealed && Math.abs(i - place) < gap) { best = e; gap = Math.abs(i - place); } });
     return best;
   }
-  /** Is the Night Watch on for this side? Then nothing at all destroys, moves, returns or weakens its cards, and the opponent can't steal or change them either. */
-  guarded(side: Side): boolean { return !!this.active('night-watch', side); }
-  /** The card that keeps this side's cards from being destroyed in this room: the Night Watch looks after its own side everywhere, Saint Florian after both sides of his room, and a card like Pandora for one hour. */
-  private keeper(side: Side, room: number): Card | undefined { const p = this.player(side); return (p.safeHour === this.s.hour ? this.find(p.safeBy) : undefined) ?? this.active('night-watch', side) ?? this.active('saint-florian', 0, room) ?? this.active('saint-florian', 1, room); }
-  /** Whether an ability can move this card. Its player may still move it by hand if it's only the Night Watch that's in the way. */
-  movable(c: Card): boolean { return this.loose(c) && !this.guarded(c.owner); }
+  /** The card that keeps this side's cards from being destroyed in this room: Saint Florian looks after both sides of his room, and a card like Pandora after her own side for one hour. */
+  private keeper(side: Side, room: number): Card | undefined { const p = this.player(side); return (p.safeHour === this.s.hour ? this.find(p.safeBy) : undefined) ?? this.active('saint-florian', 0, room) ?? this.active('saint-florian', 1, room); }
 
   private settle(n: number, target: Card): number {
     if (n >= 0) return n;
     const d = this.def(target);
     if (d.steady || (target.room >= 0 && this.rule(target.room)?.calm)) return 0;
-    if (this.guarded(target.owner)) return 0;
     return d.defiant ? -n : n;
   }
 
@@ -436,13 +431,7 @@ export class Game {
     const own = this.def(c), hush = own.sketch || own.plain ? undefined : this.hush(c), d = hush ? stoned(c.def) : own;
     const rule = this.rule(room), foe = other(c.owner), out: Clash[] = [];
     const stop = (what: Clash['what'], text: string, by?: Card) => { out.push({ what, text, by: by?.uid }); };
-    const watch = this.active('night-watch', c.owner), keeper = this.keeper(c.owner, room);
-    const held = () => {
-      if (d.upsets === 'move' && watch) stop('pinned', tr('{cards} won’t let your cards be moved', { cards: CARDS[watch.def].name }), watch);
-      // A card that waits for the next one you play doesn't mind who looks after its own room.
-      const by = d.burns ? watch : keeper;
-      if (d.upsets === 'destroy' && by) stop('spared', tr('{cards} won’t let your cards be destroyed', { cards: CARDS[by.def].name }), by);
-    };
+    const keeper = this.keeper(c.owner, room), held = () => { if (d.upsets && keeper) stop('spared', tr('{cards} won’t let your cards be destroyed', { cards: CARDS[keeper.def].name }), keeper); };
     if (d.sketch) {
       const dog = this.active('cerberus', foe);
       if (dog) stop('sketch', tr('Cerberus will stop this Sketch'), dog); else held();
@@ -460,10 +449,9 @@ export class Game {
     if (rule?.forget && d.later) stop('stone', tr('It will lose its abilities'));
     if (rule?.swaps) stop('change', tr('It will turn into another card'));
     if (!out.some((x) => x.what === 'unveil')) held();
-    // Those two look after themselves as well, from the moment they're face up.
-    const keeps = (id: string) => !!d.display && !rule?.noDisplay && this.acts(c) === id, safe = !!watch || keeps('night-watch');
-    if (rule?.rejects && this.loose(c) && !safe) stop('back', tr('It will go back to your hand'));
-    if (!safe && !keeper && !keeps('saint-florian')) {
+    if (rule?.rejects && this.loose(c)) stop('back', tr('It will go back to your hand'));
+    // Saint Florian looks after himself as well, from the moment he's face up.
+    if (!keeper && !(d.display && !rule?.noDisplay && this.acts(c) === 'saint-florian')) {
       const king = d.steady || d.slips ? undefined : this.pyre(c);
       const snare = d.steady || d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.snared(room, c.owner), fire = snare && this.find(snare.by);
       if (king) stop('doom', tr('{cards} will destroy it', { cards: CARDS[king.def].name }), king);
@@ -471,7 +459,7 @@ export class Game {
       else if (fire) stop('doom', tr('{cards} will destroy it', { cards: CARDS[fire.def].name }));
       else if (rule?.dooms?.(this, room, c.owner) && !this.ahead(c, room)) stop('doom', tr('It will be destroyed'));
     }
-    if (rule?.crosses?.(this, room, c.owner) && !this.ahead(c, room) && this.loose(c) && !safe && this.hasSpace(room, foe)) stop('cross', tr('It will change sides'));
+    if (rule?.crosses?.(this, room, c.owner) && !this.ahead(c, room) && this.loose(c) && this.hasSpace(room, foe)) stop('cross', tr('It will change sides'));
     return out;
   }
 
@@ -1079,7 +1067,7 @@ export class Game {
 
   move(c: Card, room: number): boolean {
     if (c.room < 0 || room === c.room || room < 0 || room > 2) return false;
-    if (!this.movable(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (!this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
     if (!this.hasSpace(room, c.owner)) return false;
     this.shift(c, room);
     this.afterMove(c);
@@ -1146,9 +1134,8 @@ export class Game {
   }
 
   /** Take away a card's abilities for as long as it stays on the table. */
-  petrify(c: Card | undefined, by?: Card): boolean {
+  petrify(c: Card | undefined): boolean {
     if (!c || c.room < 0 || c.stone) return false;
-    if (by && by.owner !== c.owner && this.guarded(c.owner)) { this.emit('resist', { uid: c.uid }); return false; }
     c.stone = true;
     this.emit('stone', { uid: c.uid });
     return true;
@@ -1313,7 +1300,7 @@ export class Game {
 
   returnToHand(c: Card | undefined, costMod = 0): boolean {
     if (!c || c.room < 0) return false;
-    if (!this.movable(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (!this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
     const p = this.player(c.owner);
     if (this.full(c.owner)) return false;
     this.lift(c);
@@ -1363,14 +1350,12 @@ export class Game {
    * Turn a card into another one. Lasting Power changes stay with it, unless `keep` says it starts afresh.
    * With 'all' it also holds on to the Power it had printed on it before.
    */
-  transform(c: Card, id: string, by?: Card, keep: 'changes' | 'all' | 'nothing' = 'changes'): boolean {
-    if (by && by.owner !== c.owner && this.guarded(c.owner)) { this.emit('resist', { uid: c.uid }); return false; }
+  transform(c: Card, id: string, keep: 'changes' | 'all' | 'nothing' = 'changes'): void {
     this.become(c, id);
     if (keep !== 'all') c.base = CARDS[id].power;
     if (keep === 'nothing') { c.mod = 0; delete c.gift; delete c.extra; }
     c.costMod = 0;
     this.emit('transform', { uid: c.uid });
-    return true;
   }
   /** Become another card for good and use its Unveil. Power changes stay. */
   pose(c: Card, id: string): void {
@@ -1432,7 +1417,7 @@ export class Game {
   distort(c: Card | undefined, by?: Card): boolean {
     if (!c || this.isSketch(c)) return false;
     const cost = Math.max(0, c.cost + c.costMod), n = cost - this.raw(c), v = this.settle(n, c);
-    if ((n < 0 && !v) || (by && by.owner !== c.owner && this.guarded(c.owner))) { this.emit('resist', { uid: c.uid }); return false; }
+    if (n < 0 && !v) { this.emit('resist', { uid: c.uid }); return false; }
     [c.base, c.cost, c.mod, c.costMod] = [c.cost, c.base, cost - c.cost + v - n, c.mod];
     c.distorts++;
     this.player(c.owner).stats.distorts++;
@@ -1448,7 +1433,6 @@ export class Game {
   /** Take a card out of the other side's deck and put it on your own side of a room. Its Unveil happens for you. */
   lure(c: Card, room: number, by: Card): void {
     const to = by.owner;
-    if (this.guarded(c.owner)) { this.emit('resist', { uid: by.uid }); return; }
     if (!this.hasSpace(room, to)) return;
     this.lift(c); this.own(c, to);
     this.arrive(to, c, room);
@@ -1467,14 +1451,12 @@ export class Game {
   }
 
   steal(c: Card, by: Card): boolean {
-    if (by.owner === c.owner) return false;
-    if (this.guarded(c.owner)) { this.emit('resist', { uid: c.uid }); return false; }
-    return this.cross(c);
+    return by.owner !== c.owner && this.cross(c);
   }
   /** Move a card to the other side of its room, if there's space for it. */
   cross(c: Card): boolean {
     const room = c.room, to = other(c.owner);
-    if (room < 0 || !this.movable(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (room < 0 || !this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
     if (!this.hasSpace(room, to)) return false;
     this.lift(c);
     this.own(c, to); c.room = room;
@@ -1487,7 +1469,7 @@ export class Game {
   snatch(c: Card, by: Card): boolean {
     const room = this.spot(by), far = c.room !== room;
     if (c.room < 0 || room < 0 || c.owner === by.owner) return false;
-    if (this.guarded(c.owner) || !this.movable(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (!this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
     if (!this.hasSpace(room, by.owner)) return false;
     this.lift(c);
     this.own(c, by.owner); c.room = room;
@@ -1500,7 +1482,7 @@ export class Game {
   /** Two cards in the same room change sides. The first one is the card whose ability this is. */
   trade(a: Card, b: Card): boolean {
     if (a.room < 0 || a.room !== b.room || a.owner === b.owner) return false;
-    const stuck = [b, a].find((x) => !this.movable(x));
+    const stuck = [b, a].find((x) => !this.loose(x));
     if (stuck) { this.emit('resist', { uid: stuck.uid }); return false; }
     const room = a.room, sides: [Side, Side] = [b.owner, a.owner];
     this.lift(a); this.lift(b);

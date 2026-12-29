@@ -9,7 +9,8 @@ import { h, minus, modal, signed } from './dom';
 import { nameFit, shrink } from './fit';
 import { icon, type IconName } from './icons';
 import { glossary, rules } from './keywords';
-import { creature, isLive } from './live';
+import { floating } from './float';
+import { creature, isLive, sheen } from './live';
 import { type Look, type Origin, worn } from './looks';
 import { sound } from './sound';
 import { store } from './store';
@@ -25,6 +26,8 @@ export interface Numbers {
   power: number; printed: number; cost: number; printedCost: number; live?: Card;
   /** Where the card comes from, for one that isn't in play any more. A `live` one says so itself. */
   made?: Origin;
+  /** A painting at the auction that is a unique one, or isn't. Anywhere else, the name plate is a look like any other. */
+  unique?: boolean;
   /** What the Power is made of, one line for each thing that changed it. */
   why?: () => [string, number][];
   /** How far it has got with what it waits for, if that isn't a Commission: “3/5”. */
@@ -94,12 +97,8 @@ function badges(d: CardDef, c?: Card, off: Clash[] = [], count?: string): HTMLEl
   }), augment && h(`span.badge.k-extra${(augment === 'on-tour' && c?.lent) || (augment === 'insured' && c?.claimed) ? '.spent' : ''}` as 'span', null, medal(augment)));
 }
 
-/** The picture an effect is made of. It's the stylesheet that draws it, and that moves to another folder when the game is built, so the path has to start at the root. */
-export const tile = (id: string) => `--tile:url('/ui/motes/${id}.webp')`;
-/** Little things floating over a picture: a far layer and a near one, which is bigger and faster. Embers only rise in one. */
-const motes = (id: string) => h(`span.motes.m-${id}` as 'span', { style: `${tile(id)};${phase()}`, 'aria-hidden': 'true' }, h('i'), id !== 'embers' && h('i'));
-/** Fresh varnish: light slides over the paint now and then. */
-export const gloss = () => h('span.gloss', { style: phase(), 'aria-hidden': 'true' });
+/** What lies on the paint: fresh varnish, with light sliding over it now and then, the cracks of old paint, or gold leaf, which shines like varnish does. */
+export const gloss = (finish = 'varnish') => h(`span.gloss.f-${finish}` as 'span', { style: phase(), 'aria-hidden': 'true' });
 /** Moving looks pick up where they were when a card is drawn again. */
 const phase = () => `--phase:${(-performance.now() / 1000).toFixed(2)}s`;
 
@@ -108,17 +107,19 @@ export function face(def: CardDef, n?: Numbers, lazy = false, mine = true, tryin
   const v = n ?? { power: def.power, printed: def.power, cost: def.cost, printedCost: def.cost };
   // A Sketch is a loose sheet of paper, not a framed painting, and has no Power to show.
   const gone = !!v.live?.stone, omen = gone ? undefined : def.omen;
-  const look: Look = !mine || gone ? {} : trying ?? lookOf(def.id, v.made ?? v.live), asleep = !!def.dreams && !gone, alive = isLive(look.border);
-  const el = h(`span.face${asleep ? '.dreaming' : ''}${look.border ? '.rimmed' : ''}${alive ? '.alive' : ''}${look.filter ? `.t-${look.filter}` : ''}${def.sketch ? '.paper' : ''}${gone ? '.stone' : ''}` as 'span', { 'data-mine': mine && def.id },
+  const look: Look = !mine || gone ? {} : trying ?? lookOf(def.id, v.made ?? v.live), asleep = !!def.dreams && !gone, alive = isLive(look.border), rare = mine && !gone && (v.unique ?? look.plate === 'unique'), page = rare && !!def.sketch;
+  const el = h(`span.face${asleep ? '.dreaming' : ''}${look.border ? '.rimmed' : ''}${alive ? '.alive' : ''}${look.filter ? `.t-${look.filter}` : ''}${look.finish === 'gold' ? '.t-gold' : ''}${def.sketch ? '.paper' : ''}${page ? '.unique' : ''}${gone ? '.stone' : ''}` as 'span', { 'data-mine': mine && def.id },
     h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy', decoding: lazy && 'async' }),
-    look.effect ? motes(look.effect) : null,
-    look.finish ? gloss() : null,
+    look.effect ? floating(look.effect, def.id) : null,
+    look.finish ? gloss(look.finish) : null,
     isLive(look.border) ? creature(look.border, def.id) : look.border ? h(`span.rim.r-${look.border}` as 'span', { style: `background-image:url(./ui/rim/${look.border}.webp);${phase()}`, 'aria-hidden': 'true' }) : null,
     omen && h(`img.omen${v.live?.mark === 2 ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
     h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
     def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−'), v.gains !== undefined && h(`small.gains${v.gains > 0 ? '.some' : ''}` as 'small', null, `+${v.gains}`)),
     badges(def, v.live, v.off, v.count),
-    h('span.name', { style: nameFit(def.name) < 1 && `--fit:${nameFit(def.name).toFixed(3)}` }, def.name));
+    // The colours move on the name plate of a painting, and over the whole page of a Sketch.
+    page ? sheen(def.id) : null,
+    h(`span.name${rare && !page ? '.unique' : ''}` as 'span', { style: nameFit(def.name) < 1 && `--fit:${nameFit(def.name).toFixed(3)}` }, rare && !page ? sheen(def.id) : null, def.name));
   infoFor(el, () => ({ def, n }));
   return el;
 }
@@ -153,7 +154,7 @@ function provenance(id: string): HTMLElement | null {
 
 export function describe(def: CardDef, n?: Numbers): string {
   const stats = def.sketch ? tr('Sketch. Cost {cost}.', { cost: n?.cost ?? def.cost }) : tr('Cost {cost}, Power {power}.', { cost: n?.cost ?? def.cost, power: n?.power ?? def.power }) + (n?.gains === undefined ? '' : ` ${tr('Would gain +{n} Power right now', { n: n.gains })}.`);
-  return [`${def.name}. ${stats}`, n?.live?.stone ? tr('It has lost its abilities.') : wordsOf(def).replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
+  return [`${def.name}. ${stats}`, n?.unique && tr('A unique painting.'), n?.live?.stone ? tr('It has lost its abilities.') : wordsOf(def).replaceAll('**', ''), ...(n?.off ?? []).map((x) => `${x.text}.`)].filter(Boolean).join(' ');
 }
 
 /** What a card says. One with no abilities has a line of flavor there instead, in quotes. */

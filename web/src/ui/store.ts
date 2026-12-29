@@ -4,8 +4,8 @@ import { ARCHETYPES, type DeckList, MAX_TAGS, STARTER_DECKS } from '../engine/de
 import type { Level } from '../engine/bot';
 import { type Draft, restore } from '../engine/draft';
 import { DECK_SIZE } from '../engine/types';
-import { type Bought, keepWorn, type Look, tidy, type Wins } from './looks';
-import { closeCollection, type Museum, newMuseum, restock } from './meta';
+import { type Bought, keepOpened, keepWorn, type Look, type Opened, tidy, type Wins } from './looks';
+import { closeCollection, type Museum, newMuseum, openWalls, restock, tidyMuseum } from './meta';
 import { type Order, ORDERS } from './order';
 import { isOpen, leadOf, newOnboarding, type Onboarding, readOnboarding } from './path';
 import { closeLevels, tidyTable } from './prizes';
@@ -26,8 +26,6 @@ interface Saved {
   pace: Pace;
   /** Less movement, whatever the system says. */
   calm: boolean;
-  /** Archetypes have names out of a museum. Off, which is how it starts, they say what they do. */
-  fancy: boolean;
   /** Show each card up close as it's revealed. */
   zoom: boolean;
   /** Play in full screen. */
@@ -36,7 +34,8 @@ interface Saved {
   log: boolean;
   /** How the deck builder and the compendium lay out their cards. */
   order: Order;
-  volume: { master: number; music: number; effects: number };
+  /** `visitors` are the people in your museum. */
+  volume: { master: number; music: number; effects: number; visitors: number };
   record: { won: number; lost: number; drawn: number; florins: number };
   museum: Museum;
   /** Points of mastery for each card, and how you've chosen to show it. */
@@ -44,14 +43,16 @@ interface Saved {
   looks: Record<string, Look>;
   /** The moving borders you've bought, for each card. */
   bought: Bought;
+  /** The filters and finishes that restorations have opened, for each card. */
+  opened: Opened;
   /** The online match you're in, so you can go back to it if the game closes: its code, your secret seat and your deck. */
   online: { code: string; key: string; name: string; cards: string[] } | null;
 }
 
 const KEY = 'midnight-salon';
 const fresh = (): Saved => ({
-  onboarding: newOnboarding(), decks: [], deck: 'crowd', draft: null, bestDraft: 0, lang: globalThis.navigator?.language?.startsWith('es') ? 'es' : 'en', level: 'critic', pace: 'normal', calm: false, fancy: false, zoom: true, full: false, log: false, order: 'cheap', volume: { master: 80, music: 55, effects: 80 },
-  record: { won: 0, lost: 0, drawn: 0, florins: 0 }, museum: newMuseum(), wins: {}, looks: {}, bought: {}, online: null,
+  onboarding: newOnboarding(), decks: [], deck: 'crowd', draft: null, bestDraft: 0, lang: globalThis.navigator?.language?.startsWith('es') ? 'es' : 'en', level: 'critic', pace: 'normal', calm: false, zoom: true, full: false, log: false, order: 'cheap', volume: { master: 80, music: 55, effects: 80, visitors: 60 },
+  record: { won: 0, lost: 0, drawn: 0, florins: 0 }, museum: newMuseum(), wins: {}, looks: {}, bought: {}, opened: {}, online: null,
 });
 
 function load(): Saved {
@@ -59,8 +60,10 @@ function load(): Saved {
   try {
     const saved = localStorage.getItem(KEY), old = JSON.parse(saved ?? '{}') as Partial<Saved> & { sound?: boolean; fast?: boolean };
     Object.assign(s, old, { volume: { ...s.volume, ...old.volume }, record: { ...s.record, ...old.record }, museum: { ...s.museum, ...old.museum, table: { ...s.museum.table, ...old.museum?.table } } });
-    // Everything was open from the start before there was an onboarding, and it stays open for whoever played then. Archetypes had their museum names, without asking.
-    if (saved && old.onboarding === undefined) { s.onboarding = null; s.fancy = false; } else s.onboarding = readOnboarding(s.onboarding);
+    // Everything was open from the start before there was an onboarding, and it stays open for whoever played then.
+    s.onboarding = saved && old.onboarding === undefined ? null : readOnboarding(s.onboarding);
+    // Archetypes used to have museum names too, with an option to see them.
+    delete (s as { fancy?: boolean }).fancy;
     // Settings from the first version.
     if (!old.volume && old.sound === false) s.volume.master = 0;
     if (!old.pace && old.fast) s.pace = 'quick';
@@ -71,15 +74,22 @@ function load(): Saved {
     if (!ORDERS.some(([o]) => o === s.order)) s.order = 'cheap';
     // Museums used to have levels, and paintings to keep.
     closeLevels(s.museum);
-    s.record.florins += closeCollection(s.museum, s.looks, s.wins);
+    // Mastery used to open filters and varnish. What was open stays open.
+    if (saved && !old.opened) s.opened = keepOpened(s.wins);
+    s.record.florins += closeCollection(s.museum, s.looks, s.wins, s.opened) + openWalls(s.museum);
     if (saved && !old.bought) s.bought = keepWorn(s.looks, s.wins);
-    tidy(s.looks, s.wins, s.bought);
+    // At first the name plate of a unique painting was always on. It's a look of its own now, and stays on for whoever had one.
+    const { unique = [] } = s.museum as Museum & { unique?: string[] };
+    for (const id of unique) { s.museum.plates.push(id); s.looks[id] = { ...s.looks[id], plate: 'unique' }; }
+    delete (s.museum as { unique?: string[] }).unique;
+    tidyMuseum(s.museum, s.opened);
+    tidy(s.looks, s.wins, s.bought, s.opened, s.museum.plates);
     tidyTable(s.museum);
   } catch { return withStock(fresh()); }
   s.record.florins = Math.max(0, s.record.florins);
   return withStock(s);
 }
-function withStock(s: Saved): Saved { restock(s.museum, false, s.wins); return s; }
+function withStock(s: Saved): Saved { restock(s.museum); return s; }
 
 export const store = load();
 export const save = () => localStorage.setItem(KEY, JSON.stringify(store));

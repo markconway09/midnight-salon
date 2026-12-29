@@ -89,11 +89,9 @@ describe('duels', () => {
     for (const n of [3, 8, 20]) put(g, 1, 'old-shoes', 0, n);
     const p = play(g, 0, 'perseus'); expect(g.raw(p)).toBe(P('perseus') + 2 * 2); expect(wins(g)).toEqual([2, 1]); expect(g.power(h)).toBe(P('horatii') + 2 * 2);
   });
-  it('the Fencing Book sends every card of yours into a duel, and Night Watch keeps its Power', () => {
+  it('the Fencing Book sends every card of yours into a duel', () => {
     const g = lab(), mine = [put(g, 0, 'old-shoes', 0, 5), put(g, 0, 'old-shoes', 0, 5)]; put(g, 1, 'old-shoes', 0, 1); put(g, 1, 'old-shoes', 0, 9);
     play(g, 0, 'fencing-book'); expect(mine.map((c) => g.raw(c))).toEqual([8, 5]);
-    const h = lab(); put(h, 1, 'night-watch', 1); const b = put(h, 1, 'old-shoes', 0, 2), a = play(h, 0, 'cudgels');
-    expect([h.raw(a), h.raw(b)]).toEqual([1, 2]);
   });
 });
 

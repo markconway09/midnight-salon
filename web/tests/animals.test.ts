@@ -53,8 +53,8 @@ describe('rooms that copy', () => {
     expect(g.player(0).hand.map((x) => x.def)).toEqual(['rhinoceros', 'piece-of-turf']); expect(g.player(1).hand.map((x) => x.def)).toEqual(['fifer']); expect([a.room, c.room]).toEqual([0, 0]);
   });
   it('The Plaster Casts sends a copy to another room, where its Unveil happens', () => {
-    const g = lab('plaster-casts'), c = play(g, 0, 'lamp-keeper'), [copy] = g.table(0).filter((x) => x !== c);
-    expect([c.room, copy.def, copy.maker, copy.created]).toEqual([0, 'lamp-keeper', 'room.plaster-casts', true]); expect(copy.room).toBeGreaterThan(0); expect(g.player(0).stats.unveils).toBe(2); expect(g.player(0).purse).toBe(g.s.hour + 2);
+    const g = lab('plaster-casts'), c = play(g, 0, 'fire-thief'), [copy] = g.table(0).filter((x) => x !== c);
+    expect([c.room, copy.def, copy.maker, copy.created]).toEqual([0, 'fire-thief', 'room.plaster-casts', true]); expect(copy.room).toBeGreaterThan(0); expect(g.player(0).stats.unveils).toBe(2); expect(g.player(0).purse).toBe(g.s.hour + 4);
     play(g, 0, 'piece-of-turf'); play(g, 0, 'milkmaid', 1); expect(g.table(0).filter((x) => x.def === 'milkmaid')).toHaveLength(1);
     // The copy keeps what the card had gained, and stays away if there's no space.
     const d = g.give(1, 'rhinoceros')!; g.buff(d, 3); g.player(1).candles = 40; g.resolve([[], [{ type: 'play', uid: d.uid, room: 0 }]]); expect(g.table(1).map((x) => g.raw(x))).toEqual([CARDS.rhinoceros.power + 3, CARDS.rhinoceros.power + 3]);

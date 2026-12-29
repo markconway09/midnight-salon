@@ -50,8 +50,7 @@ function once(g: Game, s: Card, t: Card, id: string): number {
   if (n >= 0) return n + 0;
   if (CARDS[acts(t)].steady && !t.stone) return 0;
   if (g.s.rooms[t.room].open && g.s.rooms[t.room].def === 'white-church') return 0;
-  const watch = g.table(t.owner).some((x) => using(g, x).includes('night-watch'));
-  return watch ? 0 : CARDS[acts(t)].defiant && !t.stone ? -n : n;
+  return CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
 const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => typeof p.from !== 'string' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
 function checkAll(g: Game, where: string): void {
@@ -80,7 +79,7 @@ describe('ongoing effects', () => {
     // Put each On Display card among varied neighbours and see which ones reach beyond themselves.
     const reach = Object.values(CARDS).filter((d) => d.display?.power).filter((d) => {
       const g = lab(), s = g.summon(0, d.id, 0)!;
-      const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'night-watch', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
+      const others = [g.summon(0, 'milkmaid', 0)!, g.summon(0, 'the-librarian', 1)!, g.summon(0, 'harvest-king', 1)!, g.summon(1, 'milkmaid', 0)!, g.summon(1, 'milkmaid', 1)!, g.summon(0, 'goose', 2)!, g.summon(0, 'rubble', 2)!];
       others[0].moves = 1; others[0].fights = 1; others[0].touched = true; others[0].returns = 1; others[0].distorts = 1; others[0].repaints = 1;
       return others.some((t) => given(g, s, t));
     });
@@ -99,7 +98,7 @@ describe('ongoing effects', () => {
   });
 
   // Each source against each kind of target, arriving in every way a card can arrive.
-  const targets = ['milkmaid', 'rubble', 'bookworm', 'night-watch', 'the-colossus', 'young-hare', 'wounded-angel', 'sunflowers'];
+  const targets = ['milkmaid', 'rubble', 'bookworm', 'saint-florian', 'the-colossus', 'young-hare', 'wounded-angel', 'sunflowers'];
   for (const id of Object.keys(AURAS)) {
     it(`${id} reaches cards however and whenever they arrive`, () => {
       for (const t of targets) for (const side of [0, 1] as Side[]) for (const room of [0, 1]) {
@@ -136,7 +135,7 @@ describe('ongoing effects', () => {
 
   it('counts the printed Cost, whatever a card was discounted to', () => {
     const g = lab(), infanta = g.summon(0, 'the-infanta', 1)!, collector = g.summon(0, 'collector', 2)!;
-    const cheap = g.give(0, 'milkmaid')!, dear = g.give(0, 'night-watch')!;
+    const cheap = g.give(0, 'milkmaid')!, dear = g.give(0, 'harvest-king')!;
     cheap.costMod = -1; dear.costMod = -3;
     hour(g, [cheap, 0], [dear, 0]);
     expect(given(g, infanta, cheap)).toBe(2);

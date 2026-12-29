@@ -43,14 +43,11 @@ describe('Distort', () => {
     g.recost(a, -4); g.distort(a); expect(both(g, a)).toEqual([1, 0]);
     g.distort(hex); expect(both(g, hex)).toEqual([0, 1]);
   });
-  it('respects cards that can’t lose Power, and the Night Watch', () => {
+  it('respects cards that can’t lose Power', () => {
     const g = lab(), rhino = put(g, 1, 'rhinoceros'), angel = put(g, 1, 'wounded-angel'), foe = put(g, 0, 'milkmaid');
     g.buff(rhino, 6); expect(g.distort(rhino, foe)).toBe(false); expect(g.raw(rhino)).toBe(P('rhinoceros') + 6);
     g.buff(angel, 5); g.distort(angel, foe); expect(g.raw(angel)).toBe(P('wounded-angel') + 5 + (P('wounded-angel') + 5 - C('wounded-angel')));
-    const big = put(g, 1, 'medusa', 1); put(g, 1, 'night-watch', 1);
-    expect(g.distort(big, foe)).toBe(false); expect(g.raw(big)).toBe(P('medusa'));
-    expect(g.distort(big)).toBe(false); // not even its own side may weaken it
-    const k = put(g, 1, 'sun-king'); expect(g.distort(k)).toBe(true); expect(g.raw(k)).toBe(5); // but this one gains by it
+    const k = put(g, 1, 'sun-king'); expect(g.distort(k)).toBe(true); expect(g.raw(k)).toBe(5); // this one gains by it
   });
   it('is forgotten when the card becomes another one, and copied with a copy', () => {
     const g = lab(), k = g.give(0, 'sun-king')!;

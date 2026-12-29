@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { bare, museumButton } from './filters';
 import { ems, spineFit } from './fit';
 import { difficulty, signs, tray } from './menu';
-import { onShow } from './meta';
+import { onShow } from './idle';
 import { goal, progress } from './onboard';
 import { bring, inLobby, meeting } from './online';
 import { keyTo, leadOf, PATH } from './path';
@@ -200,7 +200,7 @@ export function shelvesScreen(place: 'regular' | 'online' | 'decks'): HTMLElemen
   function found(): HTMLElement {
     const list = allDecks().filter(fits);
     if (shown) list.sort((a, b) => visiting(b) - visiting(a));
-    const none = shown && !store.museum.show.length ? tr('No paintings hang in your museum right now.') : wanted && !Object.values(CARDS).some((c) => !c.token && bare(c.name).includes(wanted)) ? tr('There’s no card with that name.') : tr('No deck has that.');
+    const none = shown && !store.museum.up.some(Boolean) ? tr('No paintings hang in your museum right now.') : wanted && !Object.values(CARDS).some((c) => !c.token && bare(c.name).includes(wanted)) ? tr('There’s no card with that name.') : tr('No deck has that.');
     return display(list.length ? [h('span.nameplate', null, trn(list.length, '{n} deck', '{n} decks')), h('p', null, shown ? tr('Most paintings from your museum first') : tr('Decks with that card'))] : [], list.map(book), h('p.bare-shelf', null, none));
   }
 

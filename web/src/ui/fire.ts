@@ -22,7 +22,7 @@ function canvasGrain(): Float32Array {
 const load = (src: string) => { const i = new Image(); i.src = src; return i; };
 let sparks: HTMLImageElement;
 /** Fetch what a fire needs before the first card is lost. */
-export function layFire(): void { sparks ??= load('./ui/motes/embers.webp'); canvasGrain(); }
+export function layFire(): void { sparks ??= load('./ui/live/fire-sparks.webp'); canvasGrain(); }
 
 interface Ash { u: number; v: number; at: number; dx: number; up: number; spin: number; size: number }
 /** Every scrap of ash is this many pixels across on its sheet, one next to the other. */
@@ -32,13 +32,16 @@ const fires = new Set<Fire>();
 
 /** The card as it hung, frame and all, on a small canvas. A border that moves needs room around the card. */
 function portrait(face: HTMLElement | null, full: number, high: number, k: number, room: number): HTMLCanvasElement {
-  const cv = h('canvas'), p = cv.getContext('2d', { willReadFrequently: true })!, art = face?.querySelector('img') ?? null, w = full - 2 * room, tall = high - 2 * room, edge = room ? 0 : Math.max(1, w * 0.032);
+  const cv = h('canvas'), p = cv.getContext('2d', { willReadFrequently: true })!, art = face?.querySelector('img') ?? null, w = full - 2 * room, tall = high - 2 * room, style = face && getComputedStyle(face);
+  // Inside a border you've chosen hangs the whole painting, as far in as the stylesheet says.
+  const band = face?.matches('.rimmed:not(.paper)') ? (w * (parseFloat(style!.getPropertyValue('--band')) || 0)) / 100 : 0, edge = band || (room ? 0 : Math.max(1, w * 0.032));
   cv.width = full; cv.height = high; p.translate(room, room); p.save();
-  const style = face && getComputedStyle(face), [a, b, c, d] = style ? [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor] : ['#efcf8f', '#b98836', '#9c6d25', '#dcb263'];
+  const [a, b, c, d] = style ? [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor] : ['#efcf8f', '#b98836', '#9c6d25', '#dcb263'];
   if (room) { p.beginPath(); p.roundRect(0, 0, w, tall, w * 0.11); p.clip(); }
-  p.fillStyle = d; p.fillRect(0, 0, w, tall); p.fillStyle = b; p.fillRect(w / 2, 0, w / 2, tall); p.fillStyle = a; p.fillRect(0, 0, w, edge); p.fillStyle = c; p.fillRect(0, tall - edge, w, edge);
+  if (room) { p.fillStyle = '#0b0609'; p.fillRect(0, 0, w, tall); }
+  else { p.fillStyle = d; p.fillRect(0, 0, w, tall); p.fillStyle = b; p.fillRect(w / 2, 0, w / 2, tall); p.fillStyle = a; p.fillRect(0, 0, w, edge); p.fillStyle = c; p.fillRect(0, tall - edge, w, edge); }
   if (art?.naturalWidth) {
-    const iw = w - 2 * edge, it = tall - 2 * edge, s = Math.max(iw / art.naturalWidth, it / art.naturalHeight), sw = iw / s, sh = it / s;
+    const iw = w - 2 * edge, it = tall - 2 * edge, s = Math.max(iw / art.naturalWidth, it / art.naturalHeight), sw = band ? art.naturalWidth : iw / s, sh = band ? art.naturalHeight : it / s;
     p.drawImage(art, (art.naturalWidth - sw) / 2, (art.naturalHeight - sh) / 2, sw, sh, edge, edge, iw, it);
   } else { p.fillStyle = '#263a78'; p.fillRect(edge, edge, w - 2 * edge, tall - 2 * edge); }
   p.restore();

@@ -121,7 +121,7 @@ describe('the Bonfire King', () => {
     const g = lab(), k = put(g, 0, 'bonfire-king'), a = g.give(0, 'old-shoes')!, b = g.give(0, 'old-shoes')!; expect(kinds(g, a)).toEqual([]);
     expect(g.stage(0, { type: 'touch', uid: k.uid })).toBe(true); expect(kinds(g, a)).toEqual(['doom']); expect(g.clashes(a, 0)[0].by).toBe(k.uid); expect(kinds(g, 'piece-of-turf')).toEqual([]);
     expect(g.stage(0, { type: 'play', uid: a.uid, room: 0 })).toBe(true); expect(kinds(g, a, 0)).toEqual(['doom']); expect(kinds(g, b)).toEqual([]);
-    const h = lab(), l = put(h, 0, 'bonfire-king'); touch(h, l); expect(kinds(h, 'old-shoes')).toEqual(['doom']); expect(l.mark).toBeTruthy(); put(h, 0, 'night-watch', 1); expect(kinds(h, 'old-shoes')).toEqual([]);
+    const h = lab(), l = put(h, 0, 'bonfire-king'); touch(h, l); expect(kinds(h, 'old-shoes')).toEqual(['doom']); expect(l.mark).toBeTruthy();
     play(h, 0, ['old-shoes']); expect(l.mark).toBeFalsy();
   });
 });

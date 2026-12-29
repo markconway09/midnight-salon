@@ -4,10 +4,10 @@ import { ARCHETYPES, STARTER_DECKS } from '../engine/decks';
 import type { Archetype } from '../engine/types';
 import { h } from './dom';
 import { icon, type IconName } from './icons';
-import { onShow } from './meta';
+import { onShow } from './idle';
 import { inOrder, type Order, ORDERS } from './order';
 import { save, store } from './store';
-import { tagName, TAGS, tagWords } from './tags';
+import { tagName, tagNames, TAGS } from './tags';
 
 const KINDS: [IconName, string, (d: CardDef) => unknown][] = [
   ['unveil', 'Unveil', (d) => d.unveil], ['display', 'On Display', (d) => d.display], ['start', 'Hour’s start', (d) => d.start], ['hour', 'Hour’s end', (d) => d.hour],
@@ -18,7 +18,7 @@ const COSTS = [1, 2, 3, 4, 5, 6, 7];
 
 /** Text to compare with what somebody types: capitals and accents don't matter. */
 export const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('’', "'").toLowerCase();
-const words = (c: CardDef) => bare(`${c.name} ${c.text.replaceAll('**', '')} ${tagWords(c.tags)}${c.animal ? ` ${tr('Animal')}` : ''}${c.sketch ? ` ${tr('Sketch#one')}` : ''}`);
+const words = (c: CardDef) => bare(`${c.name} ${c.text.replaceAll('**', '')} ${tagNames(c.tags)}${c.animal ? ` ${tr('Animal')}` : ''}${c.sketch ? ` ${tr('Sketch#one')}` : ''}`);
 
 /** Search, strategy, cost and ability filters shared by the deck builder, the compendium and the Studio, which has an order of its own. The other two let you choose one. The bar stays in view, and the line under it says what you're looking at.
  * With `fits` it's the testing room's: all the cards that do, even those that only turn up during a match, or just the ones in a deck you choose. */
@@ -43,7 +43,7 @@ export function filters(onchange: (cards: CardDef[]) => void, orderly = true, fi
     const q = bare(search.value.trim()), only = deck?.value ? new Set([...store.decks, ...STARTER_DECKS].find((d) => d.id === deck.value)?.cards.map((id) => CARDS[id])) : undefined;
     const cards = inOrder(pool.filter((c) => (!only || only.has(c)) && (!cost || (cost === top ? c.cost >= cost : c.cost === cost)) && (!tag.value || (tag.value === 'Animal' ? c.animal : c.tags.includes(tag.value as never))) && (kind < 0 || KINDS[kind][2](c))
       && (!mine || onShow(store.museum, c.id)) && (!q || words(c).includes(q))), orderly ? store.order : undefined);
-    note.textContent = !cards.length ? (mine && !store.museum.show.length ? tr('No paintings hang in your museum right now.') : tr('No cards match. Clear a filter to see more.'))
+    note.textContent = !cards.length ? (mine && !store.museum.up.some(Boolean) ? tr('No paintings hang in your museum right now.') : tr('No cards match. Clear a filter to see more.'))
       : `${trn(cards.length, '{n} card', '{n} cards')}${kind >= 0 ? `: ${tr(KINDS[kind][1])}` : ''}${tag.value ? `. ${tag.value === 'Animal' ? tr('Animals from the museum’s paintings.') : ARCHETYPES[tag.value as Archetype]}` : ''}`;
     onchange(cards);
   };

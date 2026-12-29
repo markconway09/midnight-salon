@@ -31,6 +31,9 @@ describe('Saint Florian', () => {
     g.buff(a, -1); expect(a.mod).toBe(-1); expect(g.move(e, 1)).toBe(true); expect(g.destroy(e)).toBe(true);
     f.snuffed = true; expect(g.destroy(a)).toBe(true);
   });
+  it('is said before you play a card there that would destroy your own', () => {
+    const g = lab(); expect(kinds(g, 'flea-wraith')).toEqual([]); put(g, 1, 'saint-florian'); expect([kinds(g, 'flea-wraith'), kinds(g, 'flea-wraith', 1), kinds(g, 'ferryman')]).toEqual([['spared'], [], []]);
+  });
   it('stops a room that destroys too', () => {
     const doomed = (florian: boolean) => { const g = lab('last-day'); g.s.hour = 4; const a = put(g, 0, 'milkmaid'), f = florian ? put(g, 0, 'saint-florian') : null; put(g, 1, 'red-dragon'); g.resolve([[], []]); return [a.room, f?.room]; };
     expect(doomed(false)).toEqual([-1, undefined]); expect(doomed(true)).toEqual([0, 0]);
@@ -38,23 +41,14 @@ describe('Saint Florian', () => {
 });
 
 describe('the Night Watch', () => {
-  it('stops rooms and your own cards, and the ongoing effects of both', () => {
-    const g = lab('storm-city'), big = put(g, 0, 'medusa'), e = put(g, 1, 'medusa'); put(g, 0, 'night-watch', 1); g.resolve([[], []]); expect([big.mod, e.mod]).toEqual([0, -2]);
-    const h = lab(), a = put(h, 0, 'milkmaid'); put(h, 0, 'night-watch', 1);
-    play(h, 0, ['flea-wraith']); play(h, 0, ['ferryman']); play(h, 0, ['lute-player']); expect(h.at(0, 0)).toHaveLength(4); expect(a.room).toBe(0);
+  it('brings your weakened cards back to their printed Power as an hour starts, in every room, and leaves the rest', () => {
+    const g = lab(), low = put(g, 0, 'milkmaid'), far = put(g, 0, 'medusa', 1), weak = put(g, 0, 'medusa', 2), foe = put(g, 1, 'milkmaid'), watch = put(g, 0, 'night-watch', 2), grown = put(g, 0, 'milkmaid', 1); g.buff(grown, 2);
+    g.buff(low, -P('milkmaid') - 2); g.buff(far, -P('medusa') - 1); g.buff(weak, -1); g.buff(foe, -P('milkmaid') - 2); g.buff(watch, -P('night-watch') - 1); g.resolve([[], []]);
+    expect([low, far, weak, foe, watch, grown].map((c) => g.raw(c) - P(c.def))).toEqual([0, 0, 0, -P('milkmaid') - 2, 0, 2]);
   });
-  it('and the room that sends cards to the other side', () => {
-    const cross = (watch: boolean) => { const g = lab('river-bend'); if (watch) put(g, 0, 'night-watch', 1); return play(g, 0, ['milkmaid'])[0].owner; };
-    expect([cross(false), cross(true)]).toEqual([1, 0]);
-  });
-  it('is said before you play a card that would destroy or move your own', () => {
-    const g = lab(); expect([kinds(g, 'flea-wraith'), kinds(g, 'ferryman'), kinds(g, 'pact')]).toEqual([[], [], []]);
-    put(g, 0, 'night-watch', 1); expect([kinds(g, 'flea-wraith'), kinds(g, 'ferryman'), kinds(g, 'pact'), kinds(g, 'milkmaid')]).toEqual([['spared'], ['pinned'], ['spared'], []]);
-    const h = lab(); put(h, 1, 'saint-florian'); expect([kinds(h, 'flea-wraith'), kinds(h, 'flea-wraith', 1), kinds(h, 'ferryman')]).toEqual([['spared'], [], []]);
-  });
-  it('and takes back the warnings of rooms it stops, its own included', () => {
-    const g = lab('river-bend'); expect([kinds(g, 'milkmaid'), kinds(g, 'night-watch')]).toEqual([['cross'], []]); put(g, 0, 'night-watch', 1); expect(kinds(g, 'milkmaid')).toEqual([]);
-    const h = lab('homeward-beach'); expect([kinds(h, 'milkmaid'), kinds(h, 'night-watch')]).toEqual([['back'], []]);
+  it('leaves a card alone that has a number below 0 printed on it, unless it has fallen further', () => {
+    const g = lab(), up = put(g, 0, 'bewitched-man'), down = put(g, 0, 'bewitched-man', 1); put(g, 0, 'night-watch', 2); g.buff(up, 1); g.buff(down, -2); g.resolve([[], []]);
+    expect([g.raw(up), g.raw(down)]).toEqual([P('bewitched-man') + 1, P('bewitched-man')]);
   });
 });
 

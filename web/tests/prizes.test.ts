@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type Draft, DRAFT_PAY, GOAL, newDraft } from '../src/engine/draft';
 import { HOUSE } from '../src/engine/house';
+import { CITIES } from '../src/ui/idle';
 import { newMuseum } from '../src/ui/meta';
-import { award, BRUSHES, closeLevels, isBrush, PLACES, pictureOf, pointerOf, PRIZES, settleDraft, SPARE, thingsFor, tidyTable, wonAll } from '../src/ui/prizes';
+import { award, BRUSHES, closeLevels, HALLS, hallOf, hasHall, isBrush, PLACES, pictureOf, pointerOf, PRIZES, settleDraft, SPARE, thingsFor, tidyTable, wonAll } from '../src/ui/prizes';
 
 const ended = (wins: number, losses: number): Draft => ({ ...newDraft(() => 0.4), wins, losses });
 
@@ -24,6 +25,10 @@ describe('draft prizes', () => {
     const m = newMuseum(); while (award(m));
     const d = ended(GOAL, 0); expect(wonAll(m)).toBe(true);
     expect(settleDraft(d, m)).toBe(GOAL * DRAFT_PAY + SPARE); expect(d.due).toBe(false);
+  });
+  it('has a hall for every city, which you get by moving there', () => {
+    expect(HALLS).toHaveLength(CITIES.length); expect(PRIZES.some((p) => p.place === 'hall')).toBe(false);
+    const m = newMuseum(); expect(hallOf(m)).toBe('/ui/rooms/hall-0.webp'); m.city = 2; m.prizes = ['hall-5']; expect(hallOf(m)).toBe('/ui/rooms/hall-2.webp'); expect(HALLS.filter((h) => hasHall(m, h.id)).map((h) => h.id)).toEqual(['hall-0', 'hall-1', 'hall-2', 'hall-5']);
   });
   it('clears a table set with things that were never won', () => {
     const m = newMuseum(); m.prizes = ['garden', 'garden', 'gone']; m.table = { ...m.table, candle: 'rococo', watch: 'garden', cloth: 'garden', hall: 'hall-4' };
@@ -64,6 +69,6 @@ describe('draft prizes', () => {
   it('has a picture for every piece and every house rule', () => {
     for (const [place] of PLACES) for (const t of thingsFor(place)) expect(existsSync(`public${pictureOf(place, t.id)}`), pictureOf(place, t.id)).toBe(true);
     for (const r of Object.values(HOUSE)) expect(existsSync(`public/art/${r.art}.webp`), r.art).toBe(true);
-    for (const f of ['gallery', 'far-wall', 'curtain-big', 'florin', 'oak', 'velvet', 'frame-plain', 'flame', 'motes/embers', ...['play', 'library', 'draft', 'studio', 'compendium', ...thingsFor('hall').map((t) => t.id || 'hall-0')].map((n) => `rooms/${n}`)]) expect(existsSync(`public/ui/${f}.webp`), f).toBe(true);
+    for (const f of ['gallery', 'far-wall', 'curtain-big', 'florin', 'oak', 'velvet', 'frame-plain', 'flame', 'live/fire-sparks', ...['play', 'library', 'draft', 'studio', 'compendium', ...thingsFor('hall').map((t) => t.id || 'hall-0')].map((n) => `rooms/${n}`)]) expect(existsSync(`public/ui/${f}.webp`), f).toBe(true);
   });
 });

@@ -1,20 +1,23 @@
 import { store } from './store';
 
-// Everything is a recording. It runs through one graph: effects (with a little museum-hall echo) and music, each with its own volume.
+// Everything is a recording. It runs through one graph: effects (with a little museum-hall echo), the visitors in your museum (with more of it) and music, each with its own volume.
 let ctx: AudioContext | null = null;
-let master: GainNode, fxBus: GainNode, musicBus: GainNode;
+let master: GainNode, fxBus: GainNode, musicBus: GainNode, crowdBus: GainNode;
 const loud = (v: number) => (v / 100) ** 2;
 
 function audio(): AudioContext | null {
   if (ctx) return ctx;
   try {
     ctx = new AudioContext();
-    master = ctx.createGain(); fxBus = ctx.createGain(); musicBus = ctx.createGain();
+    master = ctx.createGain(); fxBus = ctx.createGain(); musicBus = ctx.createGain(); crowdBus = ctx.createGain();
     const hall = ctx.createConvolver(), wet = ctx.createGain(), n = Math.floor(ctx.sampleRate * 1.9);
     const echo = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = echo.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
     hall.buffer = echo; wet.gain.value = 0.2;
     fxBus.connect(master); fxBus.connect(hall).connect(wet).connect(master);
+    // The visitors are behind you, so the high notes don't reach you.
+    const behind = ctx.createBiquadFilter(), far = ctx.createGain(); behind.type = 'lowpass'; behind.frequency.value = 1800; far.gain.value = 0.5;
+    crowdBus.connect(behind).connect(master); behind.connect(far).connect(hall);
     musicBus.connect(master); master.connect(ctx.destination);
     applyVolumes();
     void preload();
@@ -28,6 +31,7 @@ export function applyVolumes(): void {
   master.gain.setTargetAtTime(loud(v.master), t, 0.03);
   fxBus.gain.setTargetAtTime(loud(v.effects), t, 0.03);
   musicBus.gain.setTargetAtTime(loud(v.music), t, 0.03);
+  crowdBus.gain.setTargetAtTime(loud(v.visitors), t, 0.03);
 }
 
 // ---- recorded effects -----------------------------------------------------------------------------
@@ -77,12 +81,12 @@ async function preload(): Promise<void> {
   }));
 }
 
-const ready = () => { const a = audio(); return a && a.state === 'running' && store.volume.effects > 0 ? a : null; };
+const ready = (what: 'effects' | 'visitors' = 'effects') => { const a = audio(); return a && a.state === 'running' && store.volume[what] > 0 ? a : null; };
 
 const lastTake = new Map<Clip, number>();
-/** `length` cuts a long recording short, with a quick fade. */
-function clip(name: Clip, gain = 1, delay = 0, rate = 1, length = 0): void {
-  const a = ready(), n = TAKES[name];
+/** `length` cuts a long recording short, with a quick fade. With `side`, it's one of the visitors in your museum, from −1 on the left to 1 on the right. */
+function clip(name: Clip, gain = 1, delay = 0, rate = 1, length = 0, side?: number): void {
+  const a = ready(side === undefined ? 'effects' : 'visitors'), n = TAKES[name];
   if (!a) return;
   // Never the same take twice in a row.
   const k = n && ((lastTake.get(name) ?? Math.floor(Math.random() * n)) + 1 + Math.floor(Math.random() * (n - 1))) % n;
@@ -91,7 +95,7 @@ function clip(name: Clip, gain = 1, delay = 0, rate = 1, length = 0): void {
   if (!take) return;
   const s = a.createBufferSource(), g = a.createGain();
   s.buffer = take.buffer; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = take.gain * gain;
-  s.connect(g).connect(fxBus);
+  if (side === undefined) s.connect(g).connect(fxBus); else { const from = a.createStereoPanner(); from.pan.value = side; s.connect(g).connect(from).connect(crowdBus); }
   const at = a.currentTime + delay;
   s.start(at, take.start);
   if (length) { g.gain.setTargetAtTime(0, at + length, 0.05); s.stop(at + length + 0.4); }
@@ -298,6 +302,11 @@ export const sound = {
   shutDoor: () => { clip('step', 0.35); clip('doorshut', 0.45, 0.24); },
   unlock: () => { clip('key', 0.5); clip('door', 0.5, 0.34, 0.92); clip('step', 0.4, 0.85); },
   retreat: () => { clip('step', 0.5); clip('step', 0.45, 0.24); clip('doorshut', 0.6, 0.5); clip('lock', 0.5, 0.95); },
+  /** Somebody walks past behind you, or comes in. */
+  tread: (side: number) => clip('step', 0.42, 0, 0.92, 0, side),
+  comeIn: (side: number) => clip('door', 0.4, 0, 0.95, 0.8, side),
+  /** What the visitors sound like, for whoever is setting how loud they are. */
+  visitors: () => { [0, 0.45, 0.9].forEach((at) => clip('step', 0.42, at, 0.92, 0, -0.4 + at)); chat(9, 0); },
   overFrame: () => clip('wood', 0.1, 0, 1.2),
   overBook: () => clip('leather', 0.11, 0, 1.15),
   overCard: () => clip('flick', 0.09, 0, 1.2),
@@ -321,6 +330,28 @@ export const sound = {
   win: () => { clip('clap', 1); clip('purse', 0.8, 0.9); },
   lose: () => { clip('puff', 0.5); clip('shut', 0.7, 0.8); },
 };
+
+// ---- the visitors in your museum --------------------------------------------------------------------
+
+/** People talking, too far behind you to make out a word. It's put together from short pieces of three recordings that fade into each other, so it never comes round again. */
+const TALK: Clip[] = ['cafe', 'cafe-2', 'party'];
+let people = 0, talking = 0;
+function chat(n: number, delay: number): void {
+  const a = ready('visitors'), take = takes.get(TALK[Math.floor(Math.random() * TALK.length)]);
+  // One person alone doesn't talk.
+  if (!a || !take || n < 2) return;
+  const rate = 0.84 + Math.random() * 0.14, length = Math.min(2.6, (take.buffer.duration - 0.7) / rate), at = a.currentTime + delay, s = a.createBufferSource(), g = a.createGain(), from = a.createStereoPanner();
+  s.buffer = take.buffer; s.playbackRate.value = rate; from.pan.value = Math.random() * 1.2 - 0.6;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(take.gain * (0.3 + 0.09 * n), at + length * 0.45); g.gain.linearRampToValueAtTime(0, at + length);
+  s.connect(g).connect(from).connect(crowdBus);
+  s.start(at, 0.35 + Math.random() * Math.max(0, take.buffer.duration - 0.7 - length * rate)); s.stop(at + length + 0.05);
+}
+/** This many people are in the hall. None at all is silence. */
+export function murmur(n: number): void {
+  people = n;
+  if (n && !talking) talking = window.setInterval(() => chat(people, 0), 900);
+  else if (!n) { clearInterval(talking); talking = 0; }
+}
 
 // ---- music ----------------------------------------------------------------------------------------
 

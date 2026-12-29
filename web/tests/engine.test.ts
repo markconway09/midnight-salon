@@ -149,17 +149,6 @@ describe('cards', () => {
     g.resolve([[{ type: 'move', uid: k.uid, room: 2 }], []]);
     expect(k.room).toBe(1);
   });
-  it('Night Watch keeps your cards safe from everything but your own hand', () => {
-    const g = lab();
-    put(g, 0, 'night-watch', 1);
-    const a = put(g, 0, 'golden-helmet');
-    play(g, 1, 'the-widow');
-    play(g, 1, 'duelling-pierrot');
-    expect([a.room, a.mod]).toEqual([0, 0]);
-    expect([g.destroy(a), g.move(a, 2), g.returnToHand(a), g.cross(a)]).toEqual([false, false, false, false]);
-    g.buff(a, -4); expect([a.room, a.mod]).toEqual([0, 0]); g.buff(a, 2); expect(a.mod).toBe(2);
-    const k = put(g, 0, 'knight-errant'); g.resolve([[{ type: 'move', uid: k.uid, room: 2 }], []]); expect(k.room).toBe(2);
-  });
   it('Wounded Angel turns lost Power into gains, Rhinoceros ignores it', () => {
     const g = lab();
     const a = put(g, 0, 'wounded-angel'), r = put(g, 0, 'rhinoceros', 1);
@@ -346,7 +335,7 @@ describe('Commissions', () => {
   it('Barge Haulers count candles actually spent', () => {
     const g = lab();
     const b = put(g, 0, 'barge-haulers');
-    play(g, 0, 'night-watch', 1);
+    play(g, 0, 'harvest-king', 1);
     expect(b.progress).toBe(5);
   });
   it('Dragon Slayer strikes after winning two hours', () => {

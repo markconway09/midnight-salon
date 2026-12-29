@@ -2,7 +2,8 @@ import { type Draft, DRAFT_PAY, GOAL } from '../engine/draft';
 import type { Museum } from './meta';
 
 /**
- * What you win in a draft: things for the table you play at, halls for your museum, card backs and pointers for your mouse. They can't be bought, and which one you get is chance.
+ * What you win in a draft: things for the table you play at, card backs and pointers for your mouse. They can't be bought, and which one you get is chance.
+ * Halls belong to the cities your museum moves to. They used to be prizes too, and whoever won one then still has it.
  * The pictures are cut from photographs and paintings of the originals by tools/table-art.mjs, tools/rooms.mjs and tools/ui-art.mjs.
  */
 export type Place = 'candle' | 'watch' | 'cloth' | 'hall' | 'back' | 'pointer';
@@ -16,11 +17,6 @@ export const PRIZES: Prize[] = [
   { id: 'pomegranate', place: 'cloth', name: 'Pomegranate velvet', made: 'Silk and gold, late 1400s' },
   { id: 'garden', place: 'cloth', name: 'Garden velvet', made: 'Silk and gold, late 1400s' },
   { id: 'discs', place: 'cloth', name: 'Velvet with gold discs', made: 'Silk and gold, late 1200s' },
-  { id: 'hall-1', place: 'hall', name: 'Collector’s cabinet', made: 'Antwerp, painted in 1619' },
-  { id: 'hall-2', place: 'hall', name: 'Brentano’s gallery', made: 'Amsterdam, about 1795' },
-  { id: 'hall-3', place: 'hall', name: 'Pitti Palace', made: 'Florence, about 1870' },
-  { id: 'hall-4', place: 'hall', name: 'National Gallery', made: 'London, painted in 1886' },
-  { id: 'hall-5', place: 'hall', name: 'Imagined palace', made: 'Rome, painted in 1757' },
   { id: 'back-1', place: 'back', name: 'Green silk', made: 'Woven silk, about 1590' },
   { id: 'back-2', place: 'back', name: 'Crimson silk', made: 'Woven silk, 1500s' },
   { id: 'back-3', place: 'back', name: 'Snakeshead cotton', made: 'William Morris, 1876' },
@@ -37,19 +33,30 @@ export const PRIZES: Prize[] = [
   { id: 'brush', place: 'pointer', name: 'Bamboo paintbrush', made: 'Carved bamboo, about 1600', rare: true, does: 'Hold the left mouse button to paint.' },
   { id: 'moran', place: 'pointer', name: 'Red paintbrush', made: 'Thomas Moran’s own, about 1900', rare: true, does: 'Hold the left mouse button to paint.' },
 ];
+/** The hall of each city, in the order of CITIES in idle.ts. */
+export const HALLS: Prize[] = [
+  { id: 'hall-0', place: 'hall', name: 'Balcony Room', made: 'Berlin, painted in 1845' },
+  { id: 'hall-1', place: 'hall', name: 'Collector’s cabinet', made: 'Antwerp, painted in 1619' },
+  { id: 'hall-2', place: 'hall', name: 'Brentano’s gallery', made: 'Amsterdam, about 1795' },
+  { id: 'hall-3', place: 'hall', name: 'Pitti Palace', made: 'Florence, about 1870' },
+  { id: 'hall-4', place: 'hall', name: 'National Gallery', made: 'London, painted in 1886' },
+  { id: 'hall-5', place: 'hall', name: 'Imagined palace', made: 'Rome, painted in 1757' },
+];
+const ALL = [...PRIZES, ...HALLS];
 /** What everybody has before they've won anything. */
 const FIRST: Record<Place, [string, string]> = {
-  candle: ['candle', 'Brass candlestick'], watch: ['watch', 'Pearl watch'], cloth: ['velvet', 'Plain velvet'], hall: ['hall-0', 'Balcony Room'], back: ['back-0', 'Kennet cotton'], pointer: ['pointer', 'Watch hand'],
+  candle: ['candle', 'Brass candlestick'], watch: ['watch', 'Pearl watch'], cloth: ['velvet', 'Plain velvet'], hall: ['', ''], back: ['back-0', 'Kennet cotton'], pointer: ['pointer', 'Watch hand'],
 };
 export const PLACES: [Place, string][] = [['candle', 'Candlestick'], ['watch', 'Clock'], ['cloth', 'Tray cloth'], ['hall', 'Hall'], ['back', 'Card back'], ['pointer', 'Pointer']];
-/** How the prizes are laid out, in the draft and in your museum. */
+/** How the prizes are laid out in the cabinet, and in the draft without the halls. */
 export const SHELVES: [string, Place[]][] = [['Table', ['candle', 'watch', 'cloth']], ['Halls', ['hall']], ['Card backs', ['back']], ['Pointers', ['pointer']]];
 /** Paid instead of a prize once you own them all, in florins. */
 export const SPARE = 15;
 
 /** Rooted, because the stylesheet resolves these, and in the built game it has a folder of its own. */
-export const pictureOf = (place: Place, id: string): string => {
+export const pictureOf = (place: Place, id: string, city = 0): string => {
   if (place === 'pointer' && !id) return '/ui/pointer-2x.png';
+  if (place === 'hall' && !id) id = `hall-${city}`;
   const name = !id ? FIRST[place][0] : place === 'hall' || place === 'back' ? id : `${place}-${id}`;
   return `/ui/${place === 'hall' ? `rooms/${name}-small` : name}.webp`;
 };
@@ -66,11 +73,16 @@ export function pointerOf(id: string, lit: boolean): string {
   const file = `/ui/pointer${id && `-${id}`}${lit ? '-lit' : ''}`, [x, y] = TIPS[id] ?? TIPS[''];
   return `image-set(url('${file}.png') 1x, url('${file}-2x.png') 2x) ${x} ${y}, ${lit ? 'pointer' : 'default'}`;
 }
-/** The hall your paintings hang in, as you see it at night. */
-export const hallOf = (m: Museum) => `/ui/rooms/${m.table.hall || FIRST.hall[0]}.webp`;
-/** Everything that could be in one place, starting with what everybody has. */
-export const thingsFor = (place: Place): { id: string; name: string; made?: string; rare?: boolean; does?: string }[] => [{ id: '', name: FIRST[place][1] }, ...PRIZES.filter((p) => p.place === place)];
+/** The hall your paintings hang in: the city's own, unless you chose another one. */
+export const hallNow = (m: Museum) => m.table.hall || `hall-${m.city}`;
+export const hallOf = (m: Museum) => `/ui/rooms/${hallNow(m)}.webp`;
+/** Everything that could be in one place, starting with what everybody has. There's a hall for every city, so nothing comes before those. */
+export const thingsFor = (place: Place): { id: string; name: string; made?: string; rare?: boolean; does?: string }[] => [...(place === 'hall' ? [] : [{ id: '', name: FIRST[place][1] }]), ...ALL.filter((p) => p.place === place)];
 export const wonAll = (m: Museum) => PRIZES.every((p) => m.prizes.includes(p.id));
+/** How many of the draft's prizes you have. */
+export const prizesWon = (m: Museum) => PRIZES.filter((p) => m.prizes.includes(p.id)).length;
+/** The halls you can hang your paintings in: the city's own, those of the cities before it, and any you won when they were prizes. */
+export const hasHall = (m: Museum, id: string) => m.prizes.includes(id) || HALLS.findIndex((x) => x.id === id) <= m.city;
 
 /** A draft is over: say what it pays in florins, and whether there's a prize to choose. */
 export function settleDraft(d: Draft, m: Museum): number {
@@ -103,6 +115,6 @@ export function closeLevels(m: Museum & { owned?: object; wall?: number; hall?: 
 }
 /** Forget prizes that no longer exist, and anything in use that was never won. */
 export function tidyTable(m: Museum): void {
-  m.prizes = [...new Set(m.prizes)].filter((id) => PRIZES.some((p) => p.id === id));
-  for (const [place] of PLACES) if (m.table[place] && !PRIZES.some((p) => p.id === m.table[place] && p.place === place && m.prizes.includes(p.id))) m.table[place] = '';
+  m.prizes = [...new Set(m.prizes)].filter((id) => ALL.some((p) => p.id === id));
+  for (const [place] of PLACES) if (m.table[place] && !ALL.some((p) => p.id === m.table[place] && p.place === place && (place === 'hall' ? hasHall(m, p.id) : m.prizes.includes(p.id)))) m.table[place] = '';
 }

@@ -1,5 +1,5 @@
 // Cuts the borders and the floating effects for cards out of pictures the game already has: two carved frames, cloths, leather, oak and
-// brass, and petals, leaves, stars, crows and sparks lifted out of the paintings. Nothing here is drawn: shapes are only used as masks,
+// brass, and petals, leaves, rain, stars and sparks lifted out of the paintings. Only the crow comes from a painting that isn't in the game. Nothing here is drawn: shapes are only used as masks,
 // and dyes only recolour a photograph.
 // The borders that move (web/src/ui/live.ts) are cut here too, as long strips: a snake, a dragon, a silk, a starry sky and a fire.
 // Usage: node looks.mjs   Writes web/public/ui/rim/, motes/ and live/, and a close-up of each still one in web/public/ui/swatches/.
@@ -112,9 +112,11 @@ function spots(p, least, most) {
 }
 const within = (shape) => (x, y) => { let inside = false; for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) { const [a, b] = shape[i], [c, e] = shape[j]; if (b > y !== e > y && x < ((c - a) * (y - b)) / (e - b) + a) inside = !inside; } return inside; };
 const sized = async (p, w, h = Math.round((w * p.h) / p.w)) => ({ w, h, d: await sharp(p.d, { raw: { width: p.w, height: p.h, channels: 4 } }).resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer() });
+/** How much of its rectangle a piece fills. */
+const full = (p) => { let n = 0; for (let i = 3; i < p.d.length; i += 4) n += p.d[i] / 255; return n / (p.w * p.h); };
 /** What the Studio shows of an effect: its best piece, large, and two more behind it. Small things come as a handful. Dark ones get a scrap of their painting to stand out against. */
-async function closeUp(id, pieces, under) {
-  const full = (p) => { let n = 0; for (let i = 3; i < p.d.length; i += 4) n += p.d[i] / 255; return n / (p.w * p.h); }, small = Math.max(...pieces.map((p) => Math.min(p.w, p.h))) < 26;
+async function closeUp(id, pieces, under, handful = false) {
+  const small = handful || Math.max(...pieces.map((p) => Math.min(p.w, p.h))) < 26;
   const worth = new Map(pieces.map((p) => [p, Math.min(p.w, p.h) * full(p) ** 2])), best = pieces.slice().sort((a, b) => worth.get(b) - worth.get(a)), laid = [];
   for (const [k, x, y, long] of small ? [[6, 66, 14, 18], [5, 18, 66, 20], [4, 112, 74, 24], [3, 70, 112, 26], [2, 26, 24, 32], [1, 100, 34, 36], [0, 56, 66, 50]] : [[2, 104, 24, 26], [1, 22, 104, 34], [0, 62, 60, 82]]) {
     const p = best[Math.min(k, best.length - 1)], w = Math.max(1, Math.round((long * p.w) / Math.max(p.w, p.h))), q = await sized(p, w);
@@ -124,8 +126,8 @@ async function closeUp(id, pieces, under) {
   await sharp(await png(ground.composite(laid))).webp({ quality: 88, alphaQuality: 92 }).toFile(`${ui}swatches/${id}.webp`);
 }
 /** Scatter `n` pieces, evenly but not in rows. Whatever leaves the tile on one side comes in on the other. */
-async function scatter(id, pieces, n, [small, large], { spin = 180, squash = [1], under } = {}) {
-  await closeUp(id, pieces, under);
+async function scatter(id, pieces, n, [small, large], { spin = 180, squash = [1], under, to = 'motes/' + id } = {}) {
+  if (to.startsWith('motes')) await closeUp(id, pieces, under);
   const tile = new Float32Array(W * H * 4), put = [];
   for (let k = 0; k < n; k++) {
     let best = [0, 0], room = -1;
@@ -147,50 +149,134 @@ async function scatter(id, pieces, n, [small, large], { spin = 180, squash = [1]
   }
   const o = Buffer.alloc(W * H * 4);
   for (let i = 0; i < W * H; i++) { const a = tile[i * 4 + 3]; if (a) for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.min(255, tile[i * 4 + c] / a); o[i * 4 + 3] = 255 * Math.min(1, a); }
-  await sharp(o, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 88 }).toFile(`${ui}motes/${id}.webp`);
+  await sharp(o, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 88 }).toFile(`${ui}${to}.webp`);
 }
 
-// Snow: the white dabs of paint in Van Gogh's orchard.
-await scatter('snow', spots(await lift(art + 'room.almond-orchard.webp', [150, 0, 640, 390], (c) => (light(...c) - 176) / 34 - Math.max(0, Math.max(...c) - Math.min(...c) - 46) / 20).then((p) => { for (let i = 0; i < p.d.length; i += 4) for (let k = 0; k < 3; k++) p.d[i + k] = 215 + p.d[i + k] * 0.16; return p; }), 10, 70).filter((p) => Math.max(p.w, p.h) < 1.7 * Math.min(p.w, p.h)), 80, [5, 18]);
-// Rose petals from The Roses of Heliogabalus.
-await scatter('petals', spots(await lift(art + 'rose-banquet.webp', [280, 240, 190, 190], ([r, g, b]) => Math.min((r - 128) / 40, (r - g - 8) / 22, (b - 78) / 30)), 20, 95), 46, [12, 27]);
+/** Pieces side by side in a row of cells, each as large as fits, for the effects whose pieces move by themselves (web/src/ui/float.ts). */
+async function row(id, pieces, w, h = w, { under, close = pieces, handful } = {}) {
+  if (close) await closeUp(id, close, under, handful);
+  const laid = await Promise.all(pieces.map(async (p, i) => { const k = Math.min((w - 2) / p.w, (h - 2) / p.h), q = await sized(p, Math.max(1, Math.round(p.w * k)), Math.max(1, Math.round(p.h * k))); return { input: await png(sharp(q.d, { raw: { width: q.w, height: q.h, channels: 4 } })), left: i * w + Math.round((w - q.w) / 2), top: Math.round((h - q.h) / 2) }; }));
+  await sharp(await png(bare(w * pieces.length, h).composite(laid))).webp({ quality: 86, alphaQuality: 92 }).toFile(`${ui}motes/${id}.webp`);
+}
+/** A picture as numbers again, after sharp has done something with it. */
+const numbers = async (s) => { const { data: d, info } = await s.ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d }; };
+const picture = (p) => sharp(p.d, { raw: { width: p.w, height: p.h, channels: 4 } });
+
+// Rain: the thin lines Hiroshige cut into the block for his Sudden Shower, turned upright. The dark lines become light ones, and thin out at both ends.
+{
+  const sky = await numbers(sharp(await png(sharp(art + 'sudden-shower.webp').extract({ left: 90, top: 40, width: 420, height: 190 }).removeAlpha().rotate(-26, { background: '#c9c4bd' })))), wide = 26, tall = 150, cells = [];
+  for (const [x, y] of [[150, 60], [186, 70], [222, 62], [336, 50], [372, 60]]) {
+    const d = Buffer.alloc(wide * tall * 4), at = (i, j) => { const o = ((y + j) * sky.w + x + i) * 4; return light(sky.d[o], sky.d[o + 1], sky.d[o + 2]); };
+    for (let i = 0; i < wide; i++) {
+      // Each line is as strong as it is on average along its length, so the grain of the paper doesn't break it up.
+      let own = 0, near = 0; for (let j = 0; j < tall; j++) { own += at(i, j) / tall; for (let k = -4; k <= 4; k++) near += at(i + k, j) / tall / 9; }
+      for (let j = 0; j < tall; j++) { const o = (j * wide + i) * 4, f = j / tall, a = clamp((near - own) / 4.5) * (0.65 + 0.35 * clamp((near - at(i, j)) / 16)) * clamp(f / 0.45) * clamp((1 - f) / 0.06) * clamp(Math.min(i + 1, wide - i) / 5); d[o] = 226; d[o + 1] = 237; d[o + 2] = 246; d[o + 3] = 255 * a; }
+    }
+    cells.push({ w: wide, h: tall, d });
+  }
+  await row('rain', cells, 52, 300, { under: [art + 'sudden-shower.webp', { left: 230, top: 70, width: 130, height: 130 }] });
+}
+// Rose petals, cut in the shape of a petal from the roses and the poppy in Rachel Ruysch's bouquet.
+{
+  const shapes = ['M50 98C30 90 4 66 5 38C6 14 28 1 46 8Q50 12 55 7C76 0 96 16 95 40C94 68 70 90 50 98z', 'M46 97C22 92 3 62 8 34C13 10 40 0 62 6C86 12 99 36 92 60C86 82 66 100 46 97z', 'M52 97C36 84 10 72 7 44C5 20 24 5 44 10Q54 3 68 9C90 18 98 42 90 62C83 80 66 88 52 97z'];
+  const petals = await Promise.all([[328, 482, 40, 42, 0, 0], [352, 458, 38, 30, 1, 30], [238, 338, 36, 40, 1, 0], [290, 392, 44, 32, 2, 190], [336, 508, 34, 40, 2, 0], [112, 690, 40, 40, 0, 20]].map(async ([left, top, width, height, k, turn]) => {
+    const mask = Buffer.from(`<svg width="112" height="112" viewBox="0 0 100 100"><path d="${shapes[k]}" transform="rotate(${turn} 50 50)"/></svg>`);
+    const p = await numbers(sharp(await png(sharp(art + 'great-bouquet.webp').extract({ left, top, width, height }).resize(112, 112, { fit: 'cover' }).modulate({ brightness: 1.3, saturation: 1.12 }).ensureAlpha())).composite([{ input: mask, blend: 'dest-in' }]));
+    // Shadows between the petals of a rose would leave holes in a single one.
+    for (let i = 0; i < p.d.length; i += 4) for (let c = 0; c < 3; c++) p.d[i + c] = Math.min(255, [92, 40, 44][c] + p.d[i + c] * [0.7, 0.8, 0.78][c]);
+    return p;
+  }));
+  await row('petals', petals, 112);
+}
 // Leaves from Merian's plate. The paper is left behind.
 {
   const paper = ([r, g, b]) => (232 - light(r, g, b)) / 46, from = art + 'caterpillar.webp';
-  const leaves = await Promise.all([[[80, 190], [158, 188], [221, 233], [223, 287], [204, 330], [190, 330], [128, 270]], [[288, 272], [313, 213], [398, 166], [514, 188], [510, 202], [440, 248], [322, 271]], [[266, 312], [321, 312], [328, 393], [280, 396], [266, 340]], [[312, 575], [372, 590], [392, 632], [362, 727], [338, 727], [308, 592]], [[240, 326], [268, 262], [322, 246], [414, 264], [420, 277], [348, 318], [238, 331]]].map(async (shape) => {
+  const leaves = await Promise.all([[[80, 190], [158, 188], [213, 227], [221, 262], [222, 287], [204, 330], [190, 330], [128, 270]], [[288, 272], [313, 213], [398, 166], [514, 188], [510, 202], [440, 248], [322, 271]], [[272, 326], [280, 313], [300, 313], [312, 326], [322, 345], [328, 393], [280, 396], [264, 340]], [[206, 170], [282, 170], [282, 214], [264, 272], [238, 272], [222, 240], [206, 206]]].map(async (shape) => {
     const xs = shape.map((p) => p[0]), ys = shape.map((p) => p[1]), left = Math.min(...xs), top = Math.min(...ys), inside = within(shape);
     return lift(from, [left, top, Math.max(...xs) - left, Math.max(...ys) - top], (c, x, y) => (inside(x + left, y + top) ? paper(c) : 0));
   }));
-  await scatter('leaves', leaves, 15, [26, 50]);
+  // Two of them have been lying about since autumn.
+  for (const k of [1, 0]) leaves.push(await numbers(picture(leaves[k]).modulate({ hue: -22, saturation: 1.35, brightness: 0.96 }).flop()));
+  await row('leaves', leaves, 150);
 }
-// Manet's soap bubble. The dark room behind it becomes see-through.
+// Manet's soap bubble. The dark room behind it becomes see-through, so what's left is its skin and the light on it.
 {
-  const b = await lift(art + 'bubble-blower.webp', [21, 88, 82, 82], (c, x, y) => (40.5 - Math.hypot(x - 41, y - 41)) / 2.5);
-  for (let i = 0; i < b.d.length; i += 4) { const top = Math.max(b.d[i], b.d[i + 1], b.d[i + 2]), a = clamp(top / 205 - 0.1); for (let k = 0; k < 3; k++) b.d[i + k] = Math.min(255, 70 + (b.d[i + k] / Math.max(1, top)) * 200); b.d[i + 3] *= a; }
-  await scatter('bubbles', [b], 16, [14, 54]);
+  const b = await lift(art + 'bubble-blower.webp', [21, 88, 82, 82], (c, x, y) => (40.5 - Math.hypot(x - 41, y - 41)) / 1.6);
+  for (let i = 0; i < b.d.length; i += 4) {
+    const x = (i / 4) % b.w - 41, y = Math.floor(i / 4 / b.w) - 41, far = Math.hypot(x, y) / 40.5, top = Math.max(b.d[i], b.d[i + 1], b.d[i + 2]), a = clamp((top - 70) / 150) ** 1.15 * 0.95 + 0.42 * clamp((far - 0.8) / 0.18) + 0.05, turn = Math.atan2(y, x);
+    // Soap shows every colour near its edge.
+    const hue = [0, 2.1, 4.2].map((k) => 0.5 + 0.5 * Math.cos(turn * 2 + far * 3 + k)), much = 0.42 * clamp((far - 0.35) / 0.6);
+    for (let k = 0; k < 3; k++) b.d[i + k] = 255 * ((1 - much) * [0.9, 0.95, 1][k] + much * (0.45 + 0.55 * hue[k]));
+    b.d[i + 3] *= clamp(a);
+  }
+  await row('bubbles', [b], 160);
 }
-// The crows over Van Gogh's wheatfield. They fly on across the picture.
-await scatter('crows', spots(await lift(art + 'room.field-of-crows.webp', [480, 120, 420, 146], (c) => (98 - Math.max(...c)) / 34), 45, 900), 18, [22, 46], { spin: 14, under: [art + 'room.field-of-crows.webp', { left: 60, top: 400, width: 170, height: 170 }] });
-// Nicolaas Struyk's moth, painted on plain paper. It gets a few brothers.
+// Kawanabe Kyosai's Crow Flying in the Snow (tools/art, from the Metropolitan Museum), in two parts: the bird, and the wing it has spread. It's seen from above, so the same wing turned over makes the other one.
+// Both are turned until the head points up. The bird has the place between its shoulders in the middle of its piece and the wing has its shoulder there, so it beats from where it grows.
+// The other two pieces are only a little moonlight round them, which goes behind the whole bird and keeps it visible over a dark painting.
+{
+  const file = new URL('./art/crow-in-snow.webp', import.meta.url).pathname.slice(1).replace(/%20/g, ' '), w = 1250, h = 1378, reach = 720, side = 320, crow = [], shine = [];
+  const outline = async (d) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}"/><path fill="#fff" d="${d}Z"/></svg>`)).blur(3).greyscale().raw().toBuffer();
+  // The silk shows between the feathers, but not through the bird's back, where there's snow on it, or where its tail begins.
+  const back = await outline('M250 700 330 640 514 572 664 516 735 490 800 440 930 420 1010 455 1000 560 890 640 790 690 660 755 480 805 300 850 220 780');
+  for (const [middle, d] of [
+    [[535, 678], 'M35 965 120 815 128 790 165 745 235 676 327 624 420 588 514 558 664 502 745 474 800 412 980 340 1105 328 1170 340 1215 380 1215 500 1030 625 840 690 795 705 740 748 660 778 560 808 480 832 390 850 290 898 245 925 200 1018 170 1010 205 880 140 910'],
+    [[522, 784], 'M470 822 440 880 455 960 520 1050 590 1160 680 1285 800 1330 890 1335 940 1305 970 1255 1005 1210 1000 1135 995 1070 935 995 850 895 765 795 740 730 640 690 500 725'],
+  ]) {
+    const inside = await outline(d), bird = !crow.length;
+    const p = await lift(file, [0, 0, w, h], (c, x, y) => { const i = y * w + x; return (inside[i] / 255) * Math.max(clamp((126 - light(...c)) / 42), bird ? back[i] / 255 : 0); });
+    for (let i = 0; i < p.d.length; i += 4) for (let k = 0; k < 3; k++) p.d[i + k] = Math.min(104, p.d[i + k]) * 0.5;
+    const pad = 2 * reach, turned = sharp(await png(sharp(await png(picture(p).extend({ top: pad, bottom: pad, left: pad, right: pad, background: clear }))).extract({ left: pad + middle[0] - reach, top: pad + middle[1] - reach, width: 2 * reach, height: 2 * reach }))).rotate(110.7, { background: clear });
+    const big = await numbers(turned), whole = await numbers(sharp(await png(picture(big).extract({ left: Math.round(big.w / 2) - reach, top: Math.round(big.h / 2) - reach, width: 2 * reach, height: 2 * reach }))).resize(side - 2, side - 2, { kernel: 'lanczos3' }));
+    const glow = await numbers(picture(whole).blur(6));
+    for (let i = 0; i < glow.d.length; i += 4) { glow.d[i] = 170; glow.d[i + 1] = 192; glow.d[i + 2] = 226; glow.d[i + 3] = Math.min(255, glow.d[i + 3] * 1.15) * 0.55; }
+    crow.push(whole); shine.push(glow);
+  }
+  await row('crows', [...crow, ...shine], side, side, { close: null });
+  await sharp(file).extract({ left: 20, top: 140, width: 1200, height: 1200 }).resize(CLOSE, CLOSE).webp({ quality: 88 }).toFile(`${ui}swatches/crows.webp`);
+}
+// Nicolaas Struyk's moth, painted on plain paper, turned so that it looks up and its body runs down the middle.
 {
   const m = await lift(art + 'emperor-moth.webp', [84, 180, 430, 470], ([r, g, b]) => (Math.hypot(238 - r, 230 - g, 212 - b) - 34) / 38), [moth] = spots(m, 20000, 1e9);
-  await scatter('moths', [moth], 9, [32, 60]);
+  const up = await numbers(sharp(await png(picture(moth).rotate(225, { background: clear })))), rowOf = (y) => { let a = up.w, b = 0; for (let x = 0; x < up.w; x++) if (up.d[(y * up.w + x) * 4 + 3] > 128) { a = Math.min(a, x); b = Math.max(b, x); } return [a, b]; };
+  let x0 = up.w, x1 = 0, y0 = up.h, y1 = 0; for (let y = 0; y < up.h; y++) { const [a, b] = rowOf(y); if (b) { x0 = Math.min(x0, a); x1 = Math.max(x1, b); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  // The tail end is the only part of it on its axis alone.
+  const [a, b] = rowOf(y1 - 14), axis = (a + b) / 2, half = Math.ceil(Math.max(axis - x0, x1 - axis));
+  // Its colours have gone a little grey in four hundred years.
+  const whole = await numbers(sharp(await png(picture(up).modulate({ brightness: 1.16, saturation: 1.5 }).extend({ left: 400, right: 400, background: clear }))).extract({ left: Math.round(400 + axis - half), top: y0, width: 2 * half, height: y1 - y0 + 1 }));
+  await row('moths', [whole], 320, Math.round((320 * whole.h) / whole.w));
 }
-// Stars out of The Starry Night, with the night around them fading away.
-await scatter('stars', await Promise.all([[221, 113, 38], [310, 234, 28], [122, 353, 30], [340, 393, 60], [685, 160, 42], [593, 46, 44], [35, 334, 20]].map(([x, y, r]) =>
-  lift(art + 'room.starry-village.webp', [x - r, y - r, 2 * r, 2 * r], (c, px, py) => { const far = Math.hypot(px - r, py - r) / r; return clamp(1.25 - 1.25 * far) * clamp(0.25 + (light(...c) - 70) / 110 + (0.4 - far)); }))), 18, [20, 62]);
+// Stars out of The Starry Night. Only their light is taken, and the night around them stays behind.
+await row('stars', await Promise.all([[221, 113, 38], [310, 234, 28], [340, 393, 60], [685, 160, 42], [593, 46, 44]].map(async ([x, y, r]) => {
+  const p = await lift(art + 'room.starry-village.webp', [x - r, y - r, 2 * r, 2 * r], (c, px, py) => { const far = Math.hypot(px + 0.5 - r, py + 0.5 - r) / r; return clamp((light(...c) - 62) / 120) * clamp(1.5 * (1 - far)) ** 1.7 + 1.8 * clamp(0.32 - far); });
+  for (let i = 0; i < p.d.length; i += 4) { const top = Math.max(1, p.d[i], p.d[i + 1], p.d[i + 2]); for (let k = 0; k < 3; k++) p.d[i + k] = Math.min(255, (p.d[i + k] / top) * 255 * 0.8 + 51); }
+  return p;
+})), 128);
 // Falling gold coins: the florin that lies on the stake tray.
-{
-  const { data: d, info: i } = await sharp(ui + 'florin.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  await scatter('florins', [{ w: i.width, h: i.height, d }], 17, [18, 36], { squash: [1, 0.35, 0.75, 0.15, 0.55] });
-}
-// Whistler's sparks, lifted off the night: brightness becomes transparency. The same sparks, dyed redder, fly up from a fire.
+await row('florins', [await numbers(sharp(ui + 'florin.webp'))], 160);
+// Whistler's sparks, lifted off the night: brightness becomes transparency. The bright ones burst out of a rocket, each with a little of its own light around it. The same sparks, dyed redder, fly up from a fire.
 {
   const box = [30, 0, 900, 440], [left, top, width, height] = box, far = await sharp(await sharp(art + 'room.falling-rocket.webp').extract({ left, top, width, height }).removeAlpha().png().toBuffer()).blur(6).raw().toBuffer();
-  for (const [id, dye] of [['rocket', (g, b) => [255, 160 + g * 0.5, 70 + b * 0.7]], ['embers', (g, b) => [255, 78 + g * 0.45, 16 + b * 0.25]]]) {
+  for (const [id, dye] of [['rocket', (g, b) => [255, 176 + g * 0.45, 92 + b * 0.7]], ['embers', (g, b) => [255, 78 + g * 0.45, 16 + b * 0.25]]]) {
     const night = await lift(art + 'room.falling-rocket.webp', box, (c, x, y) => { const i = (y * width + x) * 3; return (c[0] - far[i] + 0.5 * (c[1] - far[i + 1]) - 20) / 46; });
     for (let i = 0; i < night.d.length; i += 4) { const c = dye(night.d[i + 1], night.d[i + 2]); for (let k = 0; k < 3; k++) night.d[i + k] = Math.min(255, c[k]); }
-    await scatter(id, spots(night, 7, 130), 150, [3, 19]);
+    // The fire border and the paintings that burn throw off a whole sheet of small ones, scattered from where the dice stood the first time.
+    if (id === 'embers') { seed = 2261821025; await scatter(id, spots(night, 7, 130), 150, [3, 19], { to: 'live/fire-sparks' }); }
+    const best = spots(night, 24, 130).filter((p) => Math.max(p.w, p.h) < 1.6 * Math.min(p.w, p.h)).sort((a, b) => (id === 'embers' ? full(b) - full(a) : b.w * b.h - a.w * a.h)).slice(0, id === 'embers' ? 4 : 6), lit = [];
+    // An ember is white-hot when it leaves the fire, then orange, and dark red just before it goes out. It's always hottest in the middle.
+    for (const [hot, edge, light, much] of id === 'embers' ? [[[255, 250, 226], [255, 178, 74], [255, 128, 34], 2.1], [[255, 214, 122], [255, 104, 22], [255, 82, 14], 1.8], [[236, 96, 36], [168, 34, 12], [168, 32, 10], 1.1]] : [[null, null, [255, 158, 58], 1.5]]) for (const p of best) {
+      const k = (hot ? 15 : 20) / Math.max(p.w, p.h), q = await sized(p, Math.round(p.w * k), Math.round(p.h * k)), side = 72, x = Math.round((side - q.w) / 2), y = Math.round((side - q.h) / 2);
+      const spark = await numbers(picture(q).extend({ left: x, right: side - q.w - x, top: y, bottom: side - q.h - y, background: clear })), glow = await numbers(picture(spark).blur(9)), soft = await numbers(picture(spark).blur(1.6));
+      for (let i = 0; i < spark.d.length; i += 4) {
+        const deep = soft.d[i + 3] / 255, own = hot ? clamp((deep - 0.22) * 3.4) : spark.d[i + 3] / 255, heat = clamp((deep - 0.42) * 2.6), halo = clamp((glow.d[i + 3] / 255) * much) * (1 - own), a = own + halo;
+        for (let c = 0; c < 3; c++) spark.d[i + c] = a ? ((hot ? edge[c] + (hot[c] - edge[c]) * heat : Math.min(255, spark.d[i + c] + 30)) * own + light[c] * halo) / a : 0;
+        spark.d[i + 3] = 255 * a;
+      }
+      lit.push(spark);
+    }
+    // And the light of the fire itself: one spark with nothing left but its glow.
+    if (id === 'embers') { const g = await numbers(picture(await sized(best[0], 30, 30)).extend({ top: 21, bottom: 21, left: 21, right: 21, background: clear }).blur(11)); for (let i = 0; i < g.d.length; i += 4) { g.d[i] = 255; g.d[i + 1] = 112; g.d[i + 2] = 30; g.d[i + 3] = Math.min(255, g.d[i + 3] * 2.2); } lit.push(g); }
+    await row(id, lit, 72, 72, id === 'embers' ? { handful: true, close: await Promise.all([0, 4, 1, 5, 8, 2, 6].map(async (k) => { const p = await numbers(picture(lit[k]).extract({ left: 17, top: 17, width: 38, height: 38 })); for (let i = 0; i < 1444; i++) p.d[i * 4 + 3] *= clamp((19 - Math.hypot((i % 38) - 18.5, Math.floor(i / 38) - 18.5)) / 10); return p; })) } : {});
   }
 }
 
@@ -210,7 +296,9 @@ await scatter('stars', await Promise.all([[221, 113, 38], [310, 234, 28], [122, 
     }
     flakes.push(await sized({ w: side, h: side, d }, 190));
   }
-  await scatter('snowflakes', flakes, 26, [16, 52], { spin: 30 });
+  // The last two are out of focus, for flakes that pass right in front of you.
+  for (const k of [0, 3]) { const soft = await numbers(picture(flakes[k]).extend({ top: 24, bottom: 24, left: 24, right: 24, background: clear }).blur(7)); for (let i = 0; i < soft.d.length; i += 4) { soft.d[i] = 232; soft.d[i + 1] = 243; soft.d[i + 2] = 255; } flakes.push(soft); }
+  await row('snowflakes', flakes, 180);
 }
 
 // ---- borders that move: bodies unrolled into straight strips, which the game lays around a card and bends ----
@@ -255,7 +343,9 @@ async function unroll(id, see, pts, half, even, tone) {
 await sharp(large['crimson-silk']).extract({ left: 186, top: 0, width: 708, height: 81 }).webp({ quality: 90 }).toFile(ui + 'live/ripple.webp');
 // The wind in The Starry Night, which the game colours and lets blow around the card.
 await sharp(art + 'room.starry-village.webp').extract({ left: 330, top: 132, width: 300, height: 170 }).resize(900, 510).greyscale().normalise().webp({ quality: 86 }).toFile(ui + 'live/cosmos.webp');
-await fs.copyFile(ui + 'motes/stars.webp', ui + 'live/cosmos-stars.webp');
+seed = 580523511;
+await scatter('cosmos-stars', await Promise.all([[221, 113, 38], [310, 234, 28], [122, 353, 30], [340, 393, 60], [685, 160, 42], [593, 46, 44], [35, 334, 20]].map(([x, y, r]) =>
+  lift(art + 'room.starry-village.webp', [x - r, y - r, 2 * r, 2 * r], (c, px, py) => { const far = Math.hypot(px - r, py - r) / r; return clamp(1.25 - 1.25 * far) * clamp(0.25 + (light(...c) - 70) / 110 + (0.4 - far)); }))), 18, [20, 62], { to: 'live/cosmos-stars' });
 // The flames on the head of Arcimboldo's Fire, drawn out upwards. Only the brushwork is kept, evenly light all over and without a seam, and the game lets it climb and gives it its colours.
 {
   const N = 384, fade = 96, M = N + fade, cut = sharp(await sharp(art + 'bonfire-king.webp').extract({ left: 178, top: 26, width: 250, height: 76 }).greyscale().toBuffer()).resize(M, M, { fit: 'fill', kernel: 'cubic' }).extractChannel(0);
@@ -266,5 +356,4 @@ await fs.copyFile(ui + 'motes/stars.webp', ui + 'live/cosmos-stars.webp');
   const sorted = Float32Array.from(o).sort(), lo = sorted[Math.floor(N * N * 0.02)], hi = sorted[Math.floor(N * N * 0.98)];
   await sharp(Buffer.from(o.map((v) => 255 * clamp((v - lo) / (hi - lo)))), { raw: { width: N, height: N, channels: 1 } }).webp({ quality: 86 }).toFile(ui + 'live/fire.webp');
 }
-await fs.copyFile(ui + 'motes/embers.webp', ui + 'live/fire-sparks.webp');
 console.log(Object.keys(rims).length, 'borders,', (await fs.readdir(ui + 'motes')).length, 'effects');

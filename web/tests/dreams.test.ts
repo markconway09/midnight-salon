@@ -54,8 +54,8 @@ describe('A card that becomes another one', () => {
   });
   it('the Masked Lady keeps all her own Power', () => {
     const g = lab(), m = g.give(0, 'masked-lady')!; g.buff(m, 3); const own = g.raw(m);
-    play(g, 0, ['night-watch', 1]); play(g, 0, [m]);
-    expect([m.def, g.raw(m)]).toEqual(['night-watch', own]);
+    play(g, 0, ['harvest-king', 1]); play(g, 0, [m]);
+    expect([m.def, g.raw(m)]).toEqual(['harvest-king', own]);
   });
 });
 
@@ -107,8 +107,8 @@ describe('Night and Sleep', () => {
     const g = lab(), c = g.give(0, 'drinking-horn')!; c.dream = 'gate-angel';
     play(g, 0, [c]);
     expect(g.whyNotPlay(1, g.give(1, 'milkmaid')!, 0)).toContain('Gate Angel');
-    const h = lab(), n = h.give(0, 'drinking-horn')!; n.dream = 'night-watch';
-    play(h, 0, [n]); expect(h.guarded(0)).toBe(true);
+    const h = lab(), kept = put(h, 0, 'milkmaid'), n = h.give(0, 'drinking-horn')!; n.dream = 'saint-florian';
+    play(h, 0, [n]); expect(h.destroy(kept)).toBe(false);
     // Two that repeat Touch abilities don’t set each other off for ever.
     const t = lab(), a = put(t, 0, 'galatea'), b = put(t, 0, 'castaway'); b.dream = 'galatea';
     t.resolve([[{ type: 'touch', uid: a.uid }], []]); expect(a.touched).toBe(true);
@@ -238,7 +238,7 @@ describe('cards that discard and destroy on purpose', () => {
     const g = lab('quiet-town', 'field-of-crows'), p = g.player(0), held = g.give(0, 'red-dragon')!;
     put(g, 0, 'old-shoes'); play(g, 0, ['vulcan']); expect([p.destroyed.length, held.mod]).toEqual([1, 1]);
     const [lion] = play(g, 0, ['hungry-lion']); expect(g.raw(lion)).toBe(CARDS['hungry-lion'].power + CARDS.vulcan.power);
-    put(g, 0, 'old-shoes', 1); const was = g.table(0).length; play(g, 0, ['reaper']); expect([p.stats.destroyed, g.table(0).length, p.candles]).toEqual([2, was, g.s.hour + 2]);
-    g.destroy(g.table(0)[0]); g.destroy(g.table(0)[0]); g.s.hour = 3; play(g, 0, ['reaper']); expect([p.stats.destroyed, p.candles]).toEqual([4, g.s.hour + 3]);
+    put(g, 0, 'old-shoes', 1); const was = g.table(0).length; play(g, 0, ['reaper']); expect([p.stats.destroyed, g.table(0).length, p.candles]).toEqual([2, was + 1, g.s.hour]);
+    expect(g.table(0).filter((x) => x.def === 'skeleton').map((x) => g.raw(x))).toEqual([3]);
   });
 });

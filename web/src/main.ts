@@ -21,7 +21,9 @@ import { matchScreen } from './ui/match';
 import { offerReturn, onMeeting, toLobby, wander } from './ui/online';
 import { takeUpBrush } from './ui/brush';
 import { menuScreen, playScreen } from './ui/menu';
-import { applyTable, museumScreen } from './ui/museum';
+import { facing, rivalFrom } from './ui/guests';
+import { pass } from './ui/idle';
+import { applyTable, cameWhileAway, museumScreen } from './ui/museum';
 import { setLanguage } from './ui/language';
 import { onNewTexts } from './ui/options';
 import { hallOf } from './ui/prizes';
@@ -30,7 +32,6 @@ import { meetDrafter, meetRival } from './ui/rivals';
 import { leaveShelf, shelvesScreen } from './ui/shelves';
 import { studioScreen } from './ui/studio';
 import { listenToControls } from './ui/noises';
-import { setFancy } from './ui/tags';
 import { music, sound } from './ui/sound';
 import { dealDeck, RANDOM, save, store } from './ui/store';
 import { warm } from './ui/live';
@@ -61,6 +62,23 @@ function startMatch(): void {
     log(`p0 plays "${mine.name}" against "${foe.deck.name}"`);
     if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
     return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, home: tr('Main menu'), ready: ready.then(() => introduce(mine)), leave: () => { location.hash = '#menu'; }, again: startMatch, finished: (won) => pathAfter(mine, !!won) });
+  });
+}
+
+/** A match against somebody who came to your museum. Whoever isn't beaten stays at the door for another try. */
+function startRivalMatch(): void {
+  const foe = store.museum.door.includes(facing.rival) ? rivalFrom(facing.rival) : null, home = () => { location.hash = '#museum'; };
+  if (!foe) { location.replace('#museum'); return; }
+  table?.close();
+  const mine = dealDeck();
+  tidyUp();
+  void curtainTo(app, (ready) => {
+    const t = table = new LocalTable(mine.cards, foe.deck.cards, store.level, (Math.random() * 2 ** 32) >>> 0, '', foe.short);
+    log(`p0 plays "${mine.name}" against "${foe.deck.name}", who came to the museum`);
+    if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
+    let beaten = false;
+    return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, rival: foe.deck.id, home: tr('Back to your museum'), ready: ready.then(() => introduce(mine)), leave: home, again: () => (beaten ? home() : startRivalMatch()),
+      finished: (won) => { beaten = !!won; const path = pathAfter(mine, beaten); return { ...path, last: true, next: beaten ? tr('Visit the auction') : path?.next ?? tr('Play again') }; } });
   });
 }
 
@@ -132,6 +150,7 @@ const routes: Record<string, () => void> = {
   '#draft': () => show(() => draftScreen()),
   '#match': startMatch,
   '#draft-match': startDraftMatch,
+  '#rival-match': startRivalMatch,
   '#test-match': () => (store.onboarding ? location.replace('#menu') : startTesting()),
   '#tutorial-match': startTutorial,
   '#decks': () => (store.onboarding ? location.replace('#menu') : show(() => shelvesScreen('decks'))),
@@ -151,7 +170,6 @@ function route(): void {
 }
 log(`Midnight Salon started. ${navigator.userAgent}, window ${innerWidth}x${innerHeight}`);
 setLanguage(store.lang);
-setFancy(store.fancy);
 applyCalm();
 onNewTexts(() => {
   if (location.hash.endsWith('match')) return;
@@ -161,8 +179,14 @@ onNewTexts(() => {
   scrollTo(0, y); app.querySelector('.shelves')?.scrollTo(0, top);
 });
 applyTable();
+// The museum went on while the game was closed, and it goes on now, whatever screen you're on.
+cameWhileAway(pass(store.museum, Date.now(), true));
+save();
+const goOn = () => { pass(store.museum); save(); };
+setInterval(goOn, 60_000);
+addEventListener('pagehide', goOn);
 takeUpBrush();
-warm(Object.values(store.looks).map((l) => l.border));
+warm([...Object.values(store.looks).map((l) => l.border), Object.values(store.looks).some((l) => l.plate) || store.museum.lots.some((x) => x.unique) ? 'plate' : undefined]);
 startWindow();
 watchSteps();
 // Only cards are carried, and they have a way of their own. The browser would drag links and pictures about.
