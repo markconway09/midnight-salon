@@ -38,6 +38,8 @@ export interface Card {
   /** Whose deck it started in, or null if it was made during the match. */
   home: Side | null;
   moves: number;
+  /** Its place among all the moves of this match: the last card to have moved has the highest number, and one that hasn't moved has 0. */
+  movedAt: number;
   /** Last hour the player moved it by hand. */
   movedHour: number;
   /** On Display ability has been put out. */
@@ -65,6 +67,8 @@ export interface Card {
   repaints: number;
   /** Times its Cost and Power have traded places. */
   distorts: number;
+  /** It Distorted itself in your hand, and turns back when its reason to is gone. */
+  turned?: boolean;
   /** Duels it has been in, won or not. */
   fights: number;
   /** Played, but kept face down until the end of the last hour. */
@@ -75,6 +79,12 @@ export interface Card {
   risen: boolean;
   /** The thing it does just once per match has happened. */
   once: boolean;
+  /** The Power it’s frozen at, for as long as a card like Yuki-onna or its room keeps it that way. */
+  ice?: number;
+  /** The wish it was asked for as it was played, and grants with its Unveil. */
+  wish?: string;
+  /** Uids of the cards it has dueled, for one that remembers them. */
+  foes?: number[];
 }
 
 export interface Player {
@@ -93,7 +103,7 @@ export interface Player {
   next: number;
   /** Extra candles held back for the final hour. */
   finale: number;
-  /** Added to every card's Cost during the hour stored in taxHour. */
+  /** Turn in which every card costs 1 more. Like every other field that says when something counts, it goes by `turn`, not by the number of the hour. */
   taxHour: number;
   raised: boolean;
   stats: { destroyed: number; discarded: number; moved: number; returned: number; unveils: number; touches: number; commissions: number; sketches: number; repaints: number; distorts: number; /** Duels its cards have won. */ duels: number; /** Power its cards have made enemy cards lose. */ drained: number; /** Hours in which it spent every candle. */ full: number };
@@ -106,6 +116,8 @@ export interface Player {
   /** Wild Hunt Power that is waiting for space in the hand. */
   hunt: number;
   playedThisHour: number;
+  /** Cards played in the hour before this one. */
+  playedBefore: number;
   /** The last hour in which this side spent every candle. */
   fullHour: number;
   /** Hour during which every card costs 4. */
@@ -127,11 +139,19 @@ export interface Player {
   senses: string[];
   /** One of this side's cards may move by hand in this hour, to this room or `away` from it, and which card said so. */
   calls: { room: number; hour: number; by: number; away?: boolean }[];
+  /** Def ids of the twelve cards its deck started with. The other side never gets to see this list. */
+  list: string[];
+  /** The last wish a card granted this side, for an ability that repeats it. */
+  wished: string;
+  /** It wins twice the florins, and loses none. */
+  fortune: boolean;
 }
 
 export interface Room {
   def: string;
   open: boolean;
+  /** The hour in which it opens, for a dark room that has traded places. The others open from left to right. */
+  opens?: number;
   cards: [Card[], Card[]];
   /** Sketches played here that haven't been used yet. They take no space. */
   sketches: [Card[], Card[]];
@@ -148,7 +168,8 @@ export interface Room {
 }
 
 export type Intent =
-  | { type: 'play'; uid: number; room: number }
+  /** `wish` is what a card that grants wishes was asked for. */
+  | { type: 'play'; uid: number; room: number; wish?: string }
   | { type: 'move'; uid: number; room: number }
   | { type: 'touch'; uid: number };
 
@@ -184,6 +205,10 @@ export interface State {
   house: string;
   /** The last hour has started, and brought its extra candles. A room that ends the match early may still make way for another one. */
   late?: boolean;
+  /** Hours so far that had the same number as the one before them, because the sun stood still. */
+  stood?: number;
+  /** The next hour will be one of those, or this one is. */
+  still?: 'next' | 'now';
   result: Result | null;
 }
 
@@ -192,11 +217,12 @@ export type EventType =
   | 'discard' | 'move' | 'return' | 'summon' | 'give' | 'transform' | 'steal' | 'resist' | 'room'
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
-  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'snare' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe' | 'mend';
+  | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'snare' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe' | 'mend'
+  | 'still' | 'trade' | 'merge' | 'wish' | 'frost';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
-  what: 'unveil' | 'display' | 'sketch' | 'pinned' | 'stone' | 'change' | 'back' | 'cross' | 'doom' | 'veil' | 'spared';
+  what: 'unveil' | 'display' | 'sketch' | 'pinned' | 'stone' | 'change' | 'back' | 'cross' | 'doom' | 'veil' | 'spared' | 'duel';
   text: string;
   /** The enemy card behind it, if it isn't the room itself. */
   by?: number;
@@ -204,9 +230,9 @@ export interface Clash {
 
 /** Something a Commission can count. */
 export interface Notice {
-  kind: 'play' | 'destroy' | 'discard' | 'move' | 'grow' | 'unveil' | 'hour';
+  kind: 'play' | 'destroy' | 'discard' | 'move' | 'grow' | 'unveil' | 'hour' | 'duel';
   card?: Card;
-  /** Room it happened in, for plays. */
+  /** Room it happened in, for plays and duels. */
   room?: number;
   /** Candles spent, for plays. */
   n: number;
@@ -225,7 +251,7 @@ export interface GameEvent {
   n?: number;
   /** For 'blocked': which kind of ability was stopped. */
   what?: Clash['what'] | 'tie';
-  /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. */
+  /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. For 'wish': the wish that's granted. */
   def?: string;
   /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */
   foe?: number;

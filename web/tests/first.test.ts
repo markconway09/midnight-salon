@@ -30,7 +30,7 @@ describe('who reveals first', () => {
   it('goes by the table you see while you plan, with everything the start of the hour did to it', () => {
     let hours = 0;
     const check = (g: Game) => { if (g.s.result) return; const lead = g.leader(); if (lead !== null) { hours++; expect(g.s.first, `hour ${g.s.hour}`).toBe(lead); } };
-    // Scheherazade, the Golden Castle, rooms that change Power: whatever happens before you plan counts.
+    // Scheherazade, rooms that change Power: whatever happens before you plan counts.
     for (const [i, room] of ['snowy-pass', 'northern-lights', 'moonlit-river', 'sunday-island', 'smoking-summit', 'titans-goblet', 'field-of-crows'].entries())
       playOut(40 + i, [STARTER_DECKS[i * 3].cards, STARTER_DECKS[i * 5 + 1].cards], 'visitor', { rooms: ['quiet-town', room, 'architects-dream'], check });
     expect(hours).toBeGreaterThan(20);

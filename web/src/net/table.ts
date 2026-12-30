@@ -74,7 +74,7 @@ export class LocalTable implements Table {
   /** Everything that decides how a match goes, one step per line. `npm run replay` plays these lines back. */
   private act(step: Step): void { log(`replay ${JSON.stringify(step)}`); }
   private plan(who: string, intents: Intent[]): void {
-    log(`${who} ${intents.map((i) => { const c = this.game.find(i.uid); return `${i.type} ${c ? tag(c) : `#${i.uid}`}${'room' in i ? ` in room ${i.room + 1}` : ''}`; }).join(', ') || 'nothing'}`);
+    log(`${who} ${intents.map((i) => { const c = this.game.find(i.uid); return `${i.type} ${c ? tag(c) : `#${i.uid}`}${'room' in i ? ` in room ${i.room + 1}` : ''}${'wish' in i ? ` wishing for ${i.wish}` : ''}`; }).join(', ') || 'nothing'}`);
   }
 
   async begin(): Promise<GameEvent[]> { this.think(); return this.flush(); }

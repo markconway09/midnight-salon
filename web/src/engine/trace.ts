@@ -10,7 +10,7 @@ const signed = (n: number) => (n < 0 ? String(n) : `+${n}`);
 export function explain(g: Game, c: Card): string {
   const own = [`printed ${g.def(c).power}`], lasting = g.raw(c) - g.def(c).power;
   if (lasting) own.push(`changes ${signed(lasting)}`);
-  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from === 'house' ? `house rule ${g.s.house}` : p.from === 'extra' ? c.extra : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
+  return `${g.power(c)} = ${[...own, ...g.parts(c).map((p) => `${p.from === 'room' ? `room ${g.s.rooms[c.room].def}` : p.from === 'house' ? `house rule ${g.s.house}` : p.from === 'extra' ? c.extra : typeof p.from === 'string' ? p.from : p.from.uid === c.uid ? 'itself' : tag(p.from)} ${signed(p.n)}`)].join(', ')}`;
 }
 
 /** The whole table, one line per card. */

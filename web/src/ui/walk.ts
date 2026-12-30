@@ -1,4 +1,5 @@
-import { calm, h, sleep } from './dom';
+import { h, sleep } from './dom';
+import { drape } from './drape';
 import { sound } from './sound';
 
 /** Where the last link was, so the next screen is reached through it: into a picture, or a step back from the whole room. */
@@ -26,7 +27,7 @@ export function walkTo(app: HTMLElement, build: () => HTMLElement): void {
   clear();
   const old = app.firstElementChild as HTMLElement | null, way = step && performance.now() - step.at < 1500 ? step : null, y = scrollY;
   step = null;
-  if (!old || calm.matches || document.hidden) { app.replaceChildren(build()); scrollTo(0, 0); return; }
+  if (!old || document.hidden) { app.replaceChildren(build()); scrollTo(0, 0); return; }
   old.classList.add('leaving'); old.inert = true;
   old.scrollTop = y; old.style.setProperty('--y', `${y}px`);
   if (way && !way.out) old.style.transformOrigin = `${way.x}px ${way.y}px`;
@@ -43,29 +44,28 @@ export function walkTo(app: HTMLElement, build: () => HTMLElement): void {
   }));
 }
 
-const DRAWN = 'translateX(0%) scaleX(1) skewX(0deg)', HALFWAY = (i: number, n: number) => `translateX(0%) scaleX(${n}) skewX(${i ? -3 : 3}deg)`, ASIDE = (i: number) => `translateX(${i ? 103 : -103}%) scaleX(.3) skewX(0deg)`;
 /** A curtain closes, the match is set up behind it, and it opens again. `build` gets a promise for that last moment. */
 export async function curtainTo(app: HTMLElement, build: (opened: Promise<void>) => HTMLElement): Promise<void> {
   const me = ++visit;
   step = null;
   clear();
-  if (calm.matches || document.hidden) { app.replaceChildren(build(Promise.resolve())); scrollTo(0, 0); return; }
-  const halves = [h('i'), h('i')], cloth = h('div.curtain', { 'aria-hidden': 'true' }, ...halves);
-  document.body.append(cloth);
+  if (document.hidden) { app.replaceChildren(build(Promise.resolve())); scrollTo(0, 0); return; }
+  const stage = h('div.curtain', { 'aria-hidden': 'true' }), cloth = drape(stage, 'curtain-big');
+  document.body.append(stage);
   sound.curtain();
-  halves.forEach((x, i) => x.animate([{ transform: ASIDE(i) }, { transform: HALFWAY(i, 0.7), offset: 0.6 }, { transform: DRAWN }], { duration: 760, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }));
-  await sleep(800);
+  await cloth.draw(false, 950);
   if (me !== visit) return;
   let open = () => {};
   app.replaceChildren(build(new Promise((r) => { open = r; })));
   scrollTo(0, 0);
-  await sleep(260);
+  await sleep(240);
   if (me === visit) {
     sound.curtain();
-    halves.forEach((x, i) => x.animate([{ transform: DRAWN }, { transform: HALFWAY(i, 0.6), offset: 0.45 }, { transform: ASIDE(i) }], { duration: 900, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'both' }));
-    await sleep(700);
+    const gone = cloth.draw(true, 1250);
+    await Promise.race([gone, sleep(850)]);
+    open();
+    await gone;
   }
   open();
-  await sleep(240);
-  cloth.remove();
+  stage.remove();
 }

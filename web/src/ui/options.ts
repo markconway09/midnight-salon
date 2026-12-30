@@ -79,7 +79,7 @@ export function options(closed?: () => void): void {
         h('h3', null, tr('Screen')),
         h('label.check', null, full, h('span', null, tr('Full screen (F11)'))),
         tick(tr('Reduce motion'), store.calm, (on) => { store.calm = on; applyCalm(); }),
-        h('p.hint', null, tr('The room in the menu stays still, and cards and effects move as little as possible.')),
+        h('p.hint', null, tr('The room in the menu stays still, and borders and effects only move in a card’s info window. To open it, right-click the card.')),
         h('h3', null, tr('Something looks wrong?')),
         h('p.hint', null, tr('Every match is written to a log file, with the reason for every Power change.')),
         h('button.quiet', { onclick: async () => { const at = await openLogs(); if (at) toast(tr('Logs are in {at}', { at })); } }, tr('Open the log folder'))),

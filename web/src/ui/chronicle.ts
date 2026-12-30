@@ -1,6 +1,6 @@
 import { tr, trn } from '../lang';
 import { AUGMENTS } from '../engine/augments';
-import { ARCANA, CARDS } from '../engine/cards';
+import { ARCANA, CARDS, WISHES } from '../engine/cards';
 import { Game } from '../engine/game';
 import { HOUSE } from '../engine/house';
 import { ROOMS } from '../engine/rooms';
@@ -92,9 +92,9 @@ export function chronicle(me: Side, opponent: string) {
       const it = card(c), by = e.src === undefined ? null : card(g.find(e.src)), was = () => card(e.uid === undefined ? undefined : then?.find(e.uid)), room = () => strong(place(s, e.room!));
       switch (e.t) {
         case 'hour': {
-          chapter(tr('Hour {n}', { n: e.n! }));
+          chapter(s.still === 'now' ? tr('Hour {n} again', { n: e.n! }) : tr('Hour {n}', { n: e.n! }));
           const rule = HOUSE[s.house];
-          if (rule && e.n === 1) say(false, null, 'House rule: {rule}. {text}', { rule: strong(rule.name), text: rule.text });
+          if (rule && e.n === 1 && !s.stood) say(false, null, 'House rule: {rule}. {text}', { rule: strong(rule.name), text: rule.text });
           break;
         }
         case 'open': if (e.src !== undefined && before?.rooms[e.room!].open) say(true, null, '{room} turns into {now}', { room: strong(place(before, e.room!)), now: room() }); else say(sub, null, '{room} opens', { room: room() }); break;
@@ -149,7 +149,12 @@ export function chronicle(me: Side, opponent: string) {
         case 'distort': if (c && c.def !== 'hidden') say(sub, 'distort', '{card} is Distorted: Cost {cost}, Power {power}', { card: it, cost: g.costOf(c), power: minus(g.raw(c)) }); else say(sub, 'distort', '{card} is Distorted', { card: it }); break;
         case 'steal': say(sub, null, '{card} changes sides', { card: it }); break;
         case 'snuff': say(sub, null, '{card} is put out', { card: it }); break;
-        case 'assist': if (e.what === 'tie') say(true, 'duel', '{by} wins the tie for {card}', { by: by!, card: it }); else say(true, 'coin', '{by} counts as raising the stakes for {card}', { by: by!, card: it }); break;
+        case 'assist': if (e.what === 'tie') say(true, 'duel', '{by} wins the tie for {card}', { by: by!, card: it }); else if (e.what === 'duel') say(true, 'duel', '{by} stands in for {card}', { by: by!, card: it }); else say(true, 'coin', '{by} counts as raising the stakes for {card}', { by: by!, card: it }); break;
+        case 'still': say(sub, 'sun', '{card} makes the sun stand still', { card: it }); break;
+        case 'trade': say(sub, null, '{room} and {other} trade places', { room: room(), other: strong(place(s, e.n!)) }); break;
+        case 'merge': add(sub, null, ...woven(trn(e.n!, '{n} copy goes into {card}', '{n} copies go into {card}'), { card: it })); break;
+        case 'wish': say(true, 'unveil', '{card} grants a wish: {wish}', { card: it, wish: strong(WISHES[e.def!].name) }); break;
+        case 'frost': say(true, 'frozen', by ? '{card} is frozen by {by}' : '{card} is frozen', { card: it, by: by ?? '' }); break;
         case 'dream': if (c?.def === 'hidden' && e.src === e.uid) break; say(sub, 'dream', e.src === e.uid ? '{card} learns from {other}' : '{card} dreams it’s {other}', { card: it, other: c && c.dream ? strong(CARDS[c.dream].name) : tr('another card') }); break;
         case 'omen': if (c && c.def !== 'hidden') say(sub, 'tarot', '{card} turns up {omen}', { card: it, omen: strong(ARCANA[c.omens.split(' ')[0]].name) }); break;
         case 'fate': say(true, 'tarot', '{omen} comes true for {card}', { omen: strong(ARCANA[e.def!].name), card: it }); break;
@@ -165,7 +170,7 @@ export function chronicle(me: Side, opponent: string) {
           if (e.srcRoom !== undefined && e.when === 'now') say(false, null, '{room} takes effect', { room: strong(place(s, e.srcRoom)) });
           add(sub, null, candleNote(e, mine)); break;
         case 'snare': say(sub, 'doom', mine ? 'In the last hour, your next card in {room} is destroyed' : 'In the last hour, their next card in {room} is destroyed', { room: room() }); break;
-        case 'due': say(sub, 'hour', '{room} acts at the end of this hour', { room: room() }); break;
+        case 'due': say(sub, 'hour', ROOMS[s.rooms[e.room!].def]?.shut ? '{room} closes after this hour' : '{room} acts at the end of this hour', { room: room() }); break;
         case 'safe': add(sub, 'lock', tr(mine ? 'Your cards can’t be destroyed this hour' : 'Their cards can’t be destroyed this hour')); break;
         case 'widen': add(sub, null, tr(mine ? 'Your hand can hold {n} more cards' : 'Their hand can hold {n} more cards', { n: e.n! })); break;
         case 'reprint': if (c && c.def !== 'hidden') say(sub, 'change', '{card} now has Cost {cost} and Power {power}', { card: it, cost: g.costOf(c), power: minus(g.raw(c)) }); break;

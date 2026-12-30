@@ -10,7 +10,7 @@ import {
 const newPlayer = (): Player => ({
   deck: [], hand: [], discard: [], destroyed: [], banished: [], candles: 0, purse: 0, bonus: 0, next: 0, finale: 0, taxHour: 0,
   raised: false, stats: { destroyed: 0, discarded: 0, moved: 0, returned: 0, unveils: 0, touches: 0, commissions: 0, sketches: 0, repaints: 0, distorts: 0, duels: 0, drained: 0, full: 0 }, history: [],
-  lastDisplay: '', hunt: 0, wide: 0, playedThisHour: 0, fullHour: 0, flatHour: 0, last: 0, before: 0, safeHour: 0, safeBy: 0, vows: [], read: '', senses: [], calls: [],
+  lastDisplay: '', hunt: 0, wide: 0, playedThisHour: 0, fullHour: 0, flatHour: 0, last: 0, before: 0, safeHour: 0, safeBy: 0, vows: [], read: '', senses: [], calls: [], playedBefore: 0, list: [], wished: '', fortune: false,
 });
 
 const newRoom = (def: string): Room => ({ def, open: false, cards: [[], []], sketches: [[], []], played: [0, 0], line: [[], []], lock: [0, 0], snares: [], mark: [0, 0] });
@@ -31,7 +31,7 @@ export function cloneState(s: State): State {
   const player = (p: Player): Player => ({
     ...p, deck: copyCards(p.deck), hand: copyCards(p.hand), discard: copyCards(p.discard),
     destroyed: copyCards(p.destroyed), banished: copyCards(p.banished), stats: { ...p.stats }, history: p.history.slice(), vows: p.vows.map((v) => ({ ...v })),
-    senses: p.senses.slice(), calls: p.calls.map((x) => ({ ...x })),
+    senses: p.senses.slice(), calls: p.calls.map((x) => ({ ...x })), list: p.list.slice(),
   });
   return {
     ...s,
@@ -48,8 +48,8 @@ export function cloneState(s: State): State {
 
 /** Power a side has in a room on top of its cards: `n` is added, and `by` multiplies the lot. */
 export interface Bonus { from: Source; n?: number; by?: number }
-/** Where a bonus comes from: a card, the room it's in, the house rule, or the card's own augment. */
-export type Source = Card | 'room' | 'house' | 'extra';
+/** Where a bonus comes from: a card, the room it's in, another room by its place, the house rule, or the card's own augment. */
+export type Source = Card | 'room' | `room${number}` | 'house' | 'extra';
 
 /** What a card was given in a draft: a change to its Cost and Power, new numbers under those, and an augment. */
 export interface Boost { cost: number; power: number; sets?: [cost: number, power: number]; extra?: string }
@@ -75,11 +75,13 @@ export class Game {
   private actor: { src?: number; srcRoom?: number } = {};
   /** Counts the steps of a match: a card played, touched or ticking, a room acting, and so on. Everything one of them sets off belongs to it. */
   private beat = 0;
-  private step(): void { this.beat++; }
+  private step(): void { this.beat++; if (this.heed()) this.beat++; }
   /** Whose Unveil abilities are happening right now, outermost first: which ability, and its card with every copy made of that one meanwhile. */
   private trail: { id: string; kin: Set<number> }[] = [];
   /** Cards whose Touch is happening right now, so two of them can’t go on using each other’s for ever. */
   private hands = new Set<number>();
+  /** Power is being shared out right now, so none of it is shared again. */
+  private sharing = false;
   /** The room each card that left the table this hour was in. */
   private left = new Map<number, number>();
 
@@ -104,6 +106,7 @@ export class Game {
     g.s.rooms = (rooms ?? pool.slice(0, 3)).map(newRoom);
     for (const side of [0, 1] as Side[]) {
       if (decks[side].length !== DECK_SIZE) throw new Error(`A deck needs ${DECK_SIZE} cards.`);
+      g.s.players[side].list = decks[side].slice();
       g.s.players[side].deck = (stacked ? decks[side] : g.shuffle(decks[side])).map((id) => g.make(side, id, false)); // shuffled first, so uids say nothing about the list
       for (const c of g.s.players[side].deck) {
         const x = boosts?.[side][c.def];
@@ -115,7 +118,7 @@ export class Game {
       }
       // Some cards bring others along. Those are shuffled in with the rest.
       const p = g.s.players[side], extra: Card[] = [];
-      for (const c of p.deck) g.by(c, () => { for (const id of CARDS[c.def].brings ?? []) extra.push(g.make(side, id)); });
+      for (const c of p.deck) g.by(c, () => { for (const id of CARDS[c.def].brings ?? []) { const x = g.make(side, id); CARDS[c.def].brought?.(g, x); extra.push(x); } });
       if (extra.length) p.deck = g.shuffle([...p.deck, ...extra]);
       // A few always turn up at the same time: in the opening hand, or as the card you draw in a certain hour.
       const when = (c: Card) => { const d = g.def(c); return d.opens ? 0 : d.due ? 1 : 2; };
@@ -135,7 +138,31 @@ export class Game {
   takeEvents(): GameEvent[] { const e = this.events; this.events = []; return e; }
 
   emit(t: EventType, data: Partial<GameEvent> = {}): void {
-    if (this.recording) this.events.push({ t, beat: this.beat, ...this.actor, ...data, snap: cloneState(this.s) });
+    const iced = this.frost();
+    if (!this.recording) return;
+    this.events.push({ t, beat: this.beat, ...this.actor, ...data, snap: cloneState(this.s) });
+    for (const [uid, by] of iced) this.events.push({ t: 'frost', beat: this.beat, uid, ...by, snap: cloneState(this.s) });
+  }
+  /**
+   * Freeze the cards that face one like Yuki-onna, or are in a room as cold as she is, at the Power they have right now, and let go of the others. Every change
+   * on the table is announced, so this always knows. Says which cards have just frozen, and which card or room did it.
+   */
+  frost(): [uid: number, by: Game['actor']][] {
+    const out: [number, Game['actor']][] = [], cold = (id: string) => !!CARDS[id]?.display?.freezes;
+    if (!this.s.rooms.some((r, i) => this.rule(i)?.freezes || r.cards.some((cs) => cs.some((c) => c.ice !== undefined || cold(c.def) || cold(c.dream))))) return out;
+    for (const r of [0, 1, 2]) for (const side of [0, 1] as Side[]) {
+      const by = this.chill(r, side);
+      for (const c of this.at(r, side)) {
+        if (!by) delete c.ice;
+        else if (c.ice === undefined) { c.ice = this.power(c); out.push([c.uid, by === 'room' ? { srcRoom: r } : { src: by.uid }]); }
+      }
+    }
+    return out;
+  }
+
+  /** What keeps this side's cards in this room frozen: the room itself, or an enemy card. */
+  private chill(room: number, side: Side): Card | 'room' | undefined {
+    return this.rule(room)?.freezes ? 'room' : this.at(room, other(side)).find((a) => this.def(a).display && this.shown(a).some((x) => x.freezes));
   }
 
   private as(actor: Game['actor'], f: () => void): void {
@@ -182,6 +209,10 @@ export class Game {
   /** Room rule, or undefined while the room is still dark. */
   rule(r: number) { return this.s.rooms[r].open ? this.roomDef(r) : undefined; }
   player(side: Side): Player { return this.s.players[side]; }
+  /** How many hours there have been, this one included. It’s the number of the hour, unless the sun has stood still. Whatever counts for one hour only goes by this. */
+  get turn(): number { return this.s.hour + (this.s.stood ?? 0); }
+  /** Whether nothing comes after this hour. */
+  get ending(): boolean { return this.s.hour >= this.dawn && this.s.still !== 'next'; }
   /** What the house rule changes, if this match has one. */
   get house(): HouseRule | undefined { return HOUSE[this.s.house]; }
 
@@ -212,6 +243,11 @@ export class Game {
   }
 
   raw(c: Card): number { return c.base + c.mod; }
+  /** The Power printed on a card, and what a draft added to that, unless a Distort has swapped it with the Cost since. A copy that was made as a 1/1 has those numbers printed on it instead. */
+  untouched(c: Card): [print: number, gift: number] {
+    const { power } = this.def(c), anew = !!c.printed && c.home === null, turned = c.distorts % 2;
+    return [anew && !turned ? c.printed![1] : power, turned ? 0 : (c.printed && !anew ? c.printed[1] - power : 0) + (c.gift ?? 0)];
+  }
   /** Every card with the most of something. Cards that tie are all in it: “card(s)” in a text. */
   most(cs: Card[], of: (c: Card) => number): Card[] { const n = cs.map(of), top = Math.max(...n); return cs.filter((_, i) => n[i] === top); }
   least(cs: Card[], of: (c: Card) => number): Card[] { return this.most(cs, (c) => -of(c)); }
@@ -250,8 +286,11 @@ export class Game {
     if (!this.displayOn(c)) return false;
     return this.acts(c) === id || (!!this.def(c).display!.apes && this.models(c).some((e) => this.acts(e) === id));
   }
-  /** The enemy cards an ape takes its abilities from. Two apes find nothing to copy in each other. */
-  private models(c: Card): Card[] { return this.table(other(c.owner)).filter((e) => this.displayOn(e) && !this.def(e).display!.apes); }
+  /** The cards an ape takes its abilities from: every enemy card, or the cheap ones on its own side of the room. Two apes find nothing to copy in each other. */
+  private models(c: Card): Card[] {
+    const near = this.def(c).display!.apes === 'near', among = near ? this.at(c.room, c.owner).filter((e) => e.uid !== c.uid && this.price(e) <= 3) : this.table(other(c.owner));
+    return among.filter((e) => this.displayOn(e) && !this.def(e).display!.apes);
+  }
   /** How many times a card's On Display ability counts. */
   private repeats(c: Card): number {
     let n = this.has(c, 'permanent-exhibition') ? 2 : 1;
@@ -297,9 +336,10 @@ export class Game {
     return best;
   }
   /** The card that keeps this side's cards from being destroyed in this room: Saint Florian looks after both sides of his room, and a card like Pandora after her own side for one hour. */
-  private keeper(side: Side, room: number): Card | undefined { const p = this.player(side); return (p.safeHour === this.s.hour ? this.find(p.safeBy) : undefined) ?? this.active('saint-florian', 0, room) ?? this.active('saint-florian', 1, room); }
+  private keeper(side: Side, room: number): Card | undefined { const p = this.player(side); return (p.safeHour === this.turn ? this.find(p.safeBy) : undefined) ?? this.active('saint-florian', 0, room) ?? this.active('saint-florian', 1, room); }
 
   private settle(n: number, target: Card): number {
+    if (target.ice !== undefined) return 0;
     if (n >= 0) return n;
     const d = this.def(target);
     if (d.steady || (target.room >= 0 && this.rule(target.room)?.calm)) return 0;
@@ -313,6 +353,11 @@ export class Game {
   power(c: Card, tell?: (n: number, from: Source) => void): number {
     let v = this.raw(c);
     if (c.room < 0 || !c.revealed) return v;
+    if (c.ice !== undefined) {
+      const by = tell && c.ice !== v ? this.chill(c.room, c.owner) : undefined;
+      if (by) tell!(c.ice - v, by);
+      return c.ice;
+    }
     const add = (n: number, from: Source) => { v += n; if (n) tell?.(n, from); };
     for (const src of this.table()) {
       const d = this.def(src).display;
@@ -333,18 +378,35 @@ export class Game {
     return out;
   }
 
-  total(room: number, side: Side): number {
+  /** Without what other rooms lend it, it's what this room would lend them. */
+  total(room: number, side: Side, lent = true): number {
     let v = 0;
     for (const c of this.at(room, side)) v += this.power(c);
-    return this.withBonuses(v, this.bonuses(room, side));
+    return this.withBonuses(v, this.bonuses(room, side, lent));
   }
   /** What a side has in a room beyond the Power of its cards: Power to add, then anything that multiplies the lot. */
-  bonuses(room: number, side: Side): Bonus[] {
+  bonuses(room: number, side: Side, lent = true): Bonus[] {
+    const [list, even] = this.extras(room, side, lent);
+    if (!even || !lent) return list;
+    // Every room gets the same whole number, and what doesn't divide by three is lost.
+    const all = [0, 1, 2].map((r) => this.gross(r, side)), n = Math.floor(all.reduce((a, b) => a + b, 0) / 3) - all[room];
+    return n ? [...list, { from: even, n }] : list;
+  }
+  /** What a side has in a room before its Power is shared out over all three. */
+  private gross(room: number, side: Side): number {
+    let v = 0;
+    for (const c of this.at(room, side)) v += this.power(c);
+    return this.withBonuses(v, this.extras(room, side, true)[0]);
+  }
+  /** Those bonuses, and the card that shares this side's Power out evenly, if there is one. */
+  private extras(room: number, side: Side, lent: boolean): [Bonus[], Card | undefined] {
     const add: Bonus[] = [], times: Bonus[] = [];
+    let even: Card | undefined;
     for (const src of this.table(side)) {
       const d = this.def(src).display;
-      if (!d?.room && !d?.times && !d?.apes) continue;
+      if (!d?.room && !d?.times && !d?.apes && !d?.evens) continue;
       for (const x of this.shown(src)) {
+        if (x.evens) even ??= src;
         const n = x.room?.(this, src, room) ?? 0, by = x.times?.(this, src, room) ?? 1;
         if (n) add.push({ from: src, n });
         if (by !== 1) times.push({ from: src, by });
@@ -352,7 +414,8 @@ export class Game {
     }
     const n = this.rule(room)?.side?.(this, room, side) ?? 0;
     if (n) add.push({ from: 'room', n });
-    return [...add, ...times];
+    if (lent) for (const r of this.otherRooms(room)) { const more = this.rule(r)?.lends ? this.total(r, side, false) : 0; if (more) add.push({ from: `room${r}`, n: more }); }
+    return [[...add, ...times], even];
   }
   /** A total below zero isn't multiplied: that would punish the card for hanging there. */
   withBonuses(v: number, list: Bonus[]): number { return list.reduce((a, b) => (b.by ? (a > 0 ? a * b.by : a) : a + (b.n ?? 0)), v); }
@@ -387,13 +450,14 @@ export class Game {
 
   /** What a card costs to play. `cuts` off leaves out what your cards on the table take off it. */
   costOf(c: Card, room?: number, cuts = true): number {
-    if (c.free && c.free === this.s.hour) return 0;
+    if (c.free && c.free === this.turn) return 0;
     let v = c.cost + c.costMod + (this.def(c).costShift?.(this, c) ?? 0);
     if (this.house?.thrift && c.cost >= this.house.thrift) v = Math.min(v, Math.max(1, v - 1));
-    if (this.player(c.owner).taxHour === this.s.hour && v < TAX_TOP) v += 1;
+    if (this.player(c.owner).taxHour === this.turn && v < TAX_TOP) v += 1;
     v = Math.max(0, v);
-    if (this.player(c.owner).flatHour === this.s.hour) v = 4;
+    if (this.player(c.owner).flatHour === this.turn) v = 4;
     if (cuts) for (const x of this.discounts(c)) v = Math.min(v, Math.max(1, v + x.n));
+    for (const r of [0, 1, 2]) { const n = this.rule(r)?.market; if (n) v = Math.min(v, Math.max(1, v + n)); }
     const shift = room === undefined ? 0 : this.rule(room)?.cost ?? 0;
     return shift < 0 ? Math.min(v, Math.max(1, v + shift)) : v + shift;
   }
@@ -412,15 +476,19 @@ export class Game {
   // ---- planning ---------------------------------------------------------------------------------
 
   /** Why this card can't be played there, or null when it can. */
-  whyNotPlay(side: Side, c: Card, room: number): string | null {
+  whyNotPlay(side: Side, c: Card, room: number, fair = false): string | null {
     const r = this.s.rooms[room], rule = this.rule(room);
     if (!this.isSketch(c) && !this.hasSpace(room, side)) return tr('Your side of this room is full.');
-    if (r.lock[side] === this.s.hour) return tr('You’re kept out of this room this hour.');
+    if (rule?.shut === this.s.hour) return tr('Cards can’t be played here in hour {n}.', { n: rule.shut });
+    if (r.lock[side] === this.turn) return tr('You’re kept out of this room this hour.');
     if (rule?.limit && r.played[side] >= rule.limit) return tr('{rule} only takes one card from you each hour.', { rule: rule.name });
     const catcher = this.player(side).playedThisHour ? this.active('lightning-catcher', side) : undefined;
     if (catcher) return tr('{cards} only lets you play one card each hour.', { cards: CARDS[catcher.def].name });
     if (this.def(c).needsEmpty && r.cards[side].length) return tr('{card} needs a room where you have no cards.', { card: this.def(c).name });
+    if (this.def(c).needsRest && this.player(side).playedBefore) return tr('{card} can’t be played if you played a card last hour.', { card: this.def(c).name });
+    if (!fair && this.def(c).needsLead && this.winning(room) !== side) return tr('{card} needs a room you’re winning.', { card: this.def(c).name });
     const cost = this.costOf(c, room);
+    if (rule?.bars && cost >= rule.bars) return tr('Cards that cost {n} or more can’t be played here.', { n: rule.bars });
     if (cost <= 2 && this.active('gate-angel', other(side), room)) return tr('The Gate Angel bars cards that cost 2 or less.');
     if (!this.s.bench && cost > this.player(side).candles) return trn(cost, 'Costs {n} candle. You have {candles}.', 'Costs {n} candles. You have {candles}.', { candles: this.player(side).candles });
     return null;
@@ -445,19 +513,23 @@ export class Game {
       else if (pump) stop('unveil', tr('The Vacuum Philosopher will stop its Unveil'), pump);
     }
     if (rule?.noDisplay && d.display) stop('display', tr('Its On Display won’t work here'));
-    if (rule?.sealed && (d.mobile || d.shifts || this.borrowed(c))) stop('pinned', d.mobile || this.borrowed(c) ? tr('It won’t be able to leave') : tr('Cards here can’t leave'));
+    if ((rule?.sealed || rule?.freezes) && (d.mobile || d.shifts || this.borrowed(c))) stop('pinned', d.mobile || this.borrowed(c) ? tr('It won’t be able to leave') : tr('Cards here can’t leave'));
     if (rule?.forget && d.later) stop('stone', tr('It will lose its abilities'));
-    if (rule?.swaps) stop('change', tr('It will turn into another card'));
+    if (rule?.swaps?.(this, room, c.owner) && !this.ahead(c, room)) stop('change', tr('It will turn into another card'));
     if (!out.some((x) => x.what === 'unveil')) held();
     if (rule?.rejects && this.loose(c)) stop('back', tr('It will go back to your hand'));
     // Saint Florian looks after himself as well, from the moment he's face up.
-    if (!keeper && !(d.display && !rule?.noDisplay && this.acts(c) === 'saint-florian')) {
-      const king = d.steady || d.slips ? undefined : this.pyre(c);
-      const snare = d.steady || d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.snared(room, c.owner), fire = snare && this.find(snare.by);
+    if (!keeper && !d.steady && !d.undying && !(d.display && !rule?.noDisplay && this.acts(c) === 'saint-florian')) {
+      const king = d.slips ? undefined : this.pyre(c);
+      const snare = d.slips || out.some((x) => x.what === 'veil') || this.ahead(c, room) ? undefined : this.snared(room, c.owner), fire = snare && this.find(snare.by);
       if (king) stop('doom', tr('{cards} will destroy it', { cards: CARDS[king.def].name }), king);
       // The Sketch behind it is gone by now, so it's the room that shows it.
       else if (fire) stop('doom', tr('{cards} will destroy it', { cards: CARDS[fire.def].name }));
       else if (rule?.dooms?.(this, room, c.owner) && !this.ahead(c, room)) stop('doom', tr('It will be destroyed'));
+    }
+    if (!c.veiled && !this.veiler(c, room)) for (const a of this.before(c, room)) {
+      const odds = this.def(a).greets?.(this, a, c, room);
+      if (odds) { stop(odds[0] > odds[1] && !keeper ? 'doom' : 'duel', tr('{card} duels it, {a} against {b}', { card: CARDS[a.def].name, a: odds[0], b: odds[1] }), a); break; }
     }
     if (rule?.crosses?.(this, room, c.owner) && !this.ahead(c, room) && this.loose(c) && this.hasSpace(room, foe)) stop('cross', tr('It will change sides'));
     return out;
@@ -467,13 +539,16 @@ export class Game {
   private pump(room: number): Card | undefined { return this.active('vacuum-philosopher', 0, room) ?? this.active('vacuum-philosopher', 1, room); }
 
   /** Is another of this side's cards already waiting here, face down, to be turned over before this one? */
-  private ahead(c: Card, room: number): boolean {
+  private ahead(c: Card, room: number): boolean { return this.before(c, room).some((x) => !x.revealed); }
+  /** This side's other cards that will be face up here by the time this one is turned over. */
+  private before(c: Card, room: number): Card[] {
+    const out = this.at(room, c.owner).filter((x) => x.uid !== c.uid);
     for (const q of this.s.queue) {
-      if (q.uid === c.uid) return false;
+      if (q.uid === c.uid) break;
       const x = q.side === c.owner && q.kind === 'play' ? this.find(q.uid) : undefined;
-      if (x && !x.revealed && x.room === room && !this.isSketch(x) && !this.veiler(x, room)) return true;
+      if (x && !x.revealed && x.room === room && !this.isSketch(x) && !this.veiler(x, room)) out.push(x);
     }
-    return false;
+    return out;
   }
 
   /** A card of the same side that will take this one's abilities as it's revealed, going by the order cards were played in. */
@@ -510,7 +585,7 @@ export class Game {
    */
   veiler(c: Card, room: number): Card | true | undefined {
     if (this.s.hour >= this.dawn || this.isSketch(c)) return undefined;
-    if (this.s.veil.hour === this.s.hour) return this.find(this.s.veil.by) ?? true;
+    if (this.s.veil.hour === this.turn) return this.find(this.s.veil.by) ?? true;
     const lady = this.table(c.owner).find((a) => a.room === room && a.uid !== c.uid && this.displayOn(a) && this.shown(a).some((x) => x.veils));
     if (lady) return lady;
     for (const q of this.s.queue) {
@@ -522,7 +597,7 @@ export class Game {
   }
 
   canMoveAtAll(c: Card): boolean {
-    if (!c.revealed || c.room < 0 || c.movedHour === this.s.hour || !this.loose(c)) return false;
+    if (!c.revealed || c.room < 0 || c.movedHour === this.turn || c.ice !== undefined || !this.loose(c)) return false;
     return this.roams(c) || this.borrowed(c) || !!this.called(c).length;
   }
   /** It's On Tour and hasn't used its move yet. */
@@ -530,18 +605,18 @@ export class Game {
   /** It can move to either of the other rooms this hour, on its own account or because of what's around it. */
   private roams(c: Card): boolean {
     const d = this.def(c);
-    return d.mobile === 'always' || (d.mobile === 'once' && c.mark === 0) || (d.mobile === 'gathered' && !!(c.mark & (1 << this.s.hour))) || !!this.rule(c.room)?.mobile
+    return d.mobile === 'always' || (d.mobile === 'once' && c.mark === 0) || (d.mobile === 'gathered' && !!(c.mark & (1 << this.turn))) || !!this.rule(c.room)?.mobile
       || this.allies(c).some((a) => this.plays(a, 'flying-carpet'));
   }
   /** Moves that one of this side's cards may make this hour because something called it to a room, or away from the one it's in. */
   private called(c: Card, room?: number) {
-    return this.player(c.owner).calls.filter((x) => x.hour === this.s.hour && x.by !== c.uid && (x.away ? x.room === c.room : x.room !== c.room && (room === undefined || x.room === room)));
+    return this.player(c.owner).calls.filter((x) => x.hour === this.turn && x.by !== c.uid && (x.away ? x.room === c.room : x.room !== c.room && (room === undefined || x.room === room)));
   }
   /** Next hour, this side can move one of its other cards to the room this card is in, or `away` from there. */
   call(c: Card, away = false): void {
     const room = this.spot(c);
-    if (room < 0 || this.s.hour >= this.dawn) return;
-    this.player(c.owner).calls.push({ room, hour: this.s.hour + 1, by: c.uid, ...(away ? { away } : {}) });
+    if (room < 0 || this.ending) return;
+    this.player(c.owner).calls.push({ room, hour: this.turn + 1, by: c.uid, ...(away ? { away } : {}) });
     this.emit('call', { uid: c.uid, room, side: c.owner, ...(away ? { away } : {}) });
   }
   /** Nothing pins this card in place. */
@@ -563,7 +638,8 @@ export class Game {
   }
 
   /** Commit one planned action face down. Returns false when it isn't legal. */
-  stage(side: Side, i: Intent): boolean {
+  /** Carry out one step of a side's plan. `fair` says how the cards that go by who's winning stood while it was planned. */
+  stage(side: Side, i: Intent, fair?: Map<number, boolean>): boolean {
     const p = this.player(side);
     if (i.type === 'touch') {
       const c = this.table(side).find((x) => x.uid === i.uid);
@@ -573,14 +649,15 @@ export class Game {
     }
     if (!(i.room >= 0 && i.room < 3)) return false;
     if (i.type === 'play') {
-      const at = p.hand.findIndex((c) => c.uid === i.uid);
-      if (at < 0 || this.whyNotPlay(side, p.hand[at], i.room)) return false;
-      const c = p.hand[at];
+      const at = p.hand.findIndex((c) => c.uid === i.uid), c = p.hand[at], over = fair?.get(i.uid);
+      if (c && over !== undefined && this.def(c).handWhen) this.lean(c, over);
+      if (!c || this.whyNotPlay(side, c, i.room, over !== undefined)) return false;
       const paid = this.costOf(c, i.room);
       p.candles = Math.max(0, p.candles - paid);
       p.hand.splice(at, 1);
       c.room = i.room;
       c.revealed = false;
+      if (i.wish && this.def(c).wishes?.includes(i.wish)) c.wish = i.wish;
       p.playedThisHour++;
       const r = this.s.rooms[i.room];
       r.played[side]++;
@@ -592,9 +669,11 @@ export class Game {
     if (!c || this.whyNotMove(c, i.room)) return false;
     // A place that calls only waits for this hour, so it goes before a move that can be kept.
     if (!this.roams(c)) { const by = this.called(c, i.room)[0]; if (by) p.calls = p.calls.filter((x) => x !== by); else c.lent = true; }
-    c.movedHour = this.s.hour;
+    c.movedHour = this.turn;
     if (this.def(c).mobile === 'once') c.mark = 1;
     this.shift(c, i.room);
+    // Whoever moves a card while they plan may be winning another room now.
+    if (!fair) for (const x of p.hand) { const f = this.def(x).handWhen; if (f) this.lean(x, f(this, x)); }
     this.s.queue.push({ side, uid: c.uid, kind: 'move' });
     return true;
   }
@@ -621,7 +700,8 @@ export class Game {
 
   startHour(): void {
     const s = this.s;
-    s.hour++;
+    if (s.still === 'next') { s.still = 'now'; s.stood = (s.stood ?? 0) + 1; } else { delete s.still; s.hour++; }
+    const opening = this.turn === 1;
     if (s.pending) { s.stake *= 2 ** s.pending; s.pending = 0; }
     s.queue = [];
     for (const r of s.rooms) r.played = [0, 0];
@@ -631,22 +711,22 @@ export class Game {
     if (last) s.late = true;
     for (const side of [0, 1] as Side[]) {
       const p = s.players[side];
-      p.playedThisHour = 0;
+      p.playedBefore = p.playedThisHour; p.playedThisHour = 0;
       let c = s.hour + p.bonus + p.next + (this.house?.candles ?? 0) + (last ? p.finale + (this.house?.finale ?? 0) : 0);
       p.candles = p.purse = Math.max(0, c);
       p.next = 0;
-      p.calls = p.calls.filter((x) => x.hour >= s.hour);
+      p.calls = p.calls.filter((x) => x.hour >= this.turn);
     }
     this.step();
     this.emit('hour', { n: s.hour });
     for (const c of lit) { this.step(); this.shine(c); this.by(c, () => this.light(c.owner, 1)); }
     for (const p of s.players) for (const c of p.hand) if (this.def(c).tarot) { this.omen(c); this.emit('omen', { uid: c.uid }); }
-    for (const r of this.house?.open ? [0, 1, 2] : [s.hour - 1]) if (s.rooms[r] && !s.rooms[r].open) { this.step(); this.unlock(r); }
+    for (const r of [0, 1, 2]) if (!s.rooms[r].open && (this.house?.open || this.opensAt(r) === s.hour)) { this.step(); this.unlock(r); }
     this.step();
     // Both players draw before any card looks at the other hand, so nobody sees more than the other. The opening hand has been drawn as well.
     const drawn = ([0, 1] as Side[]).flatMap((side) => this.draw(side, s.players[side].deck.find((c) => CARDS[c.def].due === s.hour), true) ?? []);
-    for (const c of s.hour === 1 && !s.bench ? s.players.flatMap((p) => p.hand.slice()) : drawn) this.drawnNow(c);
-    if (s.hour === 1 && this.house?.loan) {
+    for (const c of opening && !s.bench ? s.players.flatMap((p) => p.hand.slice()) : drawn) this.drawnNow(c);
+    if (opening && this.house?.loan) {
       const lent = this.pick(STRAYS.filter((d) => d.cost >= this.house!.loan!))!.id;
       this.step();
       for (const side of [0, 1] as Side[]) { const c = this.make(side, lent); c.costMod = -2; c.maker = 'house'; this.give(side, c); }
@@ -664,8 +744,13 @@ export class Game {
     const now = this.leader(), first = now ?? (lead === null ? s.first : this.coin());
     if (first !== s.first) { s.first = first; this.step(); this.emit('first', { side: first }); }
     // Whatever is about to happen when this hour ends, both players hear of it before they plan.
-    s.rooms.forEach((_, r) => { if (this.rule(r)?.due === s.hour) { this.step(); this.emit('due', { room: r }); } });
+    s.rooms.forEach((_, r) => { if (this.rule(r)?.due === s.hour || this.closing(r)) { this.step(); this.emit('due', { room: r }); } });
+    this.step();
   }
+  /** The hour in which a dark room opens: one every hour, from left to right. A room that has traded places with another one keeps its own hour. */
+  opensAt(r: number): number { return this.s.rooms[r].opens ?? r + 1; }
+  /** Whether this is the last hour in which cards can be played in this room, although the match goes on. */
+  closing(r: number): boolean { return this.s.hour < this.dawn && this.rule(r)?.shut === this.s.hour + 1; }
   private coin(): Side { return this.rnd() < 0.5 ? 0 : 1; }
 
   resolve(plans: [Intent[], Intent[]]): void {
@@ -673,8 +758,9 @@ export class Game {
     if (s.result) return;
     this.left.clear();
     const order: Side[] = [s.first, other(s.first)];
-    for (const side of order) for (const i of plans[side]) this.stage(side, i);
-    this.step();
+    const fair = order.map((side) => this.leads(side, plans[side]));
+    order.forEach((side, k) => { for (const i of plans[side]) this.stage(side, i, fair[k]); });
+    this.beat++;
     this.emit('lock');
     for (const side of order) { this.step(); this.spend(side); }
     const queue = s.queue.slice();
@@ -690,7 +776,7 @@ export class Game {
       }
     }
     // The last hour is the end of every secret.
-    if (s.hour >= this.dawn) for (const x of s.held.splice(0)) {
+    if (this.ending) for (const x of s.held.splice(0)) {
       const c = this.find(x.uid);
       if (!c?.veiled || c.room < 0) continue;
       this.step();
@@ -698,9 +784,46 @@ export class Game {
       this.reveal(c, x.paid);
     }
     this.endHour(order);
-    if (s.hour < this.dawn) { this.startHour(); return; }
+    if (!this.ending) { this.startHour(); return; }
+    for (const side of order) for (const c of this.table(side)) {
+      const f = this.def(c).finale;
+      if (!f || c.room < 0) continue;
+      this.step();
+      this.emit('tick', { uid: c.uid });
+      this.by(c, () => f(this, c));
+    }
     for (const side of order) this.haunt(side, 'lostEnd');
     this.finish();
+  }
+  /**
+   * The cards in a side's plan that can be played going by what that side saw, and whether each was Distorted then. Nobody knows what the other side is
+   * up to while they plan, so a card that moves over there in the same hour can't make a play impossible, or dearer, afterwards.
+   */
+  private leads(side: Side, plan: Intent[]): Map<number, boolean> {
+    const out = new Map<number, boolean>(), { hand } = this.player(side);
+    if (!plan.some((i) => i.type === 'play' && hand.some((c) => c.uid === i.uid && (this.def(c).needsLead || this.def(c).handWhen)))) return out;
+    const t = this.clone();
+    for (const i of plan) if (t.stage(side, i) && i.type === 'play') out.set(i.uid, t.find(i.uid)!.distorts % 2 === 1);
+    return out;
+  }
+  /** Whether a card in hand has to turn over to be Distorted, or not. One that was Distorted by something else stays that way. */
+  private leans(c: Card, over: boolean): boolean {
+    const now = c.distorts % 2 === 1;
+    if (!now) delete c.turned;
+    return over ? !now : now && !!c.turned;
+  }
+  /** Turn a card over without a word while a plan is being laid out. Nothing on the table notices until the hour is played. */
+  private lean(c: Card, over: boolean): void { if (this.leans(c, over)) { this.bend(c); if (over) c.turned = true; } }
+  /** Distort the cards in hand that go by how things stand, or turn them back. It's looked at before every step of the hour. Says whether any did. */
+  heed(): boolean {
+    let any = false;
+    for (const side of [this.s.first, other(this.s.first)]) for (const c of this.player(side).hand.slice()) {
+      const over = this.def(c).handWhen?.(this, c);
+      if (over === undefined || !this.leans(c, over)) continue;
+      this.by(c, () => { if (this.distort(c, c) && over) c.turned = true; });
+      any = true;
+    }
+    return any;
   }
   /** What cards do from the lost pile, in the order they were lost. */
   private haunt(side: Side, when: 'lostHour' | 'lostEnd'): void {
@@ -723,14 +846,14 @@ export class Game {
   /** Note it when a side has no candles left. That's settled as soon as both players are done, so it still holds if candles turn up later. */
   spend(side: Side): void {
     const p = this.player(side);
-    if (p.candles > 0 || p.fullHour === this.s.hour) return;
-    p.fullHour = this.s.hour;
+    if (p.candles > 0 || p.fullHour === this.turn) return;
+    p.fullHour = this.turn;
     p.stats.full++;
     // Only worth a word when one of the cards on the table is counting.
     if (this.table(side).some((c) => this.def(c).thrift)) this.emit('full', { side, n: p.stats.full });
   }
   /** Has this side spent every candle in every hour so far? */
-  spotless(side: Side): boolean { return this.player(side).stats.full === this.s.hour; }
+  spotless(side: Side): boolean { return this.player(side).stats.full === this.turn; }
 
   /**
    * Two cards compare Power, and the higher one wins. A tie has no winner, unless one side holds the card that wins those. Says how it went for the first card: above 0 when it won, below 0 when it
@@ -738,16 +861,29 @@ export class Game {
    */
   duel(c: Card, foe = this.facing(c)): number {
     if (!foe) { this.emit('duel', { uid: c.uid, n: 0 }); return 0; }
-    // This duel counts too, so a card that gains Power from its duels has it before they compare.
-    c.fights++; foe.fights++;
-    const odds: [number, number] = [this.power(c), this.power(foe)], n = this.outdoes(c.owner, ...odds), ace = this.trump();
+    const for1 = this.champion(c, foe), for2 = this.champion(foe, c), rooms = new Set([this.spot(c), this.spot(foe)]);
+    // This duel counts too, so a card that gains Power from its duels has it before they compare. Whoever stands in for one of them is in it as well.
+    for (const x of new Set([c, foe, for1, for2])) if (x) x.fights++;
+    for (const [x, ...foes] of [[c, foe, for2], [foe, c, for1]] as [Card, ...(Card | undefined)[]][]) if (this.def(x).grudges) x.foes = [...new Set([...(x.foes ?? []), ...foes.flatMap((y) => (y ? [y.uid] : []))])];
+    for (const [a, x] of [[for1, c], [for2, foe]] as const) if (a) this.by(a, () => this.emit('assist', { uid: x.uid, what: 'duel' }));
+    // Between two of your own cards a tie stays a tie, whoever holds the ace.
+    const own = c.owner === foe.owner, odds: [number, number] = [this.power(for1 ?? c), this.power(for2 ?? foe)], n = own ? Math.sign(odds[0] - odds[1]) : this.outdoes(c.owner, ...odds), ace = own ? undefined : this.trump();
     if (ace && odds[0] === odds[1]) this.by(ace, () => this.emit('assist', { uid: n > 0 ? c.uid : foe.uid, what: 'tie' }));
     this.emit('duel', { uid: c.uid, foe: foe.uid, n, odds });
+    for (const room of rooms) for (const side of [0, 1] as Side[]) this.notice(side, { kind: 'duel', room, n: 1 });
     if (!n) return 0;
     this.player(n > 0 ? c.owner : foe.owner).stats.duels++;
     for (const [x, won] of [[c, n > 0], [foe, n < 0]] as const) this.by(x, () => this.def(x).onDuel?.(this, x, won));
     return n;
   }
+
+  /** The strongest card that fights in this one's place, if there's one on its side with more Power that does that. */
+  champion(c: Card, foe?: Card): Card | undefined {
+    const than = this.power(c), able = this.table(c.owner).filter((a) => this.def(a).stands && a.uid !== c.uid && a.uid !== foe?.uid && this.power(a) > than);
+    return able.length ? this.strongest(able)[0] : undefined;
+  }
+  /** The Power a card would fight with if a duel started now. */
+  might(c: Card, foe?: Card): number { return this.power(this.champion(c, foe) ?? c) + this.arms(c.owner); }
 
   private reveal(c: Card, paid: number): void {
     const room = c.room, side = c.owner, sketch = this.isSketch(c);
@@ -814,8 +950,8 @@ export class Game {
     const p = this.player(c.owner), dog = this.active('cerberus', other(c.owner));
     if (dog) this.by(dog, () => this.emit('blocked', { uid: c.uid, what: 'sketch' }));
     else {
-      const pupil = this.table(c.owner).find((a) => a.mark !== this.s.hour && this.plays(a, 'draughtsman'));
-      if (pupil) pupil.mark = this.s.hour;
+      const pupil = this.table(c.owner).find((a) => a.mark !== this.turn && this.plays(a, 'draughtsman'));
+      if (pupil) pupil.mark = this.turn;
       p.stats.sketches++;
       for (let i = 0, times = 1 + (pupil ? this.repeats(pupil) : 0); i < times; i++) {
         // The card that played it isn't using it again, so the first time it only answers for itself.
@@ -867,7 +1003,7 @@ export class Game {
   /** Nothing destroys this side's cards for the rest of this hour. */
   shelter(c: Card): void {
     const p = this.player(c.owner);
-    p.safeHour = this.s.hour; p.safeBy = c.uid;
+    p.safeHour = this.turn; p.safeBy = c.uid;
     this.emit('safe', { uid: c.uid, side: c.owner });
   }
 
@@ -904,8 +1040,8 @@ export class Game {
   }
   /** A card in hand costs nothing next hour. */
   gift(c: Card): void {
-    if (this.s.hour >= this.dawn) return;
-    c.free = this.s.hour + 1; this.emit('cost', { uid: c.uid, n: 0 });
+    if (this.ending) return;
+    c.free = this.turn + 1; this.emit('cost', { uid: c.uid, n: 0 });
   }
   /** The room this side is losing by the most, or winning by the least. */
   behind(side: Side, among: number[]): number | undefined {
@@ -945,23 +1081,36 @@ export class Game {
   /** Run a card's Unveil ability, honouring everything that blocks or repeats it. With `late`, it works even if the card has just left the table. */
   trigger(c: Card, late = false): void {
     const d = this.def(c), room = late ? this.spot(c) : c.room, id = this.acts(c);
-    if (!d.unveil || room < 0 || this.trail.filter((t) => t.id === id).length >= CHAIN) return;
-    const pump = this.pump(room);
-    if (this.rule(room)?.noUnveil || pump) {
-      this.as(pump ? { src: pump.uid } : { srcRoom: room }, () => this.emit('blocked', { uid: c.uid, what: 'unveil' }));
-      return;
-    }
+    if (!d.unveil || room < 0 || this.deep(id) || this.airless(c, room)) return;
     let times = 1 + (this.rule(room)?.echo ? 1 : 0) + (this.has(c, 'second-coat') ? 1 : 0);
-    const priestess = this.allies(c).find((a) => a.mark !== this.s.hour && this.plays(a, 'priestess-of-fumes'));
-    if (priestess) { priestess.mark = this.s.hour; times += this.repeats(priestess); }
-    const p = this.player(c.owner);
+    const priestess = this.allies(c).find((a) => a.mark !== this.turn && this.plays(a, 'priestess-of-fumes'));
+    if (priestess) { priestess.mark = this.turn; times += this.repeats(priestess); }
+    this.perform(c, id, times, d.unveil);
+  }
+  /** Use another card's Unveil ability as if it were this card's own. */
+  channel(c: Card, id: string): void {
+    const f = CARDS[id]?.unveil, room = this.spot(c);
+    if (f && room >= 0 && !this.deep(id) && this.trail.length < 12 && !this.airless(c, room)) this.perform(c, id, 1, f);
+  }
+  /** Has this Unveil happened inside itself too often already? */
+  private deep(id: string): boolean { return this.trail.filter((t) => t.id === id).length >= CHAIN; }
+  /** Show that no Unveil happens in this room, if that's so. */
+  private airless(c: Card, room: number): boolean {
+    const pump = this.pump(room);
+    if (!this.rule(room)?.noUnveil && !pump) return false;
+    this.as(pump ? { src: pump.uid } : { srcRoom: room }, () => this.emit('blocked', { uid: c.uid, what: 'unveil' }));
+    return true;
+  }
+  private perform(c: Card, id: string, times: number, f: (g: Game, c: Card) => void): void {
+    const side = c.owner, p = this.player(side);
     this.trail.push({ id, kin: new Set([c.uid]) });
-    for (let i = 0; i < times; i++) {
+    // One that has gone over to the other side doesn't come back by doing it again.
+    for (let i = 0; i < times && c.owner === side; i++) {
       if (i === 1 && this.has(c, 'second-coat')) this.shine(c);
       p.stats.unveils++;
       this.emit('unveil', { uid: c.uid });
-      this.by(c, () => d.unveil!(this, c));
-      this.notice(c.owner, { kind: 'unveil', card: c, n: 1 });
+      this.by(c, () => f(this, c));
+      this.notice(side, { kind: 'unveil', card: c, n: 1 });
     }
     this.trail.pop();
     // An augment's Unveil isn't one that another card could repeat.
@@ -1014,7 +1163,7 @@ export class Game {
     return {
       ...(created ? this.origin(owner) : { maker: '', wears: '' }),
       uid: this.s.nextUid++, def: id, owner, base: d.power, mod: 0, cost: d.cost, costMod: 0, room: -1,
-      revealed: false, created, home: created ? null : owner, moves: 0, movedHour: 0, snuffed: false, mark: 0, touched: false, progress: 0, pushed: 0, done: false,
+      revealed: false, created, home: created ? null : owner, moves: 0, movedAt: 0, movedHour: 0, snuffed: false, mark: 0, touched: false, progress: 0, pushed: 0, done: false,
       stone: false, dream: '', omens: '', free: 0, returns: 0, repaints: 0, distorts: 0, fights: 0, veiled: false, lostAt: 0, risen: false, once: false,
     };
   }
@@ -1027,7 +1176,7 @@ export class Game {
   /** Hand a card over to a side. */
   own(c: Card, side: Side): void { if (c.owner !== side) c.wears = ''; c.owner = side; c.created = c.home !== side; }
   /** Forget everything that happened to a card on the table. */
-  private refresh(c: Card): void { c.snuffed = false; c.mark = 0; c.touched = false; c.progress = 0; c.pushed = 0; c.done = false; c.stone = false; if (this.def(c).tarot) this.omen(c); }
+  private refresh(c: Card): void { c.snuffed = false; c.mark = 0; c.touched = false; c.progress = 0; c.pushed = 0; c.done = false; c.stone = false; delete c.wish; delete c.foes; if (this.def(c).tarot) this.omen(c); }
   /** Turn up a tarot card this reader hasn't shown yet. */
   omen(c: Card): void {
     const seen = c.omens ? c.omens.split(' ') : [], ids = Object.keys(ARCANA), left = ids.filter((id) => !seen.includes(id));
@@ -1047,6 +1196,7 @@ export class Game {
     const zones = c.room >= 0 ? [this.s.rooms[c.room].cards[c.owner], this.s.rooms[c.room].sketches[c.owner]] : [p.hand, p.deck, p.discard, p.destroyed, p.banished];
     for (const z of zones) { const i = z.indexOf(c); if (i >= 0) z.splice(i, 1); }
     c.room = -1;
+    delete c.ice;
   }
   private shift(c: Card, room: number): void {
     this.lift(c);
@@ -1056,10 +1206,13 @@ export class Game {
   private afterMove(c: Card): void {
     c.moves++;
     this.player(c.owner).stats.moved++;
+    c.movedAt = this.s.players[0].stats.moved + this.s.players[1].stats.moved;
     this.emit('move', { uid: c.uid, room: c.room });
     this.settleDown(c);
     this.by(c, () => this.def(c).onMoved?.(this, c));
     for (const a of this.table(c.owner)) if (a.uid !== c.uid) this.by(a, () => this.def(a).onAllyMoved?.(this, a, c));
+    if (c.room >= 0) for (const e of this.at(c.room, other(c.owner))) this.by(e, () => this.def(e).onEnemyMoved?.(this, e, c));
+    for (const e of this.table(other(c.owner))) this.by(e, () => this.def(e).onRivalMoved?.(this, e, c));
     const r = c.room;
     if (r >= 0) this.as({ srcRoom: r }, () => this.rule(r)?.onMovedIn?.(this, r, c));
     this.notice(c.owner, { kind: 'move', card: c, n: 1 });
@@ -1067,7 +1220,7 @@ export class Game {
 
   move(c: Card, room: number): boolean {
     if (c.room < 0 || room === c.room || room < 0 || room > 2) return false;
-    if (!this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (c.ice !== undefined || !this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
     if (!this.hasSpace(room, c.owner)) return false;
     this.shift(c, room);
     this.afterMove(c);
@@ -1080,6 +1233,7 @@ export class Game {
 
   buff(c: Card | undefined, n: number, by?: Card): void {
     if (!c || !n || this.isSketch(c)) return;
+    if (this.passOn(c, n)) return;
     const v = this.settle(n, c);
     if (!v) { this.emit('resist', { uid: c.uid }); return; }
     c.mod += v;
@@ -1087,13 +1241,29 @@ export class Game {
     if (v < 0) { this.weakened(c, -v, by); return; }
     this.notice(c.owner, { kind: 'grow', card: c, n: v });
     if (c.room < 0 || !c.revealed) return;
-    this.by(c, () => this.def(c).onGrow?.(this, c));
+    this.by(c, () => this.def(c).onGrow?.(this, c, v));
     for (const a of this.table(c.owner)) {
       const more = a.uid === c.uid || !this.def(a).display ? 0 : this.shown(a).reduce((sum, x) => sum + (x.grow ?? 0), 0);
       if (!more) continue;
       c.mod += more;
       this.by(a, () => this.emit('buff', { uid: c.uid, n: more }));
     }
+  }
+  /** Hand Power that a card would gain to another one, if that's what it does. */
+  private passOn(c: Card, n: number): boolean {
+    const heir = n > 0 ? this.def(c).heir?.(this, c) : undefined;
+    if (heir) this.by(c, () => this.buff(heir, n));
+    return !!heir;
+  }
+  /**
+   * Give the Power a card has just gained to the others on its side of the room as well. Power shared like this isn't shared any further, and it doesn't go to a card that
+   * would only hand it straight back, so it always ends.
+   */
+  share(c: Card, n: number): void {
+    if (this.sharing) return;
+    this.sharing = true;
+    for (const a of this.allies(c)) if (this.def(a).heir?.(this, a)?.uid !== c.uid) this.buff(a, n);
+    this.sharing = false;
   }
   /** A card has lost Power for good. When an enemy card is behind it, that side keeps count. */
   private weakened(c: Card, n: number, by?: Card): void {
@@ -1108,23 +1278,27 @@ export class Game {
     if (!e) return false;
     const was = this.raw(e);
     this.buff(e, -n - this.lent(c.owner, (x) => x.drink, c), c);
-    this.buff(c, Math.max(0, was - this.raw(e)));
+    const got = Math.max(0, was - this.raw(e));
+    this.buff(c, got);
+    if (got) for (const a of this.table(c.owner)) this.by(a, () => this.def(a).onAllyDrank?.(this, a, c));
     return true;
   }
   buffEach(cs: Card[], n: number, by?: Card): void { for (const c of cs) this.buff(c, n, by); }
   setPower(c: Card, v: number): void {
     const n = v - this.raw(c);
+    if (n && c.ice !== undefined) { this.emit('resist', { uid: c.uid }); return; }
+    if (this.passOn(c, n)) return;
     c.mod += n;
     this.emit('buff', { uid: c.uid, n });
     if (n < 0) this.weakened(c, -n);
-    else if (n > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c));
+    else if (n > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c, n));
   }
 
   /** The Wild Hunt gathers: every copy grows, wherever it is, and can be moved in the next hour. If none is in play, one joins the hand. */
   gather(side: Side, n: number): void {
     const p = this.player(side), hunts = (cs: Card[]) => cs.filter((c) => c.def === 'wild-hunt');
     const live = hunts([...this.s.rooms.flatMap((r) => r.cards[side]), ...p.hand, ...p.deck]);
-    for (const c of [...live, ...hunts([...p.discard, ...p.destroyed])]) { if (n > 0) c.mark |= 2 << this.s.hour; this.buff(c, n); }
+    for (const c of [...live, ...hunts([...p.discard, ...p.destroyed])]) { if (n > 0) c.mark |= 2 << this.turn; this.buff(c, n); }
     if (live.length) return;
     p.hunt += n;
     if (this.full(side)) return;
@@ -1153,7 +1327,7 @@ export class Game {
   destroy(c: Card | undefined, by?: Card): boolean {
     if (!c || c.room < 0) return false;
     const room = c.room;
-    if (this.def(c).steady || this.keeper(c.owner, room)) {
+    if (this.def(c).steady || this.def(c).undying || this.keeper(c.owner, room)) {
       this.emit('resist', { uid: c.uid });
       return false;
     }
@@ -1167,6 +1341,7 @@ export class Game {
     this.by(c, () => this.def(c).onDestroyed?.(this, c, room));
     this.insure(c, p.destroyed);
     for (const a of this.table(c.owner)) this.by(a, () => this.def(a).onAllyDestroyed?.(this, a, c, room));
+    for (const a of this.table()) this.by(a, () => this.def(a).onAnyDestroyed?.(this, a, c));
     // What only lasts while a card is on the table ends here.
     if (c.room < 0) c.stone = c.snuffed = false;
     this.s.rooms.forEach((_, r) => this.as({ srcRoom: r }, () => this.rule(r)?.onLost?.(this, r, c)));
@@ -1199,10 +1374,11 @@ export class Game {
   private buried(c: Card): boolean { const p = this.player(c.owner); return !this.isSketch(c) && (p.discard.includes(c) || p.destroyed.includes(c)); }
   /** Everything this side could Exhume, the newest loss first. */
   graves(side: Side): Card[] { const p = this.player(side); return [...p.discard, ...p.destroyed].filter((c) => this.buried(c)).sort((a, b) => b.lostAt - a.lostAt); }
-  /** Exhume: a lost card comes back to the table and uses its Unveil again. It keeps its Power changes. */
-  exhume(c: Card | undefined, room: number): boolean {
-    if (!c || !this.buried(c) || !this.hasSpace(room, c.owner)) return false;
+  /** Exhume: a lost card comes back to the table and uses its Unveil again. It keeps its Power changes. `side` is who gets it, if that isn't who lost it. */
+  exhume(c: Card | undefined, room: number, side = c?.owner): boolean {
+    if (!c || side === undefined || !this.buried(c) || !this.hasSpace(room, side)) return false;
     c.risen = true;
+    if (c.owner !== side) { this.lift(c); this.own(c, side); }
     this.arrive(c.owner, c, room, 'exhume');
     if (c.room < 0) return true;
     this.by(c, () => this.def(c).onExhumed?.(this, c));
@@ -1238,12 +1414,34 @@ export class Game {
     const rule = this.rule(r);
     return !!rule && (rule.spent?.(this, r) ?? (rule.due ?? HOURS) < this.s.hour);
   }
-  /** Turn a room into a random one that isn't part of this match, and that still has something to do. The cards stay where they are. */
-  redecorate(r: number): void {
-    const def = this.pick(Object.keys(ROOMS).filter((id) => !this.s.rooms.some((x) => x.def === id) && (ROOMS[id].due ?? HOURS) >= this.s.hour && (ROOMS[id].ends ?? HOURS + 1) > this.s.hour));
+  /** Turn a room into a random one that isn't part of this match, and that still has something to do. The cards stay where they are. `not` lists rooms it can't become either. */
+  redecorate(r: number, not: string[] = []): void {
+    const def = this.pick(Object.keys(ROOMS).filter((id) => !not.includes(id) && !this.s.rooms.some((x) => x.def === id) && (ROOMS[id].due ?? HOURS) >= this.s.hour && Math.min(ROOMS[id].ends ?? HOURS + 1, ROOMS[id].shut ?? HOURS + 1) > this.s.hour));
     if (!def) return;
     Object.assign(this.s.rooms[r], { def, mark: [0, 0] });
     this.unlock(r);
+  }
+
+  /** Two rooms trade places. Only the rooms: every card and Sketch stays where it is, and gets another room's rule. */
+  tradeRooms(a: number, b: number): void {
+    const { rooms } = this.s, own = (r: number) => { const { def, open, opens, mark } = rooms[r]; return { def, open, opens: open ? undefined : opens ?? r + 1, mark }; }, was = own(a);
+    Object.assign(rooms[a], own(b)); Object.assign(rooms[b], was);
+    this.emit('trade', { room: a, n: b });
+    for (const r of [a, b]) for (const side of [0, 1] as Side[]) for (const c of this.at(r, side)) if (c.revealed) this.settleDown(c);
+  }
+  /** The sun stands still, so the next hour gets the number this one has, even if this was the last. It can't do that twice in a row, or a night might never end. */
+  halt(c: Card): void {
+    if (this.s.still) { this.emit('resist', { uid: c.uid }); return; }
+    this.s.still = 'next';
+    this.emit('still', { uid: c.uid, n: this.s.hour });
+  }
+  /** Fold every other copy of this card in its owner's hand and deck into it. It gains their Power, and they leave the match. */
+  merge(c: Card): void {
+    const p = this.player(c.owner), kin = [...p.hand, ...p.deck].filter((x) => x.def === c.def && x.uid !== c.uid);
+    if (!kin.length) return;
+    for (const x of kin) this.lift(x);
+    this.emit('merge', { uid: c.uid, side: c.owner, n: kin.length });
+    this.buff(c, kin.reduce((n, x) => n + this.raw(x), 0));
   }
 
   /** Shuffle a card into its owner's deck: a new one, or one from the table. */
@@ -1284,6 +1482,7 @@ export class Game {
   copyOf(c: Card, side: Side): Card {
     const n = this.make(side, c.def);
     n.base = c.base; n.mod = c.mod; n.cost = c.cost; n.costMod = c.costMod; n.dream = c.dream; n.omens = c.omens; n.distorts = c.distorts;
+    if (c.turned) n.turned = true;
     if (c.extra) n.extra = c.extra;
     if (c.printed) n.printed = c.printed;
     for (const t of this.trail) if (t.kin.has(c.uid)) t.kin.add(n.uid);
@@ -1354,6 +1553,8 @@ export class Game {
     this.become(c, id);
     if (keep !== 'all') c.base = CARDS[id].power;
     if (keep === 'nothing') { c.mod = 0; delete c.gift; delete c.extra; }
+    // A Sketch has no Power for a change to count on.
+    if (this.isSketch(c)) c.mod = 0;
     c.costMod = 0;
     this.emit('transform', { uid: c.uid });
   }
@@ -1374,7 +1575,7 @@ export class Game {
   private become(c: Card, id: string): void {
     Object.assign(c, this.origin(c.owner));
     delete c.printed;
-    c.def = id; c.cost = CARDS[id].cost; c.created = true; c.home = null; c.dream = ''; c.omens = ''; c.distorts = 0;
+    c.def = id; c.cost = CARDS[id].cost; c.created = true; c.home = null; c.dream = ''; c.omens = ''; c.distorts = 0; delete c.ice;
     this.refresh(c);
   }
 
@@ -1417,14 +1618,19 @@ export class Game {
   distort(c: Card | undefined, by?: Card): boolean {
     if (!c || this.isSketch(c)) return false;
     const cost = Math.max(0, c.cost + c.costMod), n = cost - this.raw(c), v = this.settle(n, c);
-    if (n < 0 && !v) { this.emit('resist', { uid: c.uid }); return false; }
-    [c.base, c.cost, c.mod, c.costMod] = [c.cost, c.base, cost - c.cost + v - n, c.mod];
-    c.distorts++;
-    this.player(c.owner).stats.distorts++;
+    if ((n < 0 && !v) || c.ice !== undefined) { this.emit('resist', { uid: c.uid }); return false; }
+    this.bend(c, v - n);
     this.emit('distort', { uid: c.uid });
     if (v < 0) this.weakened(c, -v, by);
-    else if (v > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c));
+    else if (v > 0 && c.room >= 0 && c.revealed) this.by(c, () => this.def(c).onGrow?.(this, c, v));
     return true;
+  }
+
+  /** Trade a card's Cost and Power. `spared` is the Power it holds on to that it would have lost. */
+  private bend(c: Card, spared = 0): void {
+    [c.base, c.cost, c.mod, c.costMod] = [c.cost, c.base, Math.max(0, c.cost + c.costMod) - c.cost + spared, c.mod];
+    c.distorts++;
+    this.player(c.owner).stats.distorts++;
   }
 
   /** Give a card another Cost and Power, as if they had been printed on it. Whatever it had gained or lost stays on top. */
@@ -1469,7 +1675,7 @@ export class Game {
   snatch(c: Card, by: Card): boolean {
     const room = this.spot(by), far = c.room !== room;
     if (c.room < 0 || room < 0 || c.owner === by.owner) return false;
-    if (!this.loose(c)) { this.emit('resist', { uid: c.uid }); return false; }
+    if (!this.loose(c) || (far && c.ice !== undefined)) { this.emit('resist', { uid: c.uid }); return false; }
     if (!this.hasSpace(room, by.owner)) return false;
     this.lift(c);
     this.own(c, by.owner); c.room = room;
@@ -1497,7 +1703,8 @@ export class Game {
   viewFor(side: Side): State {
     const v = cloneState(this.s);
     const foe = v.players[other(side)];
-    const hide = ({ gift, printed, extra, lent, claimed, ...c }: Card): Card => ({ ...c, def: 'hidden', base: 0, mod: 0, cost: 0, costMod: 0, created: false, maker: '', wears: '', home: null, mark: 0, touched: false, progress: 0, pushed: 0, done: false, stone: false, dream: '', omens: '', free: 0, returns: 0, repaints: 0, distorts: 0, fights: 0, lostAt: 0, risen: false, once: false });
+    const hide = ({ gift, printed, extra, lent, claimed, turned, ice, wish, foes, ...c }: Card): Card => ({ ...c, def: 'hidden', base: 0, mod: 0, cost: 0, costMod: 0, created: false, maker: '', wears: '', home: null, mark: 0, touched: false, progress: 0, pushed: 0, done: false, stone: false, dream: '', omens: '', free: 0, movedAt: 0, returns: 0, repaints: 0, distorts: 0, fights: 0, lostAt: 0, risen: false, once: false });
+    foe.list = [];
     foe.hand = foe.hand.map(hide);
     foe.deck = foe.deck.map(hide).sort((a, b) => a.uid - b.uid); // in an order that says nothing about what’s on top
     // What was paid for a face-down card would give it away.

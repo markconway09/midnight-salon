@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ARCANA, CARDS } from '../src/engine/cards';
+import { ARCANA, CARDS, WISHES } from '../src/engine/cards';
 import { ARCHETYPES, STARTER_DECKS } from '../src/engine/decks';
 import { ENHANCEMENTS } from '../src/engine/draft';
 import { HOUSE } from '../src/engine/house';
 import { DARK_ROOM, ROOMS } from '../src/engine/rooms';
-import { ARCANA_ES, CARDS_ES } from '../src/es/cards';
+import { ARCANA_ES, CARDS_ES, WISHES_ES } from '../src/es/cards';
 import { ARCHETYPES_ES, DECKS_ES, ENHANCEMENTS_ES, HOUSE_ES } from '../src/es/decks';
 import { ROOMS_ES } from '../src/es/rooms';
 import { WORDS } from '../src/es/words';
@@ -68,6 +68,7 @@ describe('the Spanish texts', () => {
     for (const c of Object.values(CARDS)) check('card', c.id, [c.name, c.text], CARDS_ES[c.id]);
     for (const r of [...Object.values(ROOMS), DARK_ROOM]) check('room', r.id, [r.name, r.text], ROOMS_ES[r.id]);
     for (const [id, a] of Object.entries(ARCANA)) check('tarot', id, [a.name, a.text], ARCANA_ES[id]);
+    for (const [id, w] of Object.entries(WISHES)) check('wish', id, [w.name, w.text], WISHES_ES[id]);
     for (const r of Object.values(HOUSE)) check('house rule', r.id, [r.name, r.text], HOUSE_ES[r.id]);
     for (const e of Object.values(ENHANCEMENTS)) check('enhancement', e.id, [e.name, e.text], ENHANCEMENTS_ES[e.id]);
     for (const [k, t] of Object.entries(ARCHETYPES)) check('archetype', k, [t], ARCHETYPES_ES[k] ? [ARCHETYPES_ES[k]] : undefined);
@@ -112,14 +113,14 @@ describe('the Spanish texts', () => {
 
 describe('changing the language', () => {
   it('puts every text into Spanish and back again', () => {
-    const before = JSON.stringify([CARDS, ROOMS, ARCANA, STARTER_DECKS, HOUSE, ENHANCEMENTS, ARCHETYPES]);
+    const before = JSON.stringify([CARDS, ROOMS, ARCANA, WISHES, STARTER_DECKS, HOUSE, ENHANCEMENTS, ARCHETYPES]);
     setLanguage('es');
     expect(CARDS['flea-wraith'].name).toBe(CARDS_ES['flea-wraith'][0]);
     expect(tr('Hour {n}', { n: 3 })).toBe('Hora 3');
     expect(tr('Cost#noun')).toBe('Coste');
     expect(trn(1, '{n} card', '{n} cards')).toBe('1 carta');
     setLanguage('en');
-    expect(JSON.stringify([CARDS, ROOMS, ARCANA, STARTER_DECKS, HOUSE, ENHANCEMENTS, ARCHETYPES])).toBe(before);
+    expect(JSON.stringify([CARDS, ROOMS, ARCANA, WISHES, STARTER_DECKS, HOUSE, ENHANCEMENTS, ARCHETYPES])).toBe(before);
     expect(tr('Cost#noun')).toBe('Cost');
   });
   it('doesn’t change what two games compare before an online match', () => {

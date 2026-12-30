@@ -1,4 +1,6 @@
-import { calm, h } from './dom';
+import { bend, between, dice, ease, round, shadows, within } from './scraps';
+import { h } from './dom';
+import { type Actor, type Brush, clock, enter, headStart, layer, load, type Pic, place, refresh, resting } from './stage';
 
 // What floats over a card. Each effect is a handful of pieces cut from a painting (tools/looks.mjs), and every piece finds its own way: petals rock, leaves go round in a whirlwind, moths fly about and settle.
 // Where a piece is follows from the time alone, so a card that's drawn again carries on where it was.
@@ -11,20 +13,9 @@ type Row = { img: HTMLImageElement; dark: HTMLCanvasElement | null; n: number };
 
 // ---- helpers --------------------------------------------------------------------------------------
 
-/** A number from 0 to 1 that's always the same for the same question. */
-function dice(...of: number[]): number {
-  let x = 2166136261;
-  for (const n of of) x = Math.imul(x ^ (n + 1013), 16777619);
-  x = Math.imul(x ^ (x >>> 13), 1540483477); x = Math.imul(x ^ (x >>> 15), 1274126177);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
-}
-const between = (a: number, b: number, f: number) => a + (b - a) * f, within = (x: number) => Math.max(0, Math.min(1, x)), ease = (x: number) => x * x * (3 - 2 * x);
-/** Which round something is on, and how far into it, when every round takes `long` seconds. */
-const round = (t: number, long: number): [number, number] => { const k = Math.floor(t / long); return [k, t / long - k]; };
-
 interface How { turn?: number; sx?: number; sy?: number; a?: number; shade?: number; side?: -1 | 1; core?: number; spin?: number }
 class Pen {
-  constructor(readonly c: CanvasRenderingContext2D, readonly row: Row, readonly k: number, readonly floor: number) {}
+  constructor(readonly c: Brush, readonly row: Row, readonly k: number, readonly floor: number) {}
   /** Piece `i`, `w` wide and with its middle at x and y. `spin` turns it before it's squeezed and `turn` after. `shade` darkens it, `side` draws only that half of it, and `core` only that much of its middle. */
   put(i: number, x: number, y: number, w: number, { turn = 0, sx = 1, sy = 1, a = 1, shade = 0, side, core, spin = 0 }: How = {}): void {
     if (a <= 0.004 || w <= 0) return;
@@ -33,7 +24,7 @@ class Pen {
     if (spin) c.rotate(spin);
     // From where to where across the piece, as parts of its width.
     const from = core ? 0.5 - core / 2 : side === 1 ? 0.5 : 0, part = core ?? (side ? 0.5 : 1), at = (i % row.n) * cw + from * cw;
-    const lay = (img: CanvasImageSource) => c.drawImage(img, at, 0, part * cw, ch, (from - 0.5) * w, -tall / 2, part * w, tall);
+    const lay = (img: Pic) => c.drawImage(img, at, 0, part * cw, ch, (from - 0.5) * w, -tall / 2, part * w, tall);
     c.globalAlpha = a;
     if (shade < 1) lay(row.img);
     if (shade > 0 && row.dark) { c.globalAlpha = a * shade; lay(row.dark); }
@@ -228,8 +219,29 @@ const embers: Move = (pen, t) => {
   c.globalCompositeOperation = 'source-over';
 };
 
+/** Feathers rock down in wide arcs, hang at the end of each one and slip back the other way, with the softer end trailing behind. Some fall quill first and turn round themselves, and some land on the brass plate until a breath of wind takes them. */
+const feathers: Move = (pen, t) => {
+  const { c, k, row, floor } = pen, cell = row.img.naturalWidth / row.n, fall: { i: number; x: number; y: number; w: number; near: number; how: { turn: number; flip: boolean; curl: number; sy: number; a: number; cuts: number } }[] = [];
+  for (let i = 0; i < 11; i++) {
+    const near = i / 10, w = between(62, 158, near ** 1.3), spins = i % 5 === 2, lands = i % 4 === 3, [n, f] = round(t + dice(i) * 60, between(15, 9.5, near) * (spins ? 0.8 : 1)), flip = dice(i, n, 3) < 0.5;
+    const beat = t * between(1.05, 1.5, dice(i, 6)) + dice(i, 7) * TAU, wide = between(34, 82, near), x0 = between(24, W - 24, (i * 0.382 + 0.35 * dice(i, n, 1)) % 1);
+    let x = x0 + 16 * Math.sin(beat * 0.6), y = between(-110, H + 110, f), turn = Math.PI / 2 + 0.22 * Math.sin(beat * 0.6), curl = 0.25, sy = Math.cos(t * 5.2 + i), a = 1;
+    if (spins) sy = Math.sign(sy || 1) * Math.max(0.12, Math.abs(sy));
+    else {
+      const down = lands ? within(f / 0.74) : f, calmer = lands ? 1 - ease(within((down - 0.8) / 0.2)) : 1, off = lands ? ease(within((f - 0.9) / 0.1)) : 0, swing = Math.sin(beat);
+      x = x0 + wide * swing * calmer + off * 260; y = between(-70, lands ? floor - 5 : H + 80, down) - 0.3 * wide * Math.cos(2 * beat) * calmer - off * 70;
+      turn = dice(i, n, 2) * 0.5 - 0.25 + 0.62 * swing * calmer - off * 0.8; curl = between(0.32, 0.5, dice(i, 8)) * (1 + 0.7 * Math.cos(beat) * calmer); sy = between(0.72, 1, 0.5 + 0.5 * Math.cos(beat + 0.7)); a = 1 - off ** 3;
+    }
+    // The pictures have their quill on the right, and are held in the middle here.
+    fall.push({ i: i % row.n, x: x + (flip ? -0.5 : 0.5) * w * Math.cos(turn), y: y + 0.5 * w * Math.sin(turn), w, near, how: { turn, flip, curl, sy, a, cuts: 10 } });
+  }
+  const lay = (to: Brush, img: Pic, shade: number) => { for (const { i, x, y, w, near, how } of fall) bend(to, img, x + shade * (2 + 7 * near), y + shade * (3 + 11 * near), w, how, i * cell, (i + 1) * cell); };
+  c.setTransform(k, 0, 0, k, BEYOND * k, BEYOND * k); c.globalAlpha = 1;
+  shadows(c, 0.34, (s) => lay(s, row.dark!, 1)); lay(c, row.img, 0);
+};
+
 /** How many pieces each picture has, and how they move. */
-const MOVES = { rain: [5, rain], petals: [6, petals], leaves: [6, leaves], bubbles: [1, bubbles], crows: [4, crows], moths: [1, moths], stars: [5, stars], rocket: [6, rocket], florins: [1, florins], snowflakes: [7, snowflakes], embers: [13, embers] } as const satisfies Record<string, readonly [number, Move]>;
+const MOVES = { rain: [5, rain], petals: [6, petals], leaves: [6, leaves], bubbles: [1, bubbles], crows: [4, crows], moths: [1, moths], stars: [5, stars], rocket: [6, rocket], florins: [1, florins], snowflakes: [7, snowflakes], embers: [13, embers], feathers: [4, feathers] } as const satisfies Record<string, readonly [number, Move]>;
 type Floating = keyof typeof MOVES;
 
 // ---- drawing --------------------------------------------------------------------------------------
@@ -238,84 +250,37 @@ const rows = new Map<Floating, Row>();
 /** The pieces of an effect, and the same ones in black, for shadows. Whoever is waiting for them is drawn as soon as they're there. */
 function rowOf(id: Floating): Row {
   const had = rows.get(id); if (had) return had;
-  const img = new Image(), row: Row = { img, dark: null, n: MOVES[id][0] };
-  rows.set(id, row);
-  img.onload = () => {
+  const img = load(`./ui/motes/${id}.webp`, () => {
     const cv = h('canvas', { width: String(img.naturalWidth), height: String(img.naturalHeight) }), c = cv.getContext('2d')!;
     c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0b0609'; c.fillRect(0, 0, cv.width, cv.height);
     row.dark = cv;
-    for (const i of shown) if (i.id === id) i.stale = true;
-    stir();
-  };
-  img.src = `./ui/motes/${id}.webp`;
+    refresh();
+  }), row: Row = { img, dark: null, n: MOVES[id][0] };
+  rows.set(id, row);
   return row;
 }
-
-interface Item { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; id: Floating; k: number; floor: number; lag: number; stale: boolean; card: HTMLElement | null; listed: boolean; seen: boolean }
-const items = new WeakMap<Element, Item>(), shown = new Set<Item>();
-/** In a long list only the card you point at moves, and with movement turned off none does. */
-const resting = (i: Item) => calm.matches || (i.listed && !i.card!.matches(':hover, :focus-visible'));
-function paint(i: Item, now: number): void {
-  const row = rowOf(i.id);
-  if (!row.dark) return;
-  i.stale = false;
-  i.c.setTransform(1, 0, 0, 1, 0, 0); i.c.globalAlpha = 1; i.c.clearRect(0, 0, i.cv.width, i.cv.height);
-  MOVES[i.id][1](new Pen(i.c, row, i.k, i.floor), now / 1000 - i.lag);
-}
-let frame = 0, before = 0;
-function tick(now: number): void {
-  frame = 0;
-  if (!shown.size) return;
-  // Fast screens don't need every frame.
-  if (now - before < 1000 / 125) { frame = requestAnimationFrame(tick); return; }
-  const dt = (now - before) / 1000;
-  before = now;
-  for (const i of shown) {
-    if (!i.cv.isConnected) { shown.delete(i); continue; }
-    if (!i.seen) { if (calm.matches || i.listed) i.lag += dt; continue; }
-    // Something that was still picks up where it stopped.
-    if (resting(i)) { i.lag += dt; if (!i.stale) continue; }
-    paint(i, now);
-  }
-  frame = requestAnimationFrame(tick);
-}
-function stir(): void { if (!frame && shown.size) { before = performance.now(); frame = requestAnimationFrame(tick); } }
-
-/** Finds out how large a card is and where its brass plate begins, and when it comes and goes. It runs before the screen is drawn. */
-const sizes = new ResizeObserver((list) => {
-  for (const { target: at, contentRect: r } of list) {
-    const target = at as HTMLElement, i = items.get(target)!, { cv } = i;
-    if (!r.width || !cv.isConnected) { shown.delete(i); continue; }
-    const face = target.parentElement!, plate = face.querySelector<HTMLElement>(':scope > .name'), band = parseFloat(getComputedStyle(face).getPropertyValue('--band')) || 0;
-    i.card = cv.closest<HTMLElement>('.card'); i.listed = !!i.card?.closest('.grid, .fan');
-    i.k = (r.width / W) * Math.min(2, devicePixelRatio);
-    i.floor = plate?.offsetHeight && !face.classList.contains('paper') ? (plate.offsetTop / r.width) * W + 2 : H - (band / 100) * W;
-    // Crows come up from behind the brass plate. A Sketch has none, so there they come from behind the strip of paper with the name on it.
-    if (i.id === 'crows') {
-      const art = face.querySelector<HTMLElement>(':scope > img'), end = plate?.offsetHeight && face.classList.contains('paper') && art ? art.offsetTop + art.offsetHeight : 0;
-      if (end) i.floor = (end / r.width) * W;
-      target.style.clipPath = end ? `inset(0 0 ${Math.max(0, r.height - end)}px 0)` : '';
-    }
-    cv.width = Math.max(1, Math.round((W + 2 * BEYOND) * i.k)); cv.height = Math.max(1, Math.round((H + 2 * BEYOND) * i.k));
-    i.c.imageSmoothingQuality = 'medium';
-    if (!shown.has(i)) {
-      shown.add(i); eyes.observe(target);
-      // A card that keeps still shows the crows in the middle of a wave, not the pause between two.
-      if (i.id === 'crows' && resting(i)) i.lag += round(performance.now() / 1000 - i.lag, WAVE)[1] * WAVE - 0.95;
-    }
-    paint(i, performance.now());
-  }
-  stir();
-});
-const eyes = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) items.get(target)!.seen = isIntersecting; }, { rootMargin: '80px' });
 
 /** An effect for a card. `whose` keeps two cards with the same one from moving as one. */
 export function floating(name: string, whose = ''): HTMLElement | null {
   if (!(name in MOVES)) return null;
-  const id = name as Floating;
-  const cv = h('canvas'), el = h('span.motes', { 'aria-hidden': 'true' }, cv);
-  rowOf(id);
-  items.set(el, { cv, c: cv.getContext('2d')!, id, k: 1, floor: H, lag: -([...whose].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 977, 7)), stale: true, card: null, listed: false, seen: true });
-  sizes.observe(el);
+  const id = name as Floating, row = rowOf(id); let k = 1, floor = H;
+  const l = layer((c, t) => { if (!row.dark) return false; MOVES[id][1](new Pen(c, row, k, floor), t); return true; }), el = h('span.motes', { 'aria-hidden': 'true' }, l.cv);
+  const a: Actor = { layers: [l], moves: true, lag: headStart(whose), stale: true, card: null, listed: false, seen: true };
+  // Where the card's brass plate begins has to be known as well.
+  enter(el, a, (r) => {
+    const face = el.parentElement!, plate = face.querySelector<HTMLElement>(':scope > .name'), band = parseFloat(getComputedStyle(face).getPropertyValue('--band')) || 0;
+    a.listed = !!a.card?.closest('.grid, .fan');
+    k = (r.width / W) * Math.min(2, devicePixelRatio);
+    floor = plate?.offsetHeight && !face.classList.contains('paper') ? (plate.offsetTop / r.width) * W + 2 : H - (band / 100) * W;
+    // Crows come up from behind the brass plate. A Sketch has none, so there they come from behind the strip of paper with the name on it.
+    if (id === 'crows') {
+      const art = face.querySelector<HTMLElement>(':scope > img'), end = plate?.offsetHeight && face.classList.contains('paper') && art ? art.offsetTop + art.offsetHeight : 0;
+      if (end) floor = (end / r.width) * W;
+      el.style.clipPath = end ? `inset(0 0 ${Math.max(0, r.height - end)}px 0)` : '';
+      // A card that keeps still shows the crows in the middle of a wave, not the pause between two.
+      if (resting(a)) a.lag += round(clock(a) - a.lag, WAVE)[1] * WAVE - 0.95;
+    }
+    place(l, (W + 2 * BEYOND) * k, (H + 2 * BEYOND) * k, [-BEYOND / W, -BEYOND / H, 1 + (2 * BEYOND) / W, 1 + (2 * BEYOND) / H]);
+  });
   return el;
 }

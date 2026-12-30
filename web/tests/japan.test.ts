@@ -65,6 +65,11 @@ describe('Duels and Wardens', () => {
     play(g, 1, 'great-bouquet'); expect(g.raw(b)).toBe(P('benkei') + 3); expect(g.events.filter((e) => e.t === 'duel')).toHaveLength(2);
     play(g, 1, 'sleep-of-reason'); expect(g.events.filter((e) => e.t === 'duel')).toHaveLength(2); // a Sketch isn't somebody to fight
   });
+  it('Benkei also stops whoever moves onto his bridge', () => {
+    const g = lab(), b = put(g, 0, 'benkei'), foe = put(g, 1, 'old-shoes', 1), friend = put(g, 0, 'old-shoes', 1); g.recording = true;
+    g.move(friend, 0); expect(g.events.filter((e) => e.t === 'duel')).toHaveLength(0); g.move(foe, 0); expect(g.events.filter((e) => e.t === 'duel')).toHaveLength(1); expect(g.raw(b)).toBe(P('benkei') + 3);
+    g.move(foe, 2); expect(g.raw(b)).toBe(P('benkei') + 3);
+  });
   it('Musashi looks for the strongest one in any room, and only destroys it if he wins', () => {
     const g = lab(), small = plain(g, 1, 3), big = plain(g, 1, 7, 2); expect(look(g, 'musashi')).toMatchObject({ good: true, at: big.uid }); g.player(0).hand = [];
     const m = play(g, 0, 'musashi'); expect([small.room, big.room]).toEqual([0, -1]); expect([m.fights, big.fights]).toEqual([1, 1]);

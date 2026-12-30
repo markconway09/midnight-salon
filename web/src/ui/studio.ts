@@ -1,11 +1,12 @@
 import { tr, trn } from '../lang';
 import { CARDS } from '../engine/cards';
 import { artUrl, describe, face, gloss, infoFor, redress } from './card';
+import { deep, deepView, isDeep } from './deep';
 import { fadeIn, fill, h, joined, modal, onArrival } from './dom';
 import { filters } from './filters';
 import { icon } from './icons';
 import { CLOSE_UP, creature, isLive, sheen, type View } from './live';
-import { buyLook, type Choice, CHOICES, isOpen, isPaid, isUnique, kin, kinds, LEVELS, type Look, levelOf, MENDS, MOVING_COST, opens, type Part, PARTS, type Promotion, TRIO, wardrobe } from './looks';
+import { buyLook, type Choice, CHOICES, isOpen, isPaid, isSlim, isUnique, kin, kinds, LEVELS, type Look, levelOf, MENDS, MOVING_COST, opens, STILL_COST, type Part, PARTS, type Promotion, TRIO, wardrobe } from './looks';
 import { signs } from './menu';
 import { florins } from './meta';
 import { sound } from './sound';
@@ -97,12 +98,14 @@ export function promotions(list: Promotion[]): HTMLElement | null {
 const NEAR: Record<Part, View> = { border: [0, 0, 48, 48], effect: [110, 80, 140, 140], filter: [50, 40, 260, 260], finish: [50, 40, 260, 260], plate: [50, 40, 260, 260] };
 /** A close look at one choice, the way a framer would show it: the corner of a border, one flake of an effect, or a piece of the picture under a filter. A name plate is all brass or all colours, and the page of a Sketch is paper. */
 export function sample(tag: 'button' | 'span', part: Part, c: Choice | null, art: string, props: Record<string, unknown>): HTMLElement {
-  const live = part === 'border' && isLive(c?.id) ? c!.id as keyof typeof CLOSE_UP : null, [x, y, w, tall] = live ? CLOSE_UP[live] : NEAR[part];
-  const el = h(`${tag}.look.p-${part}` as 'button', props, h('img', { src: artUrl(art), alt: '', style: `left:${(-100 * x) / w}%;top:${(-100 * y) / tall}%;width:${36000 / w}%` }),
-    live ? creature(live, '', true) : c && (part === 'border' || part === 'effect') ? h('img.cut', { src: `/ui/swatches/${c.id}.webp`, alt: '', decoding: 'async' }) : c && part === 'finish' ? gloss(c.id) : c && part === 'plate' ? sheen() : null);
+  const live = part === 'border' && isLive(c?.id) ? c!.id as keyof typeof CLOSE_UP : null, own = part === 'border' && isDeep(c?.id) ? deepView(c!.id as Parameters<typeof deepView>[0]) : null, [x, y, w, tall] = own ? own.view : live ? CLOSE_UP[live] : NEAR[part];
+  // The painting hangs inside a border that reaches behind it, so there it's shown at that size.
+  const band = own?.band ?? 0, halves = own ? deep(c!.id as Parameters<typeof deep>[0], '', true) : null;
+  const el = h(`${tag}.look.p-${part}` as 'button', props, h('img', { src: artUrl(art), alt: '', style: `left:${(100 * (band - x)) / w}%;top:${(100 * (band - y)) / tall}%;width:${(100 * (360 - 2 * band)) / w}%${band ? `;aspect-ratio:${360 - 2 * band}/${480 - 2 * band};object-fit:fill` : ''}` }),
+    halves?.under ?? null, halves ? halves.over : live ? creature(live, '', true) : c && (part === 'border' || part === 'effect') ? h('img.cut', { src: `/ui/swatches/${c.id}.webp`, alt: '', decoding: 'async' }) : c && part === 'finish' ? gloss(c.id) : c && part === 'plate' ? sheen() : null);
   if (!c) el.classList.add('none');
   if (part === 'plate' && CARDS[art]?.sketch) el.classList.add('sheet');
-  if (live) el.classList.add('beyond');
+  if (live || own || isSlim(c?.id)) el.classList.add('beyond');
   if (c && (part === 'filter' || c.id === 'gold')) el.classList.add(`t-${c.id}`);
   return el;
 }
@@ -126,7 +129,7 @@ export function studioScreen(): HTMLElement {
   for (const x of shown) x.style.visibility = 'hidden';
   onArrival(() => { for (const x of shown) { x.style.visibility = ''; fadeIn(x); } });
   return h('main.studio-room', null, signs(tr('Studio'), '#menu'), h('div.tab-body', null,
-    h('p.lead', null, tr('Every match you win gives each card in your deck 1 mastery point, which opens borders and effects. Filters and finishes open when you restore the card’s painting in your museum, and the unique name plate when you buy a unique painting. It only changes how the card looks. The borders that move also cost {n} florins for each card you want them on.', { n: MOVING_COST })),
+    h('p.lead', null, tr('Every match you win gives each card in your deck 1 mastery point, which opens borders and effects. Filters and finishes open when you restore the card’s painting in your museum, and the unique name plate when you buy a unique painting. It only changes how the card looks. Some of the borders an Old Master opens also cost florins for each card you want them on: {n} if they move, and {m} if they don’t.', { n: MOVING_COST, m: STILL_COST })),
     key,
     ...filters((list) => fill(grid, list.slice().sort((a, b) => (store.wins[b.id] ?? 0) - (store.wins[a.id] ?? 0)), portrait, Math.ceil(innerWidth / 140) * Math.max(2, Math.ceil((innerHeight - 480) / 250))), false), grid));
 }

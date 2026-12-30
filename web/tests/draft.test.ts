@@ -141,7 +141,7 @@ describe('draft', () => {
     expect([at('varnish'), at('altarpiece'), at('small-study'), at('varnish', 'altarpiece'), at('altarpiece', 'varnish'), at('altarpiece', 'travel-case')]).toEqual([[cost, power + 2], [6, 12], [2, 2], [6, 12], [6, 14], [4, 10]]);
     // Not when it would change nothing, not for a Sketch, and not for a card that rolls its own numbers.
     expect(takes({ lacemaker: ['small-study'] }, 'lacemaker', 'small-study')).toBe(false); expect(takes({}, 'piece-of-turf', 'altarpiece')).toBe(false); expect(takes({}, 'chameleon', 'small-study')).toBe(false);
-    const deck = ['lacemaker', ...STARTER_DECKS[0].cards.filter((x) => x !== 'lacemaker')].slice(0, 12), g = Game.create({ seed: 4, decks: [deck, deck], boosts: [boostsOf({ lacemaker: ['altarpiece', 'varnish'] }), {}] });
+    const deck = ['lacemaker', ...STARTER_DECKS[0].cards.filter((x) => x !== 'lacemaker')].slice(0, 12), g = Game.create({ seed: 4, decks: [deck, deck], boosts: [boostsOf({ lacemaker: ['altarpiece', 'varnish'] }), {}], rooms: ['quiet-town', 'rainy-street', 'lily-pond'] });
     const c = [...g.player(0).deck, ...g.player(0).hand].find((x) => x.def === 'lacemaker')!; expect([g.costOf(c), g.raw(c)]).toEqual([6, 14]);
     // They're the card's own numbers, so whatever asks what's printed on it finds these. They go when it turns into another card.
     expect(printedOn(c)).toEqual([6, 12]); expect(printedOn(g.copyOf(c, 0))).toEqual([6, 12]); g.s.rooms[0].open = true; g.arrive(0, c, 0); g.transform(c, 'pig'); expect(printedOn(c)).toEqual([CARDS.pig.cost, CARDS.pig.power]);

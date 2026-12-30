@@ -2,7 +2,7 @@ import { tr } from '../lang';
 import { CARDS } from '../engine/cards';
 import { ScriptedTable } from '../net/scripted';
 import { artUrl } from './card';
-import { calm, h, modal } from './dom';
+import { h, modal } from './dom';
 import { rules } from './keywords';
 import { type Beat, beats, SETUP, type Spot, theirTurn, watching } from './lesson';
 import type { Coach, Scene } from './match';
@@ -44,7 +44,7 @@ export function tutor(): Coach {
     if (text === said) return;
     said = text; words.replaceChildren(rules(text)); placed = '';
     if (b) sound.leaf();
-    if (text && !calm.matches) box.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 240, easing: 'ease-out' });
+    if (text) box.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 240, easing: 'ease-out' });
   }
 
   /** Where the light falls, and for which spots the box last made room. */

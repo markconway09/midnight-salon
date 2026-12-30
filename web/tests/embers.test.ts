@@ -80,9 +80,10 @@ describe('choosing what burns', () => {
   });
   it('Sardanapalus burns only the cards that want to burn, in every room', () => {
     const g = lab(), m = put(g, 0, 'milkmaid'), blower = put(g, 0, 'ember-blower'), k = put(g, 0, 'koschei', 1), d = put(g, 0, 'daphne', 2), e = put(g, 1, 'ember-blower');
-    const s = play(g, 0, 'sardanapalus');
+    g.recording = true; const s = play(g, 0, 'sardanapalus');
     expect([m.room, blower.room, e.room, s.room]).toEqual([0, -1, 0, 0]);
-    expect(g.player(0).hand).toContain(k); expect(g.raw(k)).toBe(2 * P('koschei')); expect(d.repaints).toBe(1);
+    // What Daphne becomes is random, and it may give Koschei more Power in the hand.
+    expect(g.player(0).hand).toContain(k); expect(g.takeEvents().filter((x) => x.t === 'buff' && x.uid === k.uid && x.src === k.uid).map((x) => x.n)).toEqual([P('koschei')]); expect(d.repaints).toBe(1);
     const all = Object.values(CARDS).filter((c) => !c.token && /when(ever)? this is destroyed|if this would be destroyed/i.test(c.text)).map((c) => c.id).sort();
     expect(all).toEqual(Object.values(CARDS).filter((c) => !c.token && (c.onDestroyed || c.slips)).map((c) => c.id).sort());
   });

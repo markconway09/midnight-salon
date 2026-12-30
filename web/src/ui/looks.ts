@@ -24,22 +24,26 @@ export const kin = (id: string, plates: string[]) => plates.filter((x) => CARDS[
 export const isUnique = (id: string, plates: string[]) => (CARDS[id]?.sketch ? kin(id, plates).length >= TRIO : plates.includes(id));
 /** Every Sketch that can be in a deck. */
 export const SKETCHES = Object.values(CARDS).filter((c) => c.sketch && !c.token).map((c) => c.id);
-/** What a border that moves costs, in florins. */
-export const MOVING_COST = 20;
-/** Everything a card can wear. The pictures are in public/ui/rim, public/ui/motes and public/ui/live, cut by tools/looks.mjs. The borders that move are drawn by live.ts, and most effects by float.ts. */
+/** What a border for an Old Master costs in florins: one that moves, and one that doesn't. Effects are always free. */
+export const MOVING_COST = 20, STILL_COST = 10;
+const priced = (price: number, ...xs: [string, string][]): Choice[] => of(5, ...xs).map((c) => ({ ...c, price }));
+/** Everything a card can wear. The pictures are in public/ui/rim, public/ui/motes and public/ui/live, cut by tools/looks.mjs. The borders that move are drawn by live.ts, the ones that reach behind the card by deep.ts, and the effects by float.ts. */
 export const CHOICES: Record<Part, Choice[]> = {
   border: [
     ...of(1, ['silver', 'Silver'], ['ebony', 'Ebony'], ['rose', 'Rose gold'], ['verdigris', 'Verdigris'], ['lapis', 'Lapis'], ['gilt', 'Gilt']),
-    ...of(2, ['kennet', 'Kennet cotton'], ['green-silk', 'Green silk'], ['crimson-silk', 'Crimson silk'], ['snakeshead', 'Snakeshead cotton'], ['velvet', 'Velvet']),
+    ...of(2, ['kennet', 'Kennet cotton'], ['green-silk', 'Green silk'], ['crimson-silk', 'Crimson silk'], ['snakeshead', 'Snakeshead cotton'], ['velvet', 'Velvet'], ['slim-gilt', 'Slim gold'], ['slim-silver', 'Slim silver'], ['slim-ebony', 'Slim ebony']),
     ...of(3, ['oak', 'Oak'], ['brass', 'Brass'], ['leather', 'Tooled leather'], ['lacquer', 'Lacquer']),
     ...of(4, ['carved-silver', 'Carved silver'], ['carved-ebony', 'Carved ebony'], ['carved-gilt', 'Carved gilt']),
     ...of(5, ['shining', 'Shining gold']),
-    ...of(5, ['ripple', 'Rippling silk'], ['serpent', 'Serpent'], ['dragon', 'Gold dragon'], ['cosmos', 'Cosmos'], ['fire', 'Fire']).map((c) => ({ ...c, price: MOVING_COST })),
+    ...priced(STILL_COST, ['bones', 'Bones'], ['fuji', 'Mount Fuji']),
+    ...priced(MOVING_COST, ['ripple', 'Rippling silk'], ['serpent', 'Serpent'], ['dragon', 'Gold dragon'], ['aurora', 'Cosmic rainbow'], ['fire', 'Fire']),
+    ...priced(MOVING_COST, ['starry', 'Starry sky'], ['rain-cloud', 'Rain cloud'], ['wings', 'Halo and wings'], ['garland', 'Leaves'], ['great-wave', 'Great wave'], ['foxfires', 'Foxfires']),
   ],
   effect: [
     ...of(2, ['rain', 'Rain'], ['petals', 'Rose petals'], ['leaves', 'Leaves in the wind']),
     ...of(3, ['snowflakes', 'Snowflakes'], ['bubbles', 'Soap bubbles'], ['crows', 'Crows'], ['embers', 'Embers']),
     ...of(4, ['moths', 'Moths'], ['stars', 'Starry night'], ['rocket', 'Falling rocket'], ['florins', 'Shower of gold']),
+    ...of(5, ['feathers', 'Falling feathers']),
   ],
   filter: [mended(1, 'sepia', 'Sepia'), mended(2, 'bw', 'Black and white'), mended(4, 'moonlit', 'Moonlit'), mended(5, 'ultraviolet', 'Ultraviolet'), mended(6, 'xray', 'X-ray')],
   finish: [mended(3, 'cracks', 'Fine cracks'), mended(7, 'varnish', 'Varnish'), mended(8, 'gold', 'Gold leaf')],
@@ -81,6 +85,9 @@ export function keepWorn(looks: Record<string, Look>, wins: Wins): Bought {
   return out;
 }
 
+/** The borders with round corners that don't move. */
+export const isSlim = (id?: string) => !!id?.startsWith('slim-');
+
 /** What a level opens, in words. */
 export const opens = (level: number) => PARTS.flatMap(([p]) => CHOICES[p].filter((c) => !c.mend && c.level === level).map((c) => c.name));
 
@@ -104,7 +111,7 @@ export const worn = (looks: Record<string, Look>, id: string, from?: Origin): Lo
 /** Saved looks and wins, without cards or choices that no longer exist, and without anything that hasn't been paid for or a unique look that isn't open. */
 export function tidy(looks: Record<string, Look>, wins: Wins, bought: Bought = {}, opened: Opened = {}, plates: string[] = []): void {
   for (const id of Object.keys(opened)) { opened[id] = [...new Set(opened[id])].filter((x) => MENDS.some((m) => m.choice.id === x)); if (!CARDS[id] || !opened[id].length) delete opened[id]; }
-  for (const id of Object.keys(bought)) { bought[id] = bought[id].filter((x) => CHOICES.border.some((c) => c.id === x)); if (!CARDS[id] || !bought[id].length) delete bought[id]; }
+  for (const id of Object.keys(bought)) { bought[id] = bought[id].filter((x) => CHOICES.border.some((c) => c.price && c.id === x)); if (!CARDS[id] || !bought[id].length) delete bought[id]; }
   for (const id of Object.keys(wins)) if (!CARDS[id] || !(wins[id] > 0)) delete wins[id];
   for (const [id, look] of Object.entries(looks)) {
     // Snow and snowflakes were too much alike, so it rains now.

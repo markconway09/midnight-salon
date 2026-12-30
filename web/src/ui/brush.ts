@@ -1,5 +1,5 @@
 import { artUrl } from './card';
-import { calm, h } from './dom';
+import { h } from './dom';
 import { BRUSHES } from './prizes';
 import { sound } from './sound';
 import { store } from './store';
@@ -94,7 +94,7 @@ function stroke(x0: number, y0: number): { to(x: number, y: number): void; lift(
         const on = Math.random() * 15 * (1.1 - Math.abs(q.at)), ax = x + nx * q.at * was, ay = y + ny * q.at * was;
         line(q, ax, ay, ax + ny * on, ay - nx * on, q.thick * 0.8);
       }
-      const end = cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm.matches ? 1 : FADES, delay: STAYS, easing: 'ease-in', fill: 'forwards' });
+      const end = cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADES, delay: STAYS, easing: 'ease-in', fill: 'forwards' });
       end.onfinish = () => cv.remove();
     },
   };

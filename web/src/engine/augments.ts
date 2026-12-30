@@ -19,7 +19,7 @@ const ids = (list: string) => { const all = new Set(list.split(' ')); return (d:
 /** Nothing is left for a second Unveil to do, it undoes the first, or it only costs you more. */
 const once = ids('blind-caller broken-pitcher falling-icarus morning-star seated-demon red-dragon hungry-lion polyphemus ogre sardanapalus last-judgment carnival-crowd anatomist the-double'
   + ' mammon orrery-master nightmare magic-circle tax-gatherers conspirators candle-snuffer silence card-reader anubis geometer balance pacioli alchemist job masked-lady ballet-master ferryman'
-  + ' white-duchess blind-guitarist burial-of-the-sardine');
+  + ' white-duchess blind-guitarist burial-of-the-sardine joshua trojan-horse izanami-izanagi giant-centipede genie');
 /** Their Unveil makes them another card, which has the augment as well and uses it straight away. Twice over would be hard to follow. */
 const shifts = ids('tanuki apprentice');
 /** Twice as much of a drawback, or the second time undoes the first. */
@@ -40,7 +40,7 @@ export const AUGMENTS: Record<string, Augment> = Object.fromEntries(([
   },
   { id: 'opening-night', name: 'Opening Night', text: 'This is always in your opening hand.', art: 'curtain-call', fits: (d) => !d.opens && !d.due, rules: () => ({ opens: true }) },
   { id: 'on-tour', name: 'On Tour', text: 'You can move this once per match.', art: 'postman', lasts: true, fits: (d) => painting(d) && !d.mobile && !d.anchored },
-  { id: 'insured', name: 'Insured', text: 'The first time this is destroyed or discarded, it returns to your hand with +2 Power.', art: 'merchant', lasts: true, fits: (d) => painting(d) && !d.steady && !d.slips },
+  { id: 'insured', name: 'Insured', text: 'The first time this is destroyed or discarded, it returns to your hand with +2 Power.', art: 'merchant', lasts: true, fits: (d) => painting(d) && !d.steady && !d.undying && !d.slips },
   { id: 'candlelight', name: 'Candlelight', text: 'You have +1 candle each hour while you’re winning this room.', art: 'ember-blower', lasts: true, fits: painting },
   { id: 'group-portrait', name: 'Group Portrait', text: '+1 Power for each other card you have here.', art: 'night-watch', lasts: true, fits: painting },
   {

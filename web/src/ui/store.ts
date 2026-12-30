@@ -41,7 +41,7 @@ interface Saved {
   /** Points of mastery for each card, and how you've chosen to show it. */
   wins: Wins;
   looks: Record<string, Look>;
-  /** The moving borders you've bought, for each card. */
+  /** The borders you've bought, for each card. */
   bought: Bought;
   /** The filters and finishes that restorations have opened, for each card. */
   opened: Opened;
@@ -78,6 +78,9 @@ function load(): Saved {
     if (saved && !old.opened) s.opened = keepOpened(s.wins);
     s.record.florins += closeCollection(s.museum, s.looks, s.wins, s.opened) + openWalls(s.museum);
     if (saved && !old.bought) s.bought = keepWorn(s.looks, s.wins);
+    // Falling feathers cost 20 florins for a day. Every effect is free now, so whoever paid gets it back.
+    // The Cosmos border is gone, now that the Cosmic rainbow does the same and more, and is paid back as well.
+    s.record.florins += 20 * Object.values(s.bought).reduce((n, x) => n + ['feathers', 'cosmos'].filter((id) => x.includes(id)).length, 0);
     // At first the name plate of a unique painting was always on. It's a look of its own now, and stays on for whoever had one.
     const { unique = [] } = s.museum as Museum & { unique?: string[] };
     for (const id of unique) { s.museum.plates.push(id); s.looks[id] = { ...s.looks[id], plate: 'unique' }; }

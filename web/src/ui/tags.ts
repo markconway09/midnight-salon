@@ -12,6 +12,6 @@ const NAMES = (): Record<Archetype, string> => ({
 });
 export const tagName = (tag: Archetype): string => NAMES()[tag];
 export const tagNames = (tags: Archetype[]): string => tags.map((x) => tagName(x)).join(', ');
-/** What kind of card it is, in words: its archetypes, and whether there's an animal in the painting. */
-export const labels = (def: CardDef): string => [tagNames(def.tags), def.animal ? tr('Animal') : ''].filter(Boolean).join(', ');
+/** What kind of card it is, in words: its archetypes, and whether there's an animal or a dragon in the painting. */
+export const labels = (def: CardDef): string => [tagNames(def.tags), def.animal ? tr('Animal') : '', def.dragon ? tr('Dragon') : ''].filter(Boolean).join(', ');
 export const TAGS = Object.keys(ARCHETYPES) as Archetype[];

@@ -116,7 +116,7 @@ describe('cards', () => {
     const g = lab();
     const q = put(g, 0, 'pomegranate-queen'), k = put(g, 0, 'smoking-skull', 1);
     const f = play(g, 0, 'flea-wraith');
-    expect(q.room).toBeGreaterThanOrEqual(0); expect(g.player(0).destroyed).toEqual([]); expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power);
+    expect(q.room).toBeGreaterThanOrEqual(0); expect(g.player(0).destroyed).toEqual([]); expect(g.raw(q)).toBe(CARDS['pomegranate-queen'].power + 2);
     expect(g.player(0).candles).toBe(g.s.hour + 1);
     // Discarded, she does the same, and the candle comes even when there's no space for her.
     const p = g.give(0, 'pomegranate-queen')!; g.discard(p); expect(p.room).toBeGreaterThanOrEqual(0);

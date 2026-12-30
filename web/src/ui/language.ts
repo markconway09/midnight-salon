@@ -1,11 +1,11 @@
 import { type Lang, speak } from '../lang';
 import { AUGMENTS } from '../engine/augments';
-import { ARCANA, CARDS, reread } from '../engine/cards';
+import { ARCANA, CARDS, WISHES, reread } from '../engine/cards';
 import { ARCHETYPES, STARTER_DECKS } from '../engine/decks';
 import { ENHANCEMENTS } from '../engine/draft';
 import { HOUSE } from '../engine/house';
 import { DARK_ROOM, ROOMS } from '../engine/rooms';
-import { ARCANA_ES, CARDS_ES } from '../es/cards';
+import { ARCANA_ES, CARDS_ES, WISHES_ES } from '../es/cards';
 import { ARCHETYPES_ES, AUGMENTS_ES, DECKS_ES, ENHANCEMENTS_ES, HOUSE_ES } from '../es/decks';
 import { ROOMS_ES } from '../es/rooms';
 import { WORDS } from '../es/words';
@@ -28,6 +28,7 @@ export function setLanguage(l: Lang): void {
   for (const c of Object.values(CARDS)) put(c, ['name', 'text'], es ? CARDS_ES[c.id] : undefined);
   for (const r of [...Object.values(ROOMS), DARK_ROOM]) put(r, ['name', 'text'], es ? ROOMS_ES[r.id] : undefined);
   for (const [id, a] of Object.entries(ARCANA)) put(a, ['name', 'text'], es ? ARCANA_ES[id] : undefined);
+  for (const [id, w] of Object.entries(WISHES)) put(w, ['name', 'text'], es ? WISHES_ES[id] : undefined);
   for (const d of STARTER_DECKS) put(d, ['name', 'note'], es ? DECKS_ES[d.id] : undefined);
   for (const r of Object.values(HOUSE)) put(r, ['name', 'text'], es ? HOUSE_ES[r.id] : undefined);
   for (const e of Object.values(ENHANCEMENTS)) put(e, ['name', 'text'], es ? ENHANCEMENTS_ES[e.id] : undefined);

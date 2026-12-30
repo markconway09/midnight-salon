@@ -147,6 +147,112 @@ describe('the Starry Village', () => {
   });
 });
 
+describe('the rooms of 29 December', () => {
+  it('The Golden Castle has two cards for whoever is ahead there when hour 4 is over', () => {
+    const run = (mine: number, theirs: number) => { const g = lab(4, 'golden-castle'); for (const [s, n] of [[0, mine], [1, theirs]] as [Side, number][]) { put(g, s, 'milkmaid').base = n; g.player(s).deck = ['milkmaid', 'milkmaid', 'milkmaid', 'milkmaid'].map((id) => g.make(s, id)); } rest(g); return both.map((s) => g.player(s).hand.length); };
+    // Everybody draws a card as the next hour starts.
+    expect(run(5, 2)).toEqual([3, 1]); expect(run(1, 2)).toEqual([1, 3]); expect(run(2, 2), 'a tie pays nobody').toEqual([1, 1]);
+  });
+  it('The Field of Crows makes each of your cards there stronger, not the side as a whole', () => {
+    const g = lab(3, 'field-of-crows', 'quiet-town'), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'milkmaid'), away = put(g, 0, 'milkmaid', 1), foe = put(g, 1, 'milkmaid'), was = g.power(a);
+    g.discard(g.give(0, 'milkmaid')!); expect([a, b, away, foe].map((c) => g.power(c) - was)).toEqual([1, 1, 0, 0]);
+    g.destroy(put(g, 0, 'milkmaid', 1)); expect([a, b, foe].map((c) => g.power(c) - was)).toEqual([2, 2, 0]); expect(g.total(0, 0)).toBe(2 * (was + 2));
+  });
+  it('The Orchard in Blossom looks for the weakest on both sides at once', () => {
+    const g = lab(3, 'almond-orchard'), cs = [[0, 1], [0, 4], [1, 2], [1, 1]].map(([s, n]) => { const c = put(g, s as Side, 'milkmaid'); c.base = n; return c; });
+    rest(g); expect(cs.map((c) => c.mod)).toEqual([1, 0, 0, 1]); cs[1].mod = -3; rest(g); expect(cs.map((c) => c.mod)).toEqual([1, -2, 0, 1]);
+  });
+  it('The Hunting Wood gathers for every card that’s played there', () => {
+    const g = lab(3, 'hunting-wood', 'quiet-town'), hunt = (s: Side) => [...g.player(s).hand, ...g.player(s).deck].filter((c) => c.def === 'wild-hunt').map((c) => c.mod);
+    play(g, 0, 'goose'); play(g, 1, 'goose'); play(g, 0, 'goose'); play(g, 0, 'goose', 1); expect([hunt(0), hunt(1)]).toEqual([[2], [1]]);
+  });
+  it('Whitby by Moonlight lets one card on each side drink, from any room, and waits until there’s somebody', () => {
+    const g = lab(2, 'whitby', 'quiet-town'), dry = play(g, 0, 'milkmaid'); expect(dry.mod).toBe(0);
+    const foe = put(g, 1, 'medusa', 1), c = play(g, 0, 'milkmaid'); expect([c.mod, foe.mod]).toEqual([2, -2]); expect(play(g, 0, 'milkmaid').mod).toBe(0); expect(g.finished(0)).toBe(false);
+    expect(play(g, 1, 'milkmaid').mod).toBe(2); expect(g.finished(0)).toBe(true);
+  });
+  it('The Enchanted Castle turns the first card of each side into one that costs 6', () => {
+    for (let seed = 1; seed < 8; seed++) {
+      const g = lab(2, 'enchanted-castle'); g.s.rng = seed;
+      expect(g.clashes(g.make(0, 'milkmaid'), 0).map((c) => c.what)).toContain('change');
+      const c = play(g, 0, 'milkmaid'), next = play(g, 0, 'milkmaid'); expect(CARDS[c.def].cost, c.def).toBe(6); expect(next.def).toBe('milkmaid'); expect(g.finished(0)).toBe(false);
+      if (g.s.rooms[0].def !== 'enchanted-castle') continue; // Leviathan has just turned it into another room
+      const foe = play(g, 1, 'milkmaid'); expect(CARDS[foe.def].cost).toBe(6); expect(g.finished(0)).toBe(true); expect(g.clashes(g.make(0, 'milkmaid'), 0)).toEqual([]);
+    }
+  });
+  it('The Listening Stairs show you a card from their hand, and leave it there', () => {
+    for (let seed = 1; seed < 8; seed++) {
+      const g = opened('listening-stairs', seed), quiet = opened('quiet-town', seed);
+      for (const s of both) { const [c, ...more] = g.at(0, s); expect(more, `seed ${seed}`).toEqual([]); expect(quiet.player(s === 0 ? 1 : 0).hand.map((x) => x.def)).toContain(c.def); }
+      expect(problems(g.s)).toEqual([]);
+    }
+  });
+  it('The Land of Plenty makes everything cheaper, down to 1', () => {
+    const g = lab(3, 'land-of-plenty', 'quiet-town'), [cheap, dear] = ['milkmaid', 'red-dragon'].map((id) => g.give(0, id)!), free = g.give(0, 'medusa')!; free.costMod = -CARDS.medusa.cost;
+    expect([cheap, dear, free].map((c) => g.costOf(c))).toEqual([1, CARDS['red-dragon'].cost - 1, 0]); g.s.rooms[0].open = false; expect(g.costOf(dear)).toBe(CARDS['red-dragon'].cost);
+  });
+  it('The Rising Sun counts in the other rooms, and two suns don’t feed each other', () => {
+    const g = lab(3, 'rising-sun', 'quiet-town', 'lily-pond'), a = put(g, 0, 'medusa'), b = put(g, 1, 'milkmaid', 1), was = g.power(b);
+    expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([g.power(a), g.power(a), g.power(a)]); expect([0, 1, 2].map((r) => g.total(r, 1))).toEqual([0, was, 0]);
+    expect(g.bonuses(1, 0)).toContainEqual({ from: 'room0', n: g.power(a) }); a.mod = -20; expect(g.total(1, 0)).toBe(g.power(a));
+  });
+  it('The Drawbridge is up in hour 6, and says so an hour before', () => {
+    const g = lab(4, 'drawbridge', 'quiet-town'), c = g.give(0, 'milkmaid')!; g.recording = true;
+    rest(g); expect(g.closing(0)).toBe(true); expect(g.takeEvents().filter((e) => e.t === 'due')).toMatchObject([{ room: 0, snap: { hour: 5 } }]); g.player(0).candles = 20; expect(g.whyNotPlay(0, c, 0)).toBeNull();
+    rest(g); expect([g.s.hour, g.closing(0)]).toEqual([6, false]); expect(g.whyNotPlay(0, c, 0)).toContain('hour 6'); expect(g.whyNotPlay(0, c, 1)).toBeNull();
+    for (let seed = 1; seed < 40; seed++) { const h = lab(6, 'quiet-town'); h.s.rng = seed; h.redecorate(0); expect(ROOMS[h.s.rooms[0].def].shut).toBeUndefined(); }
+  });
+  it('The Arena leaves only the winners', () => {
+    const g = lab(3, 'arena'), cs = [[0, 5], [0, 2], [1, 3], [1, 2]].map(([s, n]) => { const c = put(g, s as Side, 'milkmaid'); c.base = n; return c; });
+    rest(g); expect(cs.map((c) => c.room >= 0), 'the tie spares both').toEqual([true, true, false, true]); expect(cs.map((c) => c.fights ?? 0)).toEqual([1, 1, 1, 1]);
+    rest(g); expect(cs.map((c) => c.room >= 0)).toEqual([true, true, false, false]); rest(g); expect(g.at(0, 0)).toHaveLength(2);
+  });
+});
+
+describe('the four from Japan', () => {
+  const P = (id: string) => CARDS[id].power;
+  it('The Snowbound Village freezes every card on both sides, from the moment it’s revealed', () => {
+    const g = lab(3, 'snowbound-village', 'quiet-town'), a = play(g, 0, 'magpie'), b = put(g, 1, 'magpie'), away = put(g, 0, 'magpie', 1), was = g.power(a);
+    for (const c of [a, b, away]) { g.buff(c, 3); g.buff(c, -1); }
+    expect([g.power(a), g.power(b), g.power(away)]).toEqual([was, P('magpie'), P('magpie') + 2]); expect([g.move(a, 1), g.move(b, 1), a.room, b.room]).toEqual([false, false, 0, 0]);
+    // One that moves in freezes with the Power it has by then.
+    expect(g.move(away, 0)).toBe(true); g.buff(away, 5); expect(g.power(away)).toBe(P('magpie') + 2); g.destroy(b); expect(b.room).toBe(-1);
+  });
+  it('says so for each card when it opens, and lets go when the room is gone', () => {
+    const g = lab(1, 'quiet-town'); g.s.rooms[1].def = 'snowbound-village'; const a = put(g, 0, 'magpie', 1), b = put(g, 1, 'magpie', 1); g.buff(a, 2); g.recording = true;
+    rest(g); expect(g.s.rooms[1].open).toBe(true); expect(g.takeEvents().filter((e) => e.t === 'frost').map((e) => [e.uid, e.srcRoom, e.src])).toEqual([[a.uid, 1, undefined], [b.uid, 1, undefined]]);
+    g.buff(a, 3); expect(g.power(a)).toBe(P('magpie') + 2); g.redecorate(1); g.s.rooms[1].def = 'quiet-town'; g.frost(); expect(a.ice).toBeUndefined(); expect(g.move(a, 2) || a.room === 1).toBe(true); g.buff(a, 3); expect(g.raw(a)).toBe(P('magpie') + 5);
+  });
+  it('The Power a frozen card is kept at comes from the room', () => {
+    const g = lab(3, 'snowbound-village'), a = put(g, 0, 'magpie'); put(g, 0, 'magpie'); expect(g.parts(a)).toEqual([]);
+    a.mod = 4; expect(g.parts(a)).toEqual([{ n: -4, from: 'room' }]); expect(g.power(a)).toBe(P('magpie'));
+  });
+  it('The Swaying Bridge only bears cards that cost 3 or less right now', () => {
+    const g = lab(3, 'swaying-bridge', 'quiet-town'), [cheap, dear] = ['milkmaid', 'red-dragon'].map((id) => g.give(0, id)!);
+    expect(g.whyNotPlay(0, cheap, 0)).toBeNull(); expect(g.whyNotPlay(0, dear, 0)).toContain('cost 4 or more'); expect(g.whyNotPlay(0, dear, 1)).toBeNull();
+    dear.costMod = 3 - CARDS['red-dragon'].cost; expect(g.whyNotPlay(0, dear, 0)).toBeNull(); cheap.costMod = 4 - CARDS.milkmaid.cost; expect(g.whyNotPlay(0, cheap, 0)).toContain('cost 4 or more');
+    // It’s only about playing them: they can still walk in.
+    const m = put(g, 1, 'red-dragon', 1); expect(g.move(m, 0)).toBe(true); g.s.rooms[0].open = false; expect(g.whyNotPlay(0, cheap, 0)).toBeNull();
+  });
+  it('The Windy Road blows about one card in four to another room', () => {
+    let gone = 0; const to = new Set<number>(), N = 400;
+    for (let seed = 1; seed <= N; seed++) { const g = lab(3, 'windy-road', 'quiet-town'); g.s.rng = seed * 7919; const c = play(g, (seed % 2) as Side, 'magpie'); if (c.room) { gone++; to.add(c.room); expect(c.moves).toBe(1); } }
+    expect(gone / N).toBeGreaterThan(0.18); expect(gone / N).toBeLessThan(0.32); expect([...to].sort()).toEqual([1, 2]);
+  });
+  it('but never one that’s only moved there, or that has nowhere to go', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const g = lab(3, 'windy-road', 'quiet-town'), m = put(g, 0, 'magpie', 1); g.s.rng = seed * 7919; g.move(m, 0); expect(m.room).toBe(0);
+      for (const r of [1, 2]) while (g.hasSpace(r, 1)) put(g, 1, 'magpie', r); expect(play(g, 1, 'milkmaid').room).toBe(0);
+    }
+  });
+  it('The Firefly River gives a candle every hour to whoever has no cards there', () => {
+    const g = lab(2, 'firefly-river', 'quiet-town'); rest(g); expect(both.map((s) => g.player(s).candles)).toEqual([4, 4]);
+    put(g, 0, 'magpie'); rest(g); expect(both.map((s) => g.player(s).candles)).toEqual([4, 5]);
+    // A card that’s still face down is a card.
+    const c = put(g, 1, 'magpie'); c.revealed = false; c.veiled = true; rest(g); expect(both.map((s) => g.player(s).candles)).toEqual([5, 5]);
+  });
+});
+
 describe('the seaside, and a town that leans', () => {
   const move = (g: Game, c: Card, room: number) => expect(g.move(c, room)).toBe(true);
   it('The Crooked Town distorts a card after its own ability has happened', () => {

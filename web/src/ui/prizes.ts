@@ -2,11 +2,11 @@ import { type Draft, DRAFT_PAY, GOAL } from '../engine/draft';
 import type { Museum } from './meta';
 
 /**
- * What you win in a draft: things for the table you play at, card backs and pointers for your mouse. They can't be bought, and which one you get is chance.
+ * What you win in a draft: things for the table you play at, walls to play in front of, card backs and pointers for your mouse. They can't be bought, and which one you get is chance.
  * Halls belong to the cities your museum moves to. They used to be prizes too, and whoever won one then still has it.
- * The pictures are cut from photographs and paintings of the originals by tools/table-art.mjs, tools/rooms.mjs and tools/ui-art.mjs.
+ * The pictures are cut from photographs and paintings of the originals by tools/table-art.mjs, tools/rooms.mjs, tools/walls.mjs and tools/ui-art.mjs.
  */
-export type Place = 'candle' | 'watch' | 'cloth' | 'hall' | 'back' | 'pointer';
+export type Place = 'candle' | 'watch' | 'cloth' | 'wall' | 'hall' | 'back' | 'pointer';
 export interface Prize { id: string; place: Place; name: string; made: string; rare?: boolean; does?: string }
 export const PRIZES: Prize[] = [
   { id: 'rococo', place: 'candle', name: 'Rococo candlestick', made: 'Gilt metal, about 1740' },
@@ -17,6 +17,10 @@ export const PRIZES: Prize[] = [
   { id: 'pomegranate', place: 'cloth', name: 'Pomegranate velvet', made: 'Silk and gold, late 1400s' },
   { id: 'garden', place: 'cloth', name: 'Garden velvet', made: 'Silk and gold, late 1400s' },
   { id: 'discs', place: 'cloth', name: 'Velvet with gold discs', made: 'Silk and gold, late 1200s' },
+  { id: 'blue-salon', place: 'wall', name: 'Blue salon', made: 'Vienna, about 1770' },
+  { id: 'painted-flowers', place: 'wall', name: 'Painted flowers', made: 'Virginia, 1700s' },
+  { id: 'carved-oak', place: 'wall', name: 'Carved oak', made: 'Great Yarmouth, about 1600' },
+  { id: 'entrance-hall', place: 'wall', name: 'Old entrance hall', made: 'Photo by Sergej Majboroda' },
   { id: 'back-1', place: 'back', name: 'Green silk', made: 'Woven silk, about 1590' },
   { id: 'back-2', place: 'back', name: 'Crimson silk', made: 'Woven silk, 1500s' },
   { id: 'back-3', place: 'back', name: 'Snakeshead cotton', made: 'William Morris, 1876' },
@@ -45,11 +49,11 @@ export const HALLS: Prize[] = [
 const ALL = [...PRIZES, ...HALLS];
 /** What everybody has before they've won anything. */
 const FIRST: Record<Place, [string, string]> = {
-  candle: ['candle', 'Brass candlestick'], watch: ['watch', 'Pearl watch'], cloth: ['velvet', 'Plain velvet'], hall: ['', ''], back: ['back-0', 'Kennet cotton'], pointer: ['pointer', 'Watch hand'],
+  candle: ['candle', 'Brass candlestick'], watch: ['watch', 'Pearl watch'], cloth: ['velvet', 'Plain velvet'], wall: ['gilded', 'Gilded panelling'], hall: ['', ''], back: ['back-0', 'Kennet cotton'], pointer: ['pointer', 'Watch hand'],
 };
-export const PLACES: [Place, string][] = [['candle', 'Candlestick'], ['watch', 'Clock'], ['cloth', 'Tray cloth'], ['hall', 'Hall'], ['back', 'Card back'], ['pointer', 'Pointer']];
+export const PLACES: [Place, string][] = [['candle', 'Candlestick'], ['watch', 'Clock'], ['cloth', 'Tray cloth'], ['wall', 'Wall'], ['hall', 'Hall'], ['back', 'Card back'], ['pointer', 'Pointer']];
 /** How the prizes are laid out in the cabinet, and in the draft without the halls. */
-export const SHELVES: [string, Place[]][] = [['Table', ['candle', 'watch', 'cloth']], ['Halls', ['hall']], ['Card backs', ['back']], ['Pointers', ['pointer']]];
+export const SHELVES: [string, Place[]][] = [['Table', ['candle', 'watch', 'cloth']], ['Walls', ['wall']], ['Halls', ['hall']], ['Card backs', ['back']], ['Pointers', ['pointer']]];
 /** Paid instead of a prize once you own them all, in florins. */
 export const SPARE = 15;
 
@@ -57,9 +61,11 @@ export const SPARE = 15;
 export const pictureOf = (place: Place, id: string, city = 0): string => {
   if (place === 'pointer' && !id) return '/ui/pointer-2x.png';
   if (place === 'hall' && !id) id = `hall-${city}`;
-  const name = !id ? FIRST[place][0] : place === 'hall' || place === 'back' ? id : `${place}-${id}`;
-  return `/ui/${place === 'hall' ? `rooms/${name}-small` : name}.webp`;
+  const name = !id ? FIRST[place][0] : ['wall', 'hall', 'back'].includes(place) ? id : `${place}-${id}`;
+  return `/ui/${place === 'hall' ? `rooms/${name}-small` : place === 'wall' ? `walls/${name}-small` : name}.webp`;
 };
+/** The wall behind your matches, in full. The stylesheet knows how wide each one is, by the id in `data-wall`. */
+export const wallOf = (m: Museum) => `/ui/walls/${m.table.wall || FIRST.wall[0]}.webp`;
 /** The pictures each brush takes its paint from. Van Gogh and Monet for the bamboo one. The other one likes red, and looks for the reddest spot it can reach before it touches down. */
 export const BRUSHES: Record<string, { jars: string[]; red?: boolean }> = {
   brush: { jars: ['sunflowers', 'room.starry-village', 'reaper', 'room.almond-orchard', 'postman', 'sower', 'room.lily-pond', 'room.field-of-crows'] },

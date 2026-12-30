@@ -1,4 +1,4 @@
-import { calm, h } from './dom';
+import { h } from './dom';
 
 // How cards move. A card element holds a "leaf" with a front and, while it turns over, a reverse side.
 // The card itself travels across the screen; the leaf tilts and flips. Keeping the two apart lets a card do both at once.
@@ -13,7 +13,7 @@ export function settle(el: HTMLElement): void { trips.get(el)?.cancel(); trips.d
 /** Fly a card from where it was to where it is now, lifting off the table on the way. */
 export function travel(el: HTMLElement, leaf: HTMLElement, from: DOMRect, ms: number, delay = 0, swing = true): void {
   const to = el.getBoundingClientRect();
-  if (calm.matches || !to.width || !from.width) return;
+  if (!to.width || !from.width) return;
   const [x0, y0] = middle(from), [x1, y1] = middle(to), dx = x0 - x1, dy = y0 - y1, k = from.width / to.width, far = Math.hypot(dx, dy);
   if (far < 2 && Math.abs(k - 1) < 0.02) return;
   const lift = Math.min(1, far / 160), up = Math.min(46, far * 0.16);
@@ -33,7 +33,6 @@ export function travel(el: HTMLElement, leaf: HTMLElement, from: DOMRect, ms: nu
 
 /** Turn a card over: it starts on the side it used to show and ends on its front. */
 export function turn(leaf: HTMLElement, was: HTMLElement, ms: number, delay = 0): void {
-  if (calm.matches) return;
   leaf.querySelector(':scope > .reverse')?.remove();
   was.classList.add('reverse');
   leaf.append(was);
@@ -45,12 +44,11 @@ export function turn(leaf: HTMLElement, was: HTMLElement, ms: number, delay = 0)
 
 /** A card touching down: a small press into the wall. */
 export function land(leaf: HTMLElement): void {
-  if (!calm.matches) leaf.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(.95)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+  leaf.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(.95)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
 }
 
 /** A new picture being painted: strokes run back and forth down a bare canvas until it's covered. */
 export function paintIn(leaf: HTMLElement, ms: number): void {
-  if (calm.matches) return;
   const rows = 6, linen = h('span.linen', null, ...Array.from({ length: rows }, () => h('i')));
   leaf.append(linen);
   [...linen.children].forEach((row, i) => {
@@ -63,7 +61,6 @@ export function paintIn(leaf: HTMLElement, ms: number): void {
 
 /** A card pulled out of shape like warm wax, while its Cost and Power slide past each other into the other's place. */
 export function bend(leaf: HTMLElement, ms: number): void {
-  if (calm.matches) return;
   leaf.animate([
     { transform: 'none' }, { transform: 'scale(1.12,.86) skewX(-9deg)', offset: 0.22 }, { transform: 'scale(.84,1.2) skewX(11deg) rotate(2deg)', offset: 0.5 },
     { transform: 'scale(1.06,.95) skewX(-4deg)', offset: 0.76 }, { transform: 'none' },
@@ -90,7 +87,6 @@ export function ghost(root: HTMLElement, rect: DOMRect, size: number, front: HTM
 export function toss(g: ReturnType<typeof ghost>, show: [number, number], pile: DOMRect, ms: number): Promise<void> {
   const r = g.el.getBoundingClientRect(), [px, py] = middle(pile), [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
   const sx = show[0] - x, sy = show[1] - y;
-  if (calm.matches) { g.el.remove(); return Promise.resolve(); }
   g.leaf.animate([
     { transform: 'rotateX(0deg) rotateY(0deg) skewX(0deg)', offset: 0 }, { transform: 'rotateX(0deg) rotateY(0deg) skewX(0deg)', offset: 0.55 },
     { transform: 'rotateX(38deg) rotateY(-32deg) skewX(14deg)', offset: 0.72 }, { transform: 'rotateX(12deg) rotateY(150deg) skewX(-8deg)', offset: 1 },
@@ -106,7 +102,6 @@ export function toss(g: ReturnType<typeof ghost>, show: [number, number], pile: 
 /** A chosen card: it lifts, then slides into the drawer that was waiting for it. */
 export function stow(g: ReturnType<typeof ghost>, to: DOMRect, ms: number): Promise<void> {
   const r = g.el.getBoundingClientRect(), [px, py] = middle(to), dx = px - r.left - r.width / 2, dy = py - r.top - r.height / 2;
-  if (calm.matches) { g.el.remove(); return Promise.resolve(); }
   return finished(g.el.animate([
     { transform: g.start, opacity: 1, easing: 'cubic-bezier(.2,.8,.3,1)' },
     { transform: 'translate(0px,-26px) scale(1.1) rotate(-2deg)', opacity: 1, offset: 0.34, easing: 'cubic-bezier(.6,0,.5,1)' },
@@ -117,7 +112,6 @@ export function stow(g: ReturnType<typeof ghost>, to: DOMRect, ms: number): Prom
 /** A used Sketch: the sheet lifts off the wall, rolls itself up and slides into the portfolio for good. */
 export function roll(g: ReturnType<typeof ghost>, pile: DOMRect, ms: number): Promise<void> {
   const r = g.el.getBoundingClientRect(), [px, py] = middle(pile), dx = px - r.left - r.width / 2, dy = py - r.top - r.height / 2;
-  if (calm.matches) { g.el.remove(); return Promise.resolve(); }
   g.leaf.animate([
     { transform: 'scaleX(1) skewY(0deg)', filter: 'none', offset: 0 }, { transform: 'scaleX(1.02) skewY(-3deg)', filter: 'none', offset: 0.22, easing: 'cubic-bezier(.6,0,.4,1)' },
     { transform: 'scaleX(.16) skewY(0deg)', filter: 'sepia(.5) brightness(.85)', offset: 0.62 }, { transform: 'scaleX(.16) skewY(0deg)', filter: 'sepia(.6) brightness(.75)', offset: 1 },
@@ -143,7 +137,7 @@ function relax(el: HTMLElement, leaf: HTMLElement): void { leaf.style.transform 
 /** Tilt under the mouse. */
 export function tilt(el: HTMLElement, leaf: HTMLElement): void {
   el.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || calm.matches || el.classList.contains('dragging')) return;
+    if (e.pointerType !== 'mouse' || el.classList.contains('dragging')) return;
     const r = el.getBoundingClientRect();
     pose(el, leaf, -((e.clientY - r.top) / r.height - 0.5) * 20, ((e.clientX - r.left) / r.width - 0.5) * 26);
   });
@@ -163,7 +157,7 @@ export function carry(el: HTMLElement, leaf: HTMLElement, was: DOMRect, x0: numb
   let ax = -24 * (parseFloat(el.style.getPropertyValue('--py')) || 0), ay = 24 * (parseFloat(el.style.getPropertyValue('--px')) || 0);
   let tx = x0, ty = y0, x = x0, y = y0, vx = 0, vy = 0, wx = 0, wy = 0, last = begun, frame = 0;
   const hang = (now: number) => {
-    const t = calm.matches ? 1 : Math.min(1, (now - begun) / 130), s = 1 + 0.16 * (1 - (1 - t) ** 3);
+    const t = Math.min(1, (now - begun) / 130), s = 1 + 0.16 * (1 - (1 - t) ** 3);
     el.style.transform = `translate(${tx - gx * s - hx}px,${ty - gy * s - hy}px) scale(${s})`;
   };
   const step = (now: number) => {
@@ -175,7 +169,6 @@ export function carry(el: HTMLElement, leaf: HTMLElement, was: DOMRect, x0: numb
       wx += ((clamp(-vy / 26, 34) - ax) * 170 - wx * 13) * dt; wy += ((clamp(vx / 26, 38) - ay) * 170 - wy * 13) * dt;
       ax += wx * dt; ay += wy * dt;
     }
-    if (calm.matches) ax = ay = 0;
     hang(now);
     pose(el, leaf, ax, ay, ay * 0.3, clamp(-ay * 0.22, 8));
     frame = requestAnimationFrame(step);

@@ -35,7 +35,9 @@ drink sbed/water-drop
 log lorc/open-book
 arrow delapouite/plain-arrow
 lock lorc/padlock
-check delapouite/check-mark`.split('\n').map((l) => l.split(' '));
+check delapouite/check-mark
+frozen lorc/snowflake-1
+sun lorc/sun`.split('\n').map((l) => l.split(' '));
 const glyphs = {};
 await Promise.all(FROM.map(async ([name, from, turn]) => {
   const r = await fetch(`https://raw.githubusercontent.com/game-icons/icons/master/${from}.svg`);

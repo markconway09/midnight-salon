@@ -45,7 +45,7 @@ for (const r of rows) {
   for (const n of r.names) {
     if (!n) continue;
     if (n.startsWith('met:')) { const o = await (await get('https://collectionapi.metmuseum.org/public/collection/v1/objects/' + n.slice(4)))?.json(); if (o?.isPublicDomain && o.primaryImage) sources[r.id] = { url: o.primaryImage, page: o.objectURL, licence: 'CC0' }; }
-    else if (n.startsWith('aic:')) { const o = (await (await get(`https://api.artic.edu/api/v1/artworks/${n.slice(4)}?fields=image_id,is_public_domain`))?.json())?.data; if (o?.is_public_domain) sources[r.id] = { url: `https://www.artic.edu/iiif/2/${o.image_id}/full/1280,/0/default.jpg`, page: `https://www.artic.edu/artworks/${n.slice(4)}`, licence: 'CC0' }; }
+    else if (n.startsWith('aic:')) { const o = (await (await get(`https://api.artic.edu/api/v1/artworks/${n.slice(4)}?fields=image_id,is_public_domain`))?.json())?.data; if (o?.is_public_domain) sources[r.id] = { url: `https://www.artic.edu/iiif/2/${o.image_id}/full/1686,/0/default.jpg`, page: `https://www.artic.edu/artworks/${n.slice(4)}`, licence: 'CC0' }; }
     else if (info[n]) sources[r.id] = info[n];
     if (sources[r.id]) break;
   }

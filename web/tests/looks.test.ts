@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, PAINTINGS } from '../src/engine/cards';
 import { STARTER_DECKS } from '../src/engine/decks';
-import { type Bought, buyLook, CHOICES, isOpen, isPaid, isUnique, keepOpened, kinds, keepWorn, LEVELS, levelOf, type Look, MENDS, MOVING_COST, type Opened, openLooks, opens, practise, SKETCHES, tidy, TRIO, wardrobe, type Wins } from '../src/ui/looks';
+import { type Bought, buyLook, CHOICES, isOpen, isPaid, isUnique, keepOpened, kinds, keepWorn, LEVELS, levelOf, type Look, MENDS, MOVING_COST, type Opened, openLooks, opens, practise, SKETCHES, STILL_COST, tidy, TRIO, wardrobe, type Wins } from '../src/ui/looks';
 
+/** The borders that reach behind the card. Two of them don't move. */
+const STILL = ['bones', 'fuji'], REACHING = ['aurora', 'foxfires', 'garland', 'great-wave', 'rain-cloud', 'starry', 'wings'], MOVING = ['dragon', 'fire', 'ripple', 'serpent'];
 const deck = STARTER_DECKS[0].cards, ui = (path: string) => existsSync(new URL(`../public/ui/${path}.webp`, import.meta.url));
 
 describe('mastery', () => {
@@ -22,8 +24,9 @@ describe('mastery', () => {
   it('opens the shining gold border last', () => {
     const gold = CHOICES.border.find((c) => c.id === 'shining')!; expect(isOpen(gold, 14)).toBe(false); expect(isOpen(gold, 15)).toBe(true); expect(gold.level).toBe(LEVELS.length - 1);
     LEVELS.slice(1).forEach((l, i) => expect(opens(i + 1).length, l.name).toBeGreaterThan(0));
-    const last = [...CHOICES.border, ...CHOICES.effect].filter((c) => c.level === 5).map((c) => c.id).sort(); expect(last).toEqual(['cosmos', 'dragon', 'fire', 'ripple', 'serpent', 'shining']); expect(opens(5)).toHaveLength(last.length);
+    const last = [...CHOICES.border, ...CHOICES.effect].filter((c) => c.level === 5).map((c) => c.id).sort(); expect(last).toEqual(['shining', 'feathers', ...STILL, ...REACHING, ...MOVING].sort()); expect(opens(5)).toHaveLength(last.length);
     for (const id of ['rocket', 'florins']) expect(CHOICES.effect.find((c) => c.id === id)!.level).toBe(4);
+    for (const id of ['slim-gilt', 'slim-silver', 'slim-ebony']) { const slim = CHOICES.border.find((c) => c.id === id)!; expect(slim.level, id).toBe(2); expect(slim.price, id).toBeUndefined(); }
   });
   it('opens filters and finishes with restorations only, one each, in one order', () => {
     expect(MENDS.map((x) => x.choice.id)).toEqual(['sepia', 'bw', 'cracks', 'moonlit', 'ultraviolet', 'xray', 'varnish', 'gold']); expect(MENDS.map((x) => x.choice.mend)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -52,26 +55,32 @@ describe('mastery', () => {
 
 describe('looks', () => {
   it('have a picture for every border and effect', () => {
-    const moving = ['cosmos', 'dragon', 'fire', 'ripple', 'serpent'];
-    for (const c of CHOICES.border) if (!moving.includes(c.id)) expect(ui(`rim/${c.id}`) && ui(`swatches/${c.id}`), c.id).toBe(true);
+    const moving = MOVING;
+    for (const c of CHOICES.border) if (![...moving, ...STILL, ...REACHING].includes(c.id)) expect(ui(`rim/${c.id}`) && ui(`swatches/${c.id}`), c.id).toBe(true);
     // The moving ones are drawn from pieces, and each needs all of its own.
     const drawn = readFileSync(new URL('../src/ui/live.ts', import.meta.url), 'utf8'), pieces = readdirSync(new URL('../public/ui/live/', import.meta.url)).map((f) => f.replace('.webp', ''));
     for (const id of moving) { expect(CHOICES.border.some((c) => c.id === id), id).toBe(true); expect(drawn.match(/LIVE = \[.*?\]/)![0], id).toContain(`'${id}'`); }
     for (const p of ['cosmos', 'cosmos-stars', 'dragon-body', 'dragon-claw', 'dragon-head', 'fire', 'fire-sparks', 'ripple', 'serpent-body', 'serpent-head']) { expect(pieces, p).toContain(p); expect(drawn, p).toContain(`'${p}'`); }
+    // The ones that reach behind the card have a folder of their own.
+    const deep = readFileSync(new URL('../src/ui/deep.ts', import.meta.url), 'utf8');
+    for (const id of [...STILL, ...REACHING]) expect(deep.match(/DEEP = \[.*?\]/)![0], id).toContain(`'${id}'`);
+    for (const f of readdirSync(new URL('../public/ui/deep/', import.meta.url)).map((x) => x.replace('.webp', ''))) expect(deep.includes(`'${f}'`) || /^(flame|fox)-/.test(f), f).toBe(true);
     expect(ui('finish/cracks')).toBe(true);
     for (const c of CHOICES.effect) expect(ui(`motes/${c.id}`) && ui(`swatches/${c.id}`), c.id).toBe(true);
   });
-  it('cost florins when they move, card by card, once the card is good enough', () => {
+  it('cost florins at the last level, more when they move, card by card, once the card is good enough', () => {
     const of = (id: string) => CHOICES.border.find((c) => c.id === id)!, fire = of('fire'), wins: Wins = { milkmaid: 15, saturn: 14, magpie: 15 }, bought: Bought = {};
     const all = [...CHOICES.border, ...CHOICES.effect, ...CHOICES.filter, ...CHOICES.finish];
-    expect(all.filter((c) => c.price).map((c) => [c.id, c.price]).sort()).toEqual(['cosmos', 'dragon', 'fire', 'ripple', 'serpent'].map((id) => [id, MOVING_COST])); expect(MOVING_COST).toBe(20);
+    expect(all.filter((c) => c.price).map((c) => [c.id, c.price]).sort()).toEqual([...STILL.map((id) => [id, STILL_COST]), ...[...MOVING, ...REACHING].map((id) => [id, MOVING_COST])].sort()); expect([MOVING_COST, STILL_COST]).toEqual([20, 10]);
     expect(isPaid(of('shining'), 'milkmaid', bought), 'gold is free').toBe(true); expect(buyLook(of('shining'), 'milkmaid', wins, bought, 99)).toBe(0);
     expect(buyLook(fire, 'saturn', wins, bought, 99), 'not open yet').toBe(0); expect(buyLook(fire, 'milkmaid', wins, bought, 19), 'too dear').toBe(0); expect(bought).toEqual({});
     expect(buyLook(fire, 'milkmaid', wins, bought, 20)).toBe(20); expect(buyLook(fire, 'milkmaid', wins, bought, 99), 'already yours').toBe(0); expect(bought).toEqual({ milkmaid: ['fire'] });
+    const feathers = CHOICES.effect.find((c) => c.id === 'feathers')!; expect(buyLook(of('bones'), 'milkmaid', wins, bought, 10)).toBe(10); expect(CHOICES.effect.some((c) => c.price), 'effects are free').toBe(false); expect(buyLook(feathers, 'milkmaid', wins, bought, 99)).toBe(0); expect(isPaid(feathers, 'magpie', bought)).toBe(true);
+    const kept: Record<string, Look> = { milkmaid: { border: 'bones', effect: 'feathers' }, magpie: { effect: 'feathers' } }; tidy(kept, { ...wins }, { milkmaid: [...bought.milkmaid] }); expect(kept).toEqual({ milkmaid: { border: 'bones', effect: 'feathers' }, magpie: { effect: 'feathers' } });
     expect(isPaid(fire, 'milkmaid', bought)).toBe(true); expect(isPaid(fire, 'magpie', bought), 'only for that card').toBe(false); expect(isPaid(of('dragon'), 'milkmaid', bought)).toBe(false);
   });
   it('keep a moving border from before they had a price, and drop one that nobody paid for', () => {
-    const looks: Record<string, Look> = { milkmaid: { border: 'dragon', effect: 'petals' }, saturn: { border: 'silver' }, magpie: { border: 'cosmos' } }, wins: Wins = { milkmaid: 20, saturn: 3, magpie: 2 }, bought = keepWorn(looks, wins);
+    const looks: Record<string, Look> = { milkmaid: { border: 'dragon', effect: 'petals' }, saturn: { border: 'silver' }, magpie: { border: 'fire' } }, wins: Wins = { milkmaid: 20, saturn: 3, magpie: 2 }, bought = keepWorn(looks, wins);
     expect(bought).toEqual({ milkmaid: ['dragon'] }); tidy(looks, wins, { ...bought, nobody: ['fire'] }); expect(looks).toEqual({ milkmaid: { border: 'dragon', effect: 'petals' }, saturn: { border: 'silver' } });
     // Snow has turned into rain.
     const old: Record<string, Look> = { milkmaid: { effect: 'snow' } }; tidy(old, wins); expect(old).toEqual({ milkmaid: { effect: 'rain' } });

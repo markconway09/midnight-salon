@@ -104,6 +104,9 @@ describe('the auction', () => {
     m.lots = appraise(m, [lot(A, 3), lot(B, 3)], rare); expect(m.lots.map((x) => x.unique)).toEqual([true, true]); expect(wants(m, m.lots[0])).toBe(true); expect(buy(m, m.lots[0], 99, NOW)).toBe(8);
     expect(m.plates).toEqual([A]); expect(m.up[0]).toMatchObject({ power: 9, fixed: 2 }); m.lots = []; expect(appraise(m, [lot(A, 3)], rare), 'only once').toEqual([lot(A, 3)]);
   });
+  it('leaves you the look of a unique painting when you sell it or it goes away', () => {
+    const v = hung(A, 0), m = museum(v, hung(B, 0)); m.plates = [A]; sell(m, v, NOW); expect(owned(m, A)).toBeUndefined(); expect(m.plates).toEqual([A]);
+  });
   it('keeps a unique painting until you buy it', () => {
     const m = museum(null); m.lots = [{ ...lot(A, 3), unique: true }, lot(B, 2)]; const next = () => { m.lots = appraise(m, [lot(A, 8)], () => 1 - 0.5 / RARE); m.sold = ''; };
     next(); expect(m.lots).toEqual([{ ...lot(A, 3), unique: true, kept: true }, lot(A, 8)]); expect(buy(m, m.lots[1], 99, NOW)).toBe(13); expect(m.lots.map((x) => took(m, x))).toEqual([false, true]);
@@ -137,7 +140,7 @@ describe('the wall', () => {
 });
 
 describe('rivals and cities', () => {
-  it('there’s a painting that brings every one of the 75', () => { const all = new Set(PAINTINGS.flatMap((c) => drawnBy(c.id))); expect(STARTER_DECKS.filter((d) => !all.has(d.id)).map((d) => d.id)).toEqual([]); expect(CITIES.at(-1)!.rivals).toBe(STARTER_DECKS.length); });
+  it('there’s a painting that brings every one of the 79', () => { const all = new Set(PAINTINGS.flatMap((c) => drawnBy(c.id))); expect(STARTER_DECKS.filter((d) => !all.has(d.id)).map((d) => d.id)).toEqual([]); expect(CITIES.at(-1)!.rivals).toBe(STARTER_DECKS.length); });
   it('come about every four hours, three at most, the ones you haven’t beaten first', () => {
     const m = museum(hung(A, 0)); m.beaten = drawnBy(A).slice(1); expect(pass(m, NOW + 3 * HOUR).guests).toEqual([]); expect(pass(m, NOW + 5 * HOUR).guests).toEqual(drawnBy(A).slice(0, 1));
     pass(m, NOW + 500 * HOUR); expect(m.door.length).toBeLessThanOrEqual(WAITING); expect(new Set(m.door).size).toBe(m.door.length);

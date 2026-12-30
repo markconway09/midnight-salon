@@ -1,12 +1,13 @@
-import { calm, h } from './dom';
+import { h } from './dom';
+import { able, type Actor, type Brush, Easel, enter, headStart, layer, load, place, program, refresh, setUp, sourceOf, type Studio } from './stage';
 
 // Borders that move and don't keep to the card's rectangle. Each is a strip cut from a painting (tools/looks.mjs) and laid along a line around the card.
-// The graphics card bends all of them in one go on a hidden sheet, and every card gets its piece of that sheet, so a full table costs about as much as one card.
-// The name plate of a unique painting is painted on the same sheet. Everything here is measured on a card of 360 by 480.
+// The graphics card bends them on a sheet in stage.ts. The name plate of a unique painting is painted there too, and so are the skies of the borders in deep.ts.
+// Everything here is measured on a card of 360 by 480.
 
 type P = [number, number];
 const W = 360, H = 480;
-export const LIVE = ['ripple', 'serpent', 'dragon', 'cosmos', 'fire'] as const;
+export const LIVE = ['ripple', 'serpent', 'dragon', 'fire'] as const;
 export type Live = (typeof LIVE)[number];
 export const isLive = (id?: string): id is Live => (LIVE as readonly string[]).includes(id!);
 
@@ -84,7 +85,7 @@ const from = (ring: P[], test: (p: P) => boolean) => ring.findIndex(test);
 
 /** What part of the card's surroundings a picture shows: left, top, width and height. */
 export type View = [number, number, number, number];
-interface Model { shape: Shape; pics: string[]; wave: number; speed: number; kind: 0 | 1 | 2 | 3 | 4; view: View }
+interface Model { shape: Shape; pics: string[]; wave: number; speed: number; kind: 0 | 1 | 3 | 4 | 5 | 6; view: View }
 
 /** The snake: its tail comes off the right side, the body goes all the way round, and the head comes over the top right corner. Lying close, the head rests on the picture. */
 function serpent(close: boolean): Model {
@@ -127,30 +128,32 @@ function ripple(): Model {
   s.strip(a, a, { part: 0, half: () => 13.5, reach: () => 8, u: (f) => f * 4 });
   return { shape: s, pics: ['ripple'], wave: (12 * 2 * Math.PI) / a.length, speed: 1.7, kind: 1, view: [-28, -28, W + 56, H + 64] };
 }
-/** The wind and the stars, in every colour, with a light that goes round. */
-function cosmos(): Model {
-  const s = new Shape(), p = edge(-6, 46), a = walk([...p, p[0]]);
-  s.strip(a, a, { part: 0, half: () => 44, reach: () => 0, u: (f) => f });
-  return { shape: s, pics: ['cosmos', 'cosmos-stars'], wave: 0, speed: 0, kind: 2, view: [-40, -40, W + 80, H + 80] };
-}
 /** Flames all round the edge. They climb whichever side they're on, so they stand up from the top and lick over the bottom of the picture. Lying close, they're lower. */
 function fire(close: boolean): Model {
   const s = new Shape(), view: View = close ? [-26, -58, W + 52, H + 80] : [-40, -112, W + 80, H + 146];
   s.sheet(view);
   return { shape: s, pics: ['fire', 'fire-sparks'], wave: close ? 46 : 84, speed: close ? 8 : 11, kind: 3, view };
 }
-/** The name plate of a unique painting, or the whole page of a Sketch: the wind of the cosmos in pale colours, on a flat sheet as large as that. */
+/** The name plate of a unique painting, or the whole page of a Sketch: the wind of the *Starry Night* in pale colours, on a flat sheet as large as that. */
 function plate(): Model {
   const s = new Shape(), view: View = [0, 0, 1, 1];
   s.sheet(view);
   return { shape: s, pics: ['cosmos'], wave: 0, speed: 0, kind: 4, view };
 }
 const PLATE = plate();
-const MODELS: Record<Live, (close: boolean) => Model> = { serpent, dragon, ripple, cosmos, fire };
+/** The skies that borders in deep.ts have behind the card: Van Gogh's wind in his own blues, and the cosmos streaming out in every colour. `wave` is how much closer they lie on a small card. */
+function heaven(pics: string[], kind: 5 | 6): Model {
+  const s = new Shape(), view: View = [-160, -160, W + 320, H + 320];
+  s.sheet(view);
+  return { shape: s, pics, wave: 1, speed: 0, kind, view };
+}
+const SKIES = { starry: heaven(['cosmos', 'cosmos-stars', 'starry-wind'], 5), aurora: heaven(['cosmos', 'cosmos-stars'], 6) };
+export type Sky = keyof typeof SKIES;
+const MODELS: Record<Live, (close: boolean) => Model> = { serpent, dragon, ripple, fire };
 const models = new Map<string, Model>();
 const modelOf = (id: Live, close: boolean) => { const k = id + (close && (id === 'serpent' || id === 'dragon' || id === 'fire')); if (!models.has(k)) models.set(k, MODELS[id](close)); return models.get(k)!; };
 /** The most telling bit of each, for the little pictures in the Studio. */
-export const CLOSE_UP: Record<Live, View> = { serpent: [308, -58, 128, 128], dragon: [88, -138, 176, 176], ripple: [-20, -20, 84, 84], cosmos: [-34, -34, 104, 104], fire: [-34, -96, 132, 132] };
+export const CLOSE_UP: Record<Live, View> = { serpent: [308, -58, 128, 128], dragon: [88, -138, 176, 176], ripple: [-20, -20, 84, 84], fire: [-34, -96, 132, 132] };
 
 // ---- drawing --------------------------------------------------------------------------------------
 
@@ -180,25 +183,19 @@ vec3 pale(float at, float strong, float light) {
   vec3 c = vec3(4.0767416621 * q.x - 3.3077115913 * q.y + .2309699292 * q.z, -1.2684380046 * q.x + 2.6097574011 * q.y - .3413193965 * q.z, -.0041960863 * q.x - .7034186147 * q.y + 1.7076147010 * q.z);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
+/** How far round the card a point is, from 0 to 1, clockwise from the top left. */
+float along(vec2 p) {
+  float r = 46., c = r * 1.5707963; vec2 a = vec2(180. - r, 240. - r), q = p - vec2(180., 240.); float s;
+  if (abs(q.x) <= a.x && (abs(q.y) > a.y || abs(q.y) / 240. > abs(q.x) / 180.)) s = q.y < 0. ? q.x + a.x : 3. * a.x + 2. * c + 2. * a.y - q.x;
+  else if (abs(q.y) <= a.y) s = q.x > 0. ? 2. * a.x + c + q.y + a.y : 4. * a.x + 3. * c + 3. * a.y - q.y;
+  else if (q.x > 0. && q.y < 0.) s = 2. * a.x + r * atan(q.x - a.x, -q.y - a.y);
+  else if (q.x > 0.) s = 2. * a.x + c + 2. * a.y + r * atan(q.y - a.y, q.x - a.x);
+  else if (q.y > 0.) s = 4. * a.x + 2. * c + 2. * a.y + r * atan(-q.x - a.x, q.y - a.y);
+  else s = 4. * a.x + 3. * c + 4. * a.y + r * atan(-q.y - a.y, -q.x - a.x);
+  return s / (4. * (a.x + a.y) + 4. * c);
+}
 vec4 pic(float bias) { return part < .5 ? texture(one, uv, bias) : part < 1.5 ? texture(two, uv, bias) : texture(three, uv, bias); }
 void main() {
-  if (kind == 2) {
-    // Two layers of painted wind blow round at different speeds and push the light about.
-    float turn = 6.2831853, u = uv.x;
-    float wind = texture(one, vec2(u * 4. - t * .035, .5 + side * .3 + .05 * sin(u * turn * 3. + t * .6))).r, gust = texture(one, vec2(u * 2. + t * .022 + .37, .5 - side * .4)).r;
-    float mid = side + .09 * sin(u * turn * 5. - t * .9) + .06 * sin(u * turn * 8. + t * .7) + (gust - .5) * .2, off = abs(mid);
-    // The rainbow goes round once every twenty seconds, and each brushstroke is a shade of its own.
-    vec3 hue = .5 + .5 * cos(turn * (u * 2. - t * .05 + (wind - .5) * .3 + vec3(0., .37, .67)));
-    hue = mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, .78) * vec3(1., .86, 1.08);
-    float beat = .5 + .5 * sin(t * 1.4), run = pow(.5 + .5 * cos(turn * (u - t * .09)), 12.) + pow(.5 + .5 * cos(turn * (u - t * .09 + .5)), 12.);
-    float core = smoothstep(.4, .16, off), halo = pow(max(0., 1. - off), 3.) * (1. - smoothstep(.75, 1., abs(side))), paint = smoothstep(.16, .82, wind * .72 + gust * .4);
-    vec4 star = texture(two, card / vec2(130., 173.) + vec2(t * .01, -t * .007));
-    float glint = star.a * smoothstep(.8, .2, off) * (.5 + .5 * sin(t * 2.1 + card.x * .11 + card.y * .07));
-    vec3 col = mix(vec3(.05, .035, .15), hue * (.95 + .5 * run + .2 * beat), paint) + vec3(.9, .92, 1.) * pow(paint, 6.) * (.16 + .5 * run);
-    col = col * core + hue * halo * (.34 + .34 * beat + .6 * run) * (1. - core * .6) + star.rgb * glint * 1.5;
-    ink = vec4(col, clamp(max(core * .97, halo * (.32 + .22 * beat)) + glint * .6, 0., 1.));
-    return;
-  }
   if (kind == 3) {
     // Arcimboldo's brushstrokes climb past in three sizes, and pull the flames apart into tongues.
     vec2 p = card;
@@ -225,12 +222,37 @@ void main() {
     return;
   }
   if (kind == 4) {
-    // The same two layers of wind as the cosmos, larger on a whole page. Every brushstroke is a shade of its own, and a light runs along them.
+    // Two layers of painted wind blow past each other, larger on a whole page. Every brushstroke is a shade of its own, and a light runs along them.
     vec2 p = uv * size; float grow = size.y > 200. ? .48 : 1., x = p.x * grow, mid = (p.y - size.y * .5) * grow;
     float wind = texture(one, vec2(x / 430. - t * .035 * grow, .5 + mid / 210. + .05 * sin(x / 57. + t * .6))).r, gust = texture(one, vec2(x / 760. + t * .022 * grow + .37, .5 - mid / 150.)).r;
     float run = pow(.5 + .5 * cos(6.2831853 * (p.x / 620. - t * .11 + (wind - .5) * .12)), 10.), paint = smoothstep(.12, .85, wind * .72 + gust * .4);
     vec3 col = pale(p.x / 520. + p.y / 900. - t * .055 + (wind - .5) * .2 + (gust - .5) * .08, .104, .85);
     ink = vec4(min(col * (.88 + .19 * paint) + vec3(.13, .125, .12) * run * (.4 + .6 * paint), 1.), 1.);
+    return;
+  }
+  if (kind == 5) {
+    // Van Gogh's own wind follows the border, and wisps of it come loose on the outside. Two sheets of the painting blow past each other, and the lighter brushstrokes stay on top.
+    float turn = 6.2831853, u = along(card), d = max(rim(card), 0.) * wave + min(rim(card), 0.), bow = .035 * sin(u * turn * 3. + t * .35);
+    float g = texture(one, vec2(u * 4. + t * .014 + .37, .5 - d / 90.)).r, fine = texture(one, vec2(u * 10. - t * .03, .3 + d / 60.)).r;
+    vec3 near = texture(three, vec2(u * 4. - t * .012, .47 + d / 150. + bow)).rgb, over = texture(three, vec2(u * 6. + t * .009 + .45, .62 - d / 120. - bow)).rgb;
+    vec3 col = mix(near, max(near, over), .55) * (.86 + .5 * g); col = mix(col, col * vec3(.55, .72, 1.12), .35);
+    float edge = d + (g - .5) * 20. + (fine - .5) * 9., body = smoothstep(11., 6., edge), wisp = smoothstep(.6, .8, g * .7 + fine * .4) * smoothstep(40., 12., d);
+    float a = clamp(max(body, wisp * .8), 0., 1.), air = exp(-max(d, 0.) / 17.) * .5 * smoothstep(70., 45., d);
+    ink = vec4(col * a + vec3(.1, .24, .62) * air * (1. - a), clamp(a + air * .5 * (1. - a), 0., 1.));
+    return;
+  }
+  if (kind == 6) {
+    // The painted wind streams outwards from under the card in two layers and thins out into wisps, and every wisp is a colour of its own.
+    float turn = 6.2831853, u = along(card), d = max(rim(card), 0.) * wave, beat = .5 + .5 * sin(t * .9), f = d / (104. + 10. * sin(t * .6 + u * turn * 2.));
+    float wind = texture(one, vec2(u * 4. - t * .016, d / 210. - t * .045 + .06 * sin(u * turn * 3. + t * .4))).r, gust = texture(one, vec2(u * 6. + t * .013 + .3, d / 130. - t * .075 + .4)).r, fine = texture(one, vec2(u * 10. - t * .02, d / 70. - t * .11)).r;
+    float smoke = wind * .5 + gust * .38 + fine * .2, a = smoothstep(.02, .62, (1. - f) * .98 + (smoke - .54) * 1.5 - .16) * smoothstep(1.12, .62, f);
+    vec3 hue = .5 + .5 * cos(turn * (u * 2. + d / 330. - t * .05 + (smoke - .5) * .42 + vec3(0., .37, .67)));
+    hue = mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, .86) * vec3(1.02, .88, 1.1);
+    float run = pow(.5 + .5 * cos(turn * (u - t * .07)), 10.) + pow(.5 + .5 * cos(turn * (u - t * .07 + .5)), 10.), paint = smoothstep(.24, .78, smoke);
+    vec3 col = mix(vec3(.05, .03, .15), hue * (1. + .35 * run), paint) + vec3(.95, .95, 1.) * pow(paint, 7.) * (.2 + .4 * run) + hue * exp(-d / 13.) * (.4 + .25 * beat + .4 * run);
+    vec4 star = texture(two, card / vec2(150., 200.) + vec2(t * .006, -t * .009));
+    float glint = star.a * smoothstep(1.05, .35, f) * (.35 + .65 * pow(.5 + .5 * sin(t * 1.7 + card.x * .09 + card.y * .06), 2.)), mist = pow(max(0., 1. - f), 2.4) * .34;
+    ink = vec4(col * a + hue * mist * (1. - a) + star.rgb * glint * 1.25, clamp(max(a * .97, mist * .8) + glint * .7, 0., 1.));
     return;
   }
   vec4 p = pic(0.);
@@ -251,47 +273,39 @@ void main() {
 }`;
 
 interface Drawn { vao: WebGLVertexArrayObject; count: number }
-interface Studio { sheet: HTMLCanvasElement; gl: WebGL2RenderingContext; at: Record<string, WebGLUniformLocation | null>; meshes: Map<Model, Drawn>; prints: Map<string, WebGLTexture | null> }
-let studio: Studio | null | undefined;
-
-/** The hidden sheet everything is drawn on. Null if this computer can't. */
-function open(): Studio | null {
-  if (studio !== undefined) return studio;
-  const sheet = h('canvas'), gl = sheet.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
-  if (!gl) return (studio = null);
-  const prog = gl.createProgram()!;
-  for (const [kind, text] of [[gl.VERTEX_SHADER, BEND], [gl.FRAGMENT_SHADER, PAINT]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
-  ['a', 'b', 'c', 'd'].forEach((n, i) => gl.bindAttribLocation(prog, i, n));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error('Moving borders can’t be drawn:', gl.getProgramInfoLog(prog), ...gl.getAttachedShaders(prog)!.map((s) => gl.getShaderInfoLog(s))); return (studio = null); }
-  gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
-  const at = Object.fromEntries(['view', 't', 'wave', 'speed', 'shadow', 'kind', 'size', 'one', 'two', 'three'].map((n) => [n, gl.getUniformLocation(prog, n)]));
-  gl.uniform1i(at.one, 0); gl.uniform1i(at.two, 1); gl.uniform1i(at.three, 2);
-  // The graphics card can be taken away, for instance when the computer wakes up. Then everything starts again on a new sheet.
-  sheet.addEventListener('webglcontextlost', () => { if (studio?.sheet !== sheet) return; studio = undefined; for (const i of shown) i.stale = true; });
-  return (studio = { sheet, gl, at, meshes: new Map(), prints: new Map() });
+/** What a sheet needs to know for everything in here. */
+interface Kit { gl: WebGL2RenderingContext; prog: WebGLProgram; at: Record<string, WebGLUniformLocation | null>; meshes: Map<Model, Drawn>; prints: Map<string, WebGLTexture> }
+function kit({ gl, extras }: Studio): Kit | null {
+  let k = extras.get('live') as Kit | null | undefined;
+  if (k === undefined) {
+    const prog = program(gl, BEND, PAINT, ['a', 'b', 'c', 'd']); k = null;
+    if (prog) {
+      const at = Object.fromEntries(['view', 't', 'wave', 'speed', 'shadow', 'kind', 'size', 'one', 'two', 'three'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      gl.useProgram(prog); gl.uniform1i(at.one, 0); gl.uniform1i(at.two, 1); gl.uniform1i(at.three, 2);
+      k = { gl, prog, at, meshes: new Map(), prints: new Map() };
+    }
+    extras.set('live', k);
+  }
+  return k;
 }
-/** A picture on the graphics card, or null while it's still on its way. */
-function print(s: Studio, name: string): WebGLTexture | null {
-  if (s.prints.has(name)) return s.prints.get(name)!;
-  s.prints.set(name, null);
-  const img = new Image();
-  img.src = `./ui/live/${name}.webp`;
-  void img.decode().then(() => {
-    if (studio !== s) return;
-    const { gl } = s, x = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    const over = /head|claw/.test(name) ? gl.CLAMP_TO_EDGE : /stars|fire/.test(name) ? gl.REPEAT : gl.MIRRORED_REPEAT;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, over); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, over === gl.REPEAT || /^cosmos$/.test(name) ? over : gl.CLAMP_TO_EDGE);
-    s.prints.set(name, x);
-    for (const i of shown) i.stale = true;
-    stir();
-  }, () => {});
-  return null;
+const pictures = new Map<string, { img: HTMLImageElement; ready: boolean }>();
+/** Whether a picture is there. If it isn't, it's on its way from now on. */
+function here(name: string): boolean {
+  let p = pictures.get(name);
+  if (!p) { const x = { img: load(`./ui/live/${name}.webp`, () => { x.ready = true; refresh(); }), ready: false }; p = x; pictures.set(name, x); }
+  return p.ready;
 }
-function mesh({ gl, meshes }: Studio, m: Model): Drawn {
+function print({ gl, prints }: Kit, name: string): WebGLTexture {
+  const had = prints.get(name); if (had) return had;
+  const x = gl.createTexture()!, over = /head|claw/.test(name) ? gl.CLAMP_TO_EDGE : /stars|fire/.test(name) ? gl.REPEAT : gl.MIRRORED_REPEAT;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceOf(pictures.get(name)!.img)); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, over); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, over === gl.REPEAT || /^cosmos$|wind/.test(name) ? over : gl.CLAMP_TO_EDGE);
+  prints.set(name, x);
+  return x;
+}
+function mesh({ gl, meshes }: Kit, m: Model): Drawn {
   const have = meshes.get(m);
   if (have) return have;
   const vao = gl.createVertexArray()!;
@@ -303,103 +317,47 @@ function mesh({ gl, meshes }: Studio, m: Model): Drawn {
   meshes.set(m, d);
   return d;
 }
-
-interface Item { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; id: Live | 'plate'; zoom: boolean; model: Model; view: View; /** How large a name plate is. */ size: P; w: number; h: number; lag: number; stale: boolean; card: HTMLElement | null; listed: boolean; seen: boolean }
-const items = new WeakMap<Element, Item>(), shown = new Set<Item>();
-/** The most pixels the sheet may have. A wall full of dragons is drawn a little coarser instead of slowing down. */
-const MOST = 9e6, WIDE = 4096;
-
-/** Draw these cards' borders as they are at this moment. */
-function paint(list: Item[], now: number): void {
-  const s = open();
-  if (!s) return;
-  const { gl, at, sheet } = s, area = list.reduce((n, i) => n + i.w * i.h, 0), k = Math.min(1, Math.sqrt(MOST / Math.max(1, area)));
-  // Tall ones first, in rows.
-  const cells = list.map((i) => ({ i, w: Math.ceil(i.w * k), h: Math.ceil(i.h * k), x: 0, y: 0 })).sort((a, b) => b.h - a.h), row = Math.min(WIDE, Math.max(cells[0].w, Math.ceil(Math.sqrt(area) * k * 1.3)));
-  let x = 0, y = 0, tall = cells[0].h, wide = 0;
-  for (const c of cells) { if (x + c.w > row) { x = 0; y += tall; tall = c.h; } c.x = x; c.y = y; x += c.w; wide = Math.max(wide, x); }
-  tall += y;
-  // Growing the sheet is slow, so it only shrinks when it's far too large.
-  if (sheet.width < wide || sheet.height < tall || sheet.width * sheet.height > 3 * wide * tall) { sheet.width = wide; sheet.height = tall; }
-  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-  let last: Model | null = null, count = 0;
-  for (const c of cells.slice().sort((a, b) => a.i.id.localeCompare(b.i.id))) {
-    const m = c.i.model, pics = m.pics.map((n) => print(s, n));
-    if (pics.some((p) => !p)) continue;
-    if (m !== last) {
-      const d = mesh(s, m);
-      gl.bindVertexArray(d.vao); count = d.count; last = m;
-      pics.forEach((p, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, p); });
-      gl.uniform1f(at.wave, m.wave); gl.uniform1f(at.speed, m.speed); gl.uniform1i(at.kind, m.kind);
-    }
-    gl.viewport(c.x, sheet.height - c.y - c.h, c.w, c.h); gl.scissor(c.x, sheet.height - c.y - c.h, c.w, c.h);
-    gl.uniform4fv(at.view, c.i.view); gl.uniform2fv(at.size, c.i.size); gl.uniform1f(at.t, calm.matches ? 0 : now / 1000 - c.i.lag);
-    for (const shadow of m.kind >= 2 ? [0] : [1, 0]) { gl.uniform1f(at.shadow, shadow); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); }
-    c.i.stale = false;
-  }
-  for (const { i, x, y, w, h: tall } of cells) {
-    if (i.cv.width !== i.w || i.cv.height !== i.h) { i.cv.width = i.w; i.cv.height = i.h; i.c.globalCompositeOperation = 'copy'; }
-    i.c.drawImage(sheet, x, y, w, tall, 0, 0, i.w, i.h);
-  }
+/** Put one of these on the easel, seen through this `view`. Once its pictures are there it says yes. */
+function show(c: Brush, m: Model, view: View, t: number, { size = [W, H], wave = m.wave }: { size?: P; wave?: number } = {}): boolean {
+  if (m.pics.map(here).includes(false)) return false;
+  if (c instanceof Easel) c.own((s) => {
+    const k = kit(s); if (!k) return;
+    const { gl, at } = k, d = mesh(k, m), prints = m.pics.map((n) => print(k, n));
+    gl.useProgram(k.prog); gl.bindVertexArray(d.vao);
+    prints.forEach((p, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, p); });
+    gl.uniform1f(at.wave, wave); gl.uniform1f(at.speed, m.speed); gl.uniform1i(at.kind, m.kind); gl.uniform4fv(at.view, view); gl.uniform2fv(at.size, size); gl.uniform1f(at.t, t);
+    for (const shadow of m.kind >= 2 ? [0] : [1, 0]) { gl.uniform1f(at.shadow, shadow); gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_SHORT, 0); }
+  });
+  return true;
 }
-
-let frame = 0, before = 0;
-/** Cards in a long list keep still until you point at them. */
-const resting = (i: Item) => calm.matches || (i.listed && !i.card!.matches(':hover, :focus-visible'));
-function tick(now: number): void {
-  frame = 0;
-  if (!shown.size) return;
-  // Fast screens don't need every frame.
-  if (now - before < 1000 / 125) { frame = requestAnimationFrame(tick); return; }
-  const dt = (now - before) / 1000, go: Item[] = [];
-  before = now;
-  for (const i of shown) {
-    if (!i.cv.isConnected) { shown.delete(i); continue; }
-    if (!i.seen) continue;
-    // Something that was still picks up where it stopped.
-    if (resting(i)) { i.lag += dt; if (!i.stale) continue; }
-    go.push(i);
-  }
-  if (go.length) paint(go, now);
-  frame = requestAnimationFrame(tick);
-}
-function stir(): void { if (!frame && shown.size) { before = performance.now(); frame = requestAnimationFrame(tick); } }
-
-/** Finds out how large a border is, which way it should lie, and when its card comes and goes. It runs before the screen is drawn, so a card never appears without its border. */
-const sizes = new ResizeObserver((list) => {
-  const fresh: Item[] = [];
-  for (const { target, contentRect: r } of list) {
-    const i = items.get(target)!, cv = i.cv;
-    if (!r.width || !cv.isConnected) { shown.delete(i); continue; }
-    i.card = cv.closest<HTMLElement>('.card, .look'); i.listed = !!i.card?.closest('.grid');
-    if (i.id !== 'plate') { i.model = modelOf(i.id, !i.zoom && !i.card?.classList.contains('big')); i.view = i.zoom ? CLOSE_UP[i.id] : i.model.view; }
-    const flat = i.id === 'plate', [x, y, w, tall] = flat ? [0, 0, r.width, r.height] as View : i.view, k = (flat ? 1 : i.zoom ? r.width / w : r.width / W) * Math.min(2, devicePixelRatio);
-    if (flat) { const u = W / (cv.closest<HTMLElement>('.face')?.offsetWidth || r.width); i.size = [r.width * u, r.height * u]; }
-    i.w = Math.max(1, Math.round(w * k)); i.h = Math.max(1, Math.round(tall * k)); i.stale = true;
-    cv.style.cssText = flat ? 'width:100%;height:100%' : i.zoom ? 'inset:0;width:100%;height:100%' : `left:${(x / W) * 100}%;top:${(y / H) * 100}%;width:${(w / W) * 100}%;height:${(tall / H) * 100}%`;
-    if (!shown.has(i)) { shown.add(i); eyes.observe(target); }
-    fresh.push(i);
-  }
-  if (fresh.length) paint(fresh, performance.now());
-  stir();
-});
-const eyes = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) items.get(target)!.seen = isIntersecting; }, { rootMargin: '80px' });
+/** Paint the sky behind a card, on a canvas that shows this `view` of its surroundings. Once its pictures are there it says yes. */
+export const sky = (c: Brush, id: Sky, view: View, t: number, closer: number): boolean => show(c, SKIES[id], view, t, { wave: closer });
+/** Whether this computer can paint a sky at all, and with that its pictures are on their way. */
+export function skyReady(id: Sky): boolean { const can = able(); if (can) SKIES[id].pics.forEach(here); return can; }
 
 /** Paint something that moves on a canvas in this element from now on. */
-function keep(el: HTMLElement, id: Live | 'plate', model: Model, whose: string, zoom = false): HTMLElement {
-  const cv = h('canvas');
-  el.append(cv);
-  items.set(el, { cv, c: cv.getContext('2d')!, id, zoom, model, view: model.view, size: [W, H], w: 1, h: 1, lag: -([...whose].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 977, 7) / 9), stale: true, card: null, listed: false, seen: true });
-  sizes.observe(el);
+function keep(el: HTMLElement, id: Live | 'plate', whose: string, zoom = false): HTMLElement {
+  const flat = id === 'plate'; let model = flat ? PLATE : modelOf(id, true), view = model.view, size: P = [W, H];
+  const l = layer((c, t) => show(c, model, view, t, { size })), a: Actor = { layers: [l], moves: true, lag: headStart(whose, 9), stale: true, card: null, listed: false, seen: true };
+  el.append(l.cv);
+  enter(el, a, (r) => {
+    a.listed = !!a.card?.closest('.grid');
+    if (!flat) { model = modelOf(id, !zoom && !a.card?.classList.contains('big')); view = zoom ? CLOSE_UP[id] : model.view; }
+    const [x, y, w, tall] = flat ? [0, 0, r.width, r.height] as View : view, k = (flat ? 1 : zoom ? r.width / w : r.width / W) * Math.min(2, devicePixelRatio);
+    // How large a name plate is for its card.
+    if (flat) { const u = W / (el.closest<HTMLElement>('.face')?.offsetWidth || r.width); size = [r.width * u, r.height * u]; }
+    place(l, w * k, tall * k, flat || zoom ? [0, 0, 1, 1] : [x / W, y / H, w / W, tall / H]);
+  });
   return el;
 }
 /** The colours that move behind the name of a unique painting. Without a graphics card, the plate keeps the still ones it has from the stylesheet. */
-export const sheen = (whose = ''): HTMLElement | null => (open() ? keep(h('span.sheen', { 'aria-hidden': 'true' }), 'plate', PLATE, whose) : null);
+export const sheen = (whose = ''): HTMLElement | null => (able() ? keep(h('span.sheen', { 'aria-hidden': 'true' }), 'plate', whose) : null);
+/** Without a graphics card there's still a golden frame. */
+export const plain = () => h('span.rim', { style: 'background-image:url(./ui/rim/shining.webp)', 'aria-hidden': 'true' });
 /** A moving border for a card, or with `zoom` a close look at its best bit. It goes where the card's rim goes. `whose` keeps two cards with the same border from moving as one. */
 export function creature(id: Live, whose = '', zoom = false): HTMLElement {
-  // Without a graphics card there's still a golden frame.
-  if (!open()) return h('span.rim', { style: 'background-image:url(./ui/rim/shining.webp)', 'aria-hidden': 'true' });
-  return keep(h(`span.rim.live.l-${id}` as 'span', { 'aria-hidden': 'true' }), id, modelOf(id, true), whose, zoom);
+  if (!able()) return plain();
+  return keep(h(`span.rim.live.l-${id}` as 'span', { 'aria-hidden': 'true' }), id, whose, zoom);
 }
 /** A copy of a card as it looks now, with its moving parts standing still. */
 export function still(el: Element): HTMLElement {
@@ -409,6 +367,7 @@ export function still(el: Element): HTMLElement {
 }
 /** Get the pictures and the graphics card ready before the first card that needs them is on screen: the names of borders, and `plate` for a unique painting. */
 export function warm(ids: Iterable<string | undefined>): void {
-  const all = [...new Set(ids)], need = [...all.filter(isLive).map((id) => modelOf(id, true)), ...(all.includes('plate') ? [PLATE] : [])], s = need.length ? open() : null;
-  if (s) for (const m of need) for (const n of m.pics) print(s, n);
+  const all = [...new Set(ids)], need = [...all.filter(isLive).map((id) => modelOf(id, true)), ...(all.includes('plate') ? [PLATE] : [])];
+  if (need.length && able()) for (const m of need) m.pics.forEach(here);
+  if (all.some((id) => id)) setUp();
 }

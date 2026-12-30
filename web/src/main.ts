@@ -26,7 +26,7 @@ import { pass } from './ui/idle';
 import { applyTable, cameWhileAway, museumScreen } from './ui/museum';
 import { setLanguage } from './ui/language';
 import { onNewTexts } from './ui/options';
-import { hallOf } from './ui/prizes';
+import { hallOf, wallOf } from './ui/prizes';
 import { introduce, pathAfter } from './ui/onboard';
 import { meetDrafter, meetRival } from './ui/rivals';
 import { leaveShelf, shelvesScreen } from './ui/shelves';
@@ -34,8 +34,10 @@ import { studioScreen } from './ui/studio';
 import { listenToControls } from './ui/noises';
 import { music, sound } from './ui/sound';
 import { dealDeck, RANDOM, save, store } from './ui/store';
+import { fetchDeep } from './ui/deep';
 import { warm } from './ui/live';
 import { tutor, tutorialDeck, tutorialTable } from './ui/tutorial';
+import { readyDrapes } from './ui/drape';
 import { curtainTo, walkTo, watchSteps } from './ui/walk';
 import { startWindow } from './ui/window';
 
@@ -186,14 +188,15 @@ const goOn = () => { pass(store.museum); save(); };
 setInterval(goOn, 60_000);
 addEventListener('pagehide', goOn);
 takeUpBrush();
+fetchDeep(Object.values(store.looks).map((l) => l.border));
 warm([...Object.values(store.looks).map((l) => l.border), Object.values(store.looks).some((l) => l.plate) || store.museum.lots.some((x) => x.unique) ? 'plate' : undefined]);
 startWindow();
 watchSteps();
 // Only cards are carried, and they have a way of their own. The browser would drag links and pictures about.
 document.addEventListener('dragstart', (e) => e.preventDefault());
-// The rooms behind the menus are fetched while you look at the first one, so the next is there when you walk in.
+// The rooms behind the menus and the wall of your matches are fetched while you look at the first one, so the next is there when you walk in.
 const rooms: HTMLImageElement[] = [];
-setTimeout(() => { for (const n of ['play', 'library', 'draft', 'studio', 'compendium'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); } }, 500);
+setTimeout(() => { void readyDrapes(); for (const n of ['play', 'library', 'draft', 'studio', 'compendium'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum), wallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); } }, 500);
 watchRightClicks(stepBack);
 watchKeywords();
 listenToControls();

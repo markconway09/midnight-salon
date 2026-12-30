@@ -56,7 +56,7 @@ export interface Museum {
 }
 export const newMuseum = (): Museum => ({
   name: 'My museum', city: 0, up: [null], depot: [], had: [], plates: [], lots: [], from: '', sold: '', fresh: false, soldi: 0, box: 0, emptied: 0, at: 0, visitors: 0, boosts: [], double: 0, fixes: 0, raised: { day: '', n: 0 },
-  door: [], knock: KNOCK, beaten: [], past: [], requests: [], prizes: [], table: { candle: '', watch: '', cloth: '', hall: '', back: '', pointer: '' },
+  door: [], knock: KNOCK, beaten: [], past: [], requests: [], prizes: [], table: { candle: '', watch: '', cloth: '', wall: '', hall: '', back: '', pointer: '' },
 });
 
 // ---- museums from before ----------------------------------------------------------------------------
@@ -162,7 +162,10 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
     bestRoom: dawn ? Math.max(...totals.map((t) => t[me] - t[1 - me])) : 0,
   };
   const lines: [string, number][] = [];
+  // The Genie can have been wished for florins.
+  const { fortune } = view.players[me];
   if (won) lines.push([tr('Stake won'), result.florins]);
+  else if (result.winner !== null && fortune) lines.push([tr('Stake, kept safe by the Genie'), 0]);
   else if (result.winner !== null) lines.push([tr('Stake lost'), -Math.min(purse, result.florins)]);
   if (dawn) lines.push([tr('Ticket sales'), DOOR]);
   if (won && cityOf(m).id === 'florence') lines.push([tr('A win in Florence'), FLORENTINE]);
@@ -175,7 +178,9 @@ export function settle(m: Museum, purse: number, view: State, result: Result, me
     if (r.have >= k.goal) lines.push([requestText(r), k.pay]);
     return { text: requestText(r), from, to: r.have, goal: k.goal, pay: k.pay };
   });
-  if (market) lines.push([market.name, (market.times - 1) * lines.reduce((n, [, v]) => n + v, 0)]);
+  const doubled = (times: number) => (times - 1) * lines.reduce((n, [, v]) => n + v, 0);
+  if (market) lines.push([market.name, doubled(market.times)]);
+  if (won && fortune) lines.push([tr('Your wish to the Genie'), doubled(2)]);
   restock(m, rnd);
   Object.assign(m, { lots: appraise(m, foe.lots, rnd), from: foe.name, sold: '', fresh: foe.lots.length > 0 });
   const after = Math.max(0, lines.reduce((n, [, v]) => n + v, purse));

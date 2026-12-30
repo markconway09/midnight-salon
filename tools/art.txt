@@ -146,7 +146,7 @@ room.sea-of-ice|=|The Sea of Ice|Caspar David Friedrich|1823–24|0,.05,1
 accolade|Accolade by Edmund Blair Leighton.jpg|The Accolade|Edmund Blair Leighton|1901|0,.13,1
 barge-haulers|Ilia Efimovich Repin (1844-1930) - Volga Boatmen (1870-1873).jpg|Barge Haulers on the Volga|Ilya Repin|1870–73|.13,0,.347
 card-players|Les Joueurs de cartes, par Paul Cézanne.jpg|The Card Players|Paul Cézanne|c. 1892–96|.38,0,.615
-dragon-slayer|Paolo Uccello - Saint George and the Dragon (National Gallery).jpg|Saint George and the Dragon|Paolo Uccello|c. 1470|.4,0,.565
+dragon-slayer|Paolo Uccello - Saint George and the Dragon (National Gallery).jpg|Saint George and the Dragon|Paolo Uccello|c. 1470|.64,.235,.36,1920
 evening-prayer|JEAN-FRANÇOIS MILLET - El Ángelus (Museo de Orsay, 1857-1859. Óleo sobre lienzo, 55.5 x 66 cm).jpg|The Angelus|Jean-François Millet|1857–59|.2,0,.62
 floor-scrapers|Gustave Caillebotte - The Floor Planers - Google Art Project.jpg|The Floor Planers|Gustave Caillebotte|1875|.4,0,.527
 gleaners|Jean-François Millet - Gleaners - Google Art Project 2.jpg|The Gleaners|Jean-François Millet|1857|.32,0,.56
@@ -265,7 +265,6 @@ thunder-god|Mårten Eskil Winge - Tor's Fight with the Giants - Google Art Proje
 rune-ash|AM 738 4to Yggdrasill.png|Yggdrasil|Unknown Icelandic artist|c. 1680|0,0,1
 rune-wolf|Treated NKS fenrir.jpg|Fenrir Bound|Unknown Icelandic artist|17th century|0.03,0.35,0.62
 rune-steed|Odin riding Sleipnir.jpg|Odin on Sleipnir|Jakob Sigurðsson|c. 1760|0.02,0.01,0.95
-fairy|Midsummer Eve - Edward Robert Hughes (1908).jpg|Midsummer Eve|Edward Robert Hughes|c. 1908|0.66,0.67,0.33
 room.last-day|John Martin - The Great Day of His Wrath - Google Art Project.jpg|The Great Day of His Wrath|John Martin|1851–53|0.02,0.01,0.95
 room.silent-sphinx|Bonaparte ante la Esfinge, por Jean-Léon Gérôme.jpg|Bonaparte Before the Sphinx|Jean-Léon Gérôme|1886|0.07,0.01,0.88
 room.golden-castle|Theodor Kittelsen, Soria Moria.jpg|Far, Far Away Soria Moria Palace Shimmered|Theodor Kittelsen|1900|0,0.03,1
@@ -458,6 +457,12 @@ regatta-dog|A Distinguished Member of the Humane Society by Sir Edwin Landseer.j
 room.last-supper|Leonardo da Vinci - The Last Supper high res.jpg|The Last Supper|Leonardo da Vinci|1495–98|.27,.33,.46,2560
 room.copyists-room|Louis Beroud - les copistes Louvre 1909.jpg|The Copyists in the Louvre|Louis Béroud|1909|0,.12,1,1920
 room.plaster-casts|Christen Købke - The View of the Plaster Cast Collection at Charlottenborg Palace.jpg|View of the Plaster Cast Collection at Charlottenborg|Christen Købke|1830|0,.24,1,1920
+room.enchanted-castle|The Enchanted Castle.jpg|Landscape with Psyche Outside the Palace of Cupid (The Enchanted Castle)|Claude Lorrain|1664|.07,0,1
+room.listening-stairs|Maes Eavesdropper Dordrecht.jpg|The Eavesdropper|Nicolaes Maes|1657|0,.06,1
+room.land-of-plenty|Pieter Bruegel d. Ä. (1525-1569) - Das Schlaraffenland - 8940 - Bavarian State Painting Collections.jpg|The Land of Cockaigne|Pieter Bruegel the Elder|1567|0,0,1
+room.rising-sun|Edvard Munch - The Sun (1911).jpg|The Sun|Edvard Munch|1911|.07,0,1
+room.drawbridge|Vincent Van Gogh 0014.jpg|The Langlois Bridge at Arles|Vincent van Gogh|1888|0,.05,1
+room.arena|Ave Caesar Morituri te Salutant (Gérôme) 01.jpg|Ave Caesar! Morituri te Salutant|Jean-Léon Gérôme|1859|.02,0,1
 gilder|Herman Doomer (born about 1595, died 1650) MET DP145921.jpg|Portrait of Herman Doomer (The Gilder)|Rembrandt|1640|0.06,0.08,0.88
 saint-florian|Francesco del Cossa, Saint Florian, c. 1473-1474, NGA 368.jpg|Saint Florian|Francesco del Cossa|c. 1473–74|0.1,0.075,0.8,arch
 plate-ghost|Hokusai Sarayashiki.jpg|The Mansion of the Plates|Katsushika Hokusai|c. 1831|.15,0,.85
@@ -474,3 +479,55 @@ urashima|Urashima Taro Returning on the Turtle LACMA M.84.31.349.jpg|Urashima Ta
 oniji|Toshusai Sharaku- Otani Oniji, 1794.jpg|Ōtani Oniji III as Yakko Edobei|Tōshūsai Sharaku|1794|.05,.04,.9
 lantern-ghost|Katsushika Hokusai - The Lantern Ghost, Iwa - Google Art Project.jpg|The Lantern Ghost, Oiwa|Katsushika Hokusai|c. 1831|.07,.08,.9
 tamamo|玉藻前と三浦介-The Warrior Miura-no-suke Confronting the Court Lady Tamamo-no-mae as She Turns into an Evil Fox with Nine Tails MET DP135896.jpg|Miura-no-suke Confronting Tamamo-no-mae|Yashima Gakutei|late 1820s|.06,.05,.6,1920
+dragon-gods|Dragon gods - Project Gutenberg eText 15250.jpg|Dragon-gods|Unknown Chinese artist|published 1922|0,.08,1
+dragon-princess|The Two Brothers by Elenore Abbott.jpg|The Two Brothers|Elenore Abbott|1920|0,.05,1,1600
+festival-dragon|Hokusai Dragon.jpg|Dragon, ceiling of the Higashimachi festival float|Katsushika Hokusai|1844|.12,0,.75,1600
+ryujin|Utagawa Kuniyoshi Tamatori escaping from the Dragon King.jpg|Tamatori Escaping from the Dragon King|Utagawa Kuniyoshi|c. 1844|.15,0,.8
+gorynych|Zmei Gorinich (colour fixed).jpg|Dobrynya Nikitich’s Fight with the Seven-Headed Zmey Gorynych|Viktor Vasnetsov|1913–18|0,0,1,1600
+leviathan|Destruction of Leviathan.png|Destruction of Leviathan|Gustave Doré|1865|.05,.22,.75
+fuji-dragon|Ogata Gekko - Ryu sho ten.jpg|Dragon Rising to Heaven|Ogata Gekkō|1897|.08,.2,.88
+salt-boy|aic:81079|The Salt Dragon|Totoya Hokkei|1832|.36,.26,.64
+salt-dragon|aic:81079|The Salt Dragon (detail)|Totoya Hokkei|1832|.085,.37,.545
+cetus|Frederic, Lord Leighton - Perseus and Andromeda - Google Art Project.jpg|Perseus and Andromeda|Frederic Leighton|1891|.25,.24,.75
+fafner|Siegfried and the Twilight of the Gods p 022.jpg|Fafner, from Siegfried and the Twilight of the Gods|Arthur Rackham|1911|0,.2,1
+wawel-cave|Pruszkowski Wawel dragon.jpg|The Wawel Dragon|Witold Pruszkowski|1884|0,0,1,1600
+wawel-dragon|Marian Wawrzeniecki - Smok podwawelski 1912.jpg|The Dragon of Wawel Hill|Marian Wawrzeniecki|1912|.35,.53,.48,1600
+georges-dragon|Bernat Martorell - Saint George Killing the Dragon - Google Art Project.jpg|Saint George Killing the Dragon|Bernat Martorell|1434–35|.4,.615,.46,2560
+rose|Flore des serres v16 025a.jpg|Rose “Madame Joséphine Guyet”, from Flore des serres|Published by Louis van Houtte|1865–67|.03,.01,.82
+room.snowbound-village|NDL-DC 1309876-Utagawa Hiroshige-東海道五拾三次 蒲原・夜之雪-crd.jpg|Night Snow at Kanbara|Utagawa Hiroshige|c. 1833|.03,.045,.94,1920
+room.swaying-bridge|The Suspension Bridge on the Border of Hida and Etchū Provinces (Hietsu no sakai tsuribashi), from the series Remarkable Views of Bridges in Various Provinces (Shokoku meikyō kiran) MET DP141245.jpg|The Suspension Bridge on the Border of Hida and Etchū Provinces|Katsushika Hokusai|c. 1830|.02,.02,.96,1920
+room.windy-road|Ejiri in the Suruga province.jpg|Ejiri in Suruga Province|Katsushika Hokusai|c. 1830–32|.03,0,.94,1920
+room.firefly-river|Fireflies at Ochanomizu LACMA M.71.100.82.jpg|Fireflies at Ochanomizu|Kobayashi Kiyochika|c. 1880|.03,0,.94,1920
+room.dragons-den|James Campbell - The Dragon’s Den - Google Art Project.jpg|The Dragon’s Den|James Campbell|1854|0,.12,1
+joshua|Collection Motais de Narbonne - Josué arrète la course du soleil - Carlo Maratta.jpg|Joshua Commanding the Sun to Stand Still|Carlo Maratta|c. 1700|.16,.012,.74,1920
+trojan-horse|The Procession of the Trojan Horse in Troy by Giovanni Domenico Tiepolo (cropped).jpg|The Procession of the Trojan Horse into Troy|Giovanni Domenico Tiepolo|c. 1760|.19,0,.577,2560
+arachne|Paolo Veronese - Dialettica - Decorazione del soffitto - Sala del Collegio - Palazzo Ducale Venezia.jpg|Arachne, or Dialectic|Paolo Veronese|c. 1575–77|.335,.015,.35,2560
+last-drop|Judith Leyster, Dutch (active Haarlem and Amsterdam) - The Last Drop (The Gay Cavalier) - Google Art Project.jpg|The Last Drop (The Gay Cavalier)|Judith Leyster|c. 1639|.1,0,.88
+witch-of-endor|Salvator Rosa - The Shade of Samuel Appears to Saul - WGA20058.jpg|The Shade of Samuel Appears to Saul|Salvator Rosa|1668|0,0,1
+umibozu|Kuwana - The sailor Tokuso and the sea monster.jpg|The Sailor Tokuso and the Sea Monster|Utagawa Kuniyoshi|c. 1845|.08,.2,.84
+prudence|Titian and workshop - An Allegory of Prudence - Google Art Project.jpg|An Allegory of Prudence|Titian and workshop|c. 1550–65|.09,.04,.82
+mariana|John Everett Millais - Mariana - Google Art Project.jpg|Mariana|John Everett Millais|1851|.04,0,.92
+kiyohime|Kiyohime, Emerging from the Hidaka River, Turning into a Serpent LACMA M.84.31.125.jpg|Kiyohime Emerging from the Hidaka River and Turning into a Serpent|Tsukioka Yoshitoshi|1865|.08,.17,.88
+nue|Kyōto 京都 Le monstre Nue 鵺, La fin 大尾 (Nue, taibi), Paris Musées 20231008093623.jpg|Kyoto: The Nue|Utagawa Kuniyoshi|1852|.13,.19,.78
+fox-priest|Yoshitoshi - 100 Aspects of the Moon - 13.jpg|The Cry of the Fox|Tsukioka Yoshitoshi|1886|.15,.08,.78
+hell-courtesan|Kawanabe Kyosai Jigoku Dayu (Hell Courtesan).jpg|Jigoku Dayū, the Hell Courtesan|Kawanabe Kyōsai|c. 1874|.1,.17,.78
+heavy-basket|Omoi tsuzura LCCN2008660367.jpg|The Heavy Basket|Tsukioka Yoshitoshi|1892|.06,.13,.88
+basket-monsters|The Greedy Old Woman with a Box of Demons LACMA M.84.31.56.jpg|The Greedy Old Woman with a Box of Demons|Tsukioka Yoshitoshi|1865|.04,.13,.92
+basket-light|Tale of the Tongue-cut Sparrow.jpg|The Tale of the Tongue-Cut Sparrow|Kawanabe Kyōsai|c. 1880|.69,.3,.25,2560
+tomomori|The ghost of Taira Tomomori, Daimotsu bay Detail.jpg|The Ghost of Taira no Tomomori at Daimotsu Bay|Utagawa Kuniyoshi|c. 1850|.02,.03,.95
+woman-on-his-back|Omori Hikoshichi LCCN2008660371.jpg|Ōmori Hikoshichi Meets a Demon|Tsukioka Yoshitoshi|1889|.12,.16,.8
+fujin|Wind-God-Fujin-and-Thunder-God-Raijin-by-Tawaraya-Sotatsu.png|The Wind God and the Thunder God|Tawaraya Sōtatsu|17th century|.7,.03,.3,1920
+tengu-pupil|No. 15 Itahana 板花 (BM 2008,3037.14715).jpg|Itahana: Yoshitsune and the Tengu|Utagawa Kuniyoshi|1852|.05,.14,.88
+kidomaru|Kuniyoshi Kidomaru.jpg|Kidōmaru Learning Magic|Utagawa Kuniyoshi|c. 1840|.03,.04,.94
+susanoo|Susanoo-no-Mikoto-slays-Yamata-no-Orochi-in-Izumo-By-Tsukioka-Yoshitoshi repaired.png|Susanoo Slays Yamata no Orochi in Izumo|Tsukioka Yoshitoshi|1887|.3,.06,.325,1920
+izanami-izanagi|Izanami and Izanagi create the 1st Japanese isles, Kobayashi Eitaku MFA 1880s.jpg|Izanami and Izanagi Create the First Island|Kobayashi Eitaku|c. 1885|.16,.01,.74
+amaterasu|Amaterasu cave crop.jpg|Amaterasu Emerges from the Cave|Utagawa Kunisada|1856|0,.02,1
+giant-centipede|Creature art detail, from- Fujiwara no hidesato no mukade taiji LCCN2008660436 (cropped).tif|Fujiwara no Hidesato Slaying the Giant Centipede|Katsukawa Shuntei|c. 1815–20|.05,.02,.92
+yuki-onna|30.Yukionna.jpg|Yuki-onna, from a scroll of monsters|Unknown artist|c. 1700|.36,.24,.42,2560
+kaguya|The Moon Maiden, by Warwick Goble.jpg|The Moon Maiden|Warwick Goble|1910|.1,.05,.86
+accomplice|Les Tricheurs, par Valentin de Boulogne, Yorck.jpg|The Cardsharps|Valentin de Boulogne|c. 1615–18|.48,0,.51,1920
+cherry-spirit|NDL-DC 1309667 Tsukioka Yoshitoshi 小町桜の情 crd.jpg|The Spirit of the Komachi Cherry Tree|Tsukioka Yoshitoshi|1889|.15,.17,.74
+yoshitsune|Dan-no-ura o-kassen do zu (BM 2008,3037.20513).jpg|The Great Battle of Dan-no-ura|Utagawa Kuniyoshi|c. 1845|.3,.25,.69,960
+wish.freedom|A young woman setting a bird free from a cage at an open window.png|A Young Woman Setting a Bird Free from a Cage|Martin Drolling|c. 1800|0,0,1
+wish.might|Atlas holding up the celestial globe - Guercino (1646).jpg|Atlas Holding up the Celestial Globe|Guercino|1646|0,0,1,960
+wish.fortune|Salvator Rosa (Italian) - Allegory of Fortune - Google Art Project.jpg|Allegory of Fortune|Salvator Rosa|c. 1658–59|0,0,1

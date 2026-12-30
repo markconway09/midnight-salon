@@ -1,4 +1,4 @@
-import { CARDS } from '../engine/cards';
+import { CARDS, WISHES } from '../engine/cards';
 import { ROOMS } from '../engine/rooms';
 import { DECK_SIZE, type Intent, type Side } from '../engine/types';
 import type { Packed } from './pack';
@@ -68,7 +68,7 @@ export type ToPlayer =
 const whole = (x: unknown, max = 1e6): x is number => Number.isInteger(x) && (x as number) >= -1 && (x as number) <= max;
 const isIntent = (x: unknown): x is Intent => {
   const i = x as Intent;
-  return !!i && typeof i === 'object' && whole(i.uid) && (i.type === 'touch' || ((i.type === 'play' || i.type === 'move') && whole(i.room, 2)));
+  return !!i && typeof i === 'object' && whole(i.uid) && (i.type === 'touch' || ((i.type === 'play' || i.type === 'move') && whole(i.room, 2))) && ((i as { wish?: unknown }).wish === undefined || (i.type === 'play' && typeof i.wish === 'string' && Object.hasOwn(WISHES, i.wish)));
 };
 /** Anything could arrive at the server. Whatever isn't one of the messages above is null. */
 export function readMessage(raw: unknown): ToServer | null {

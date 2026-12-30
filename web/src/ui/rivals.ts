@@ -82,6 +82,10 @@ const WHO: Record<string, [short: string, name: string, face: string]> = {
   'red-chalk': ['Waterhouse', 'John William Waterhouse', 'lamia'],
   // The tapestries were woven after his designs, as far as anyone can tell.
   'lady-and-unicorn': ['Jean d’Ypres', 'Jean d’Ypres', 'desire'],
+  dragons: ['Martorell', 'Bernat Martorell', 'georges-dragon'],
+  hoard: ['Rackham', 'Arthur Rackham', 'fafner'],
+  'nowhere-to-run': ['Veronese', 'Paolo Veronese', 'arachne'],
+  'longest-night': ['Maratta', 'Carlo Maratta', 'joshua'],
   'buried-at-dawn': ['Bouguereau', 'William-Adolphe Bouguereau', 'dante-and-virgil'],
 };
 

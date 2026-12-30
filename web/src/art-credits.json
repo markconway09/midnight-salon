@@ -13,6 +13,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Accolade_by_Edmund_Blair_Leighton.jpg"
  },
+ "accomplice": {
+  "title": "The Cardsharps",
+  "artist": "Valentin de Boulogne",
+  "year": "c. 1615–18",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Les_Tricheurs,_par_Valentin_de_Boulogne,_Yorck.jpg"
+ },
  "ace-up-sleeve": {
   "title": "The Cardsharps",
   "artist": "Caravaggio",
@@ -40,6 +47,13 @@
   "year": "c. 1638–39",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Self-portrait_as_the_Allegory_of_Painting_(La_Pittura)_-_Artemisia_Gentileschi.jpg"
+ },
+ "amaterasu": {
+  "title": "Amaterasu Emerges from the Cave",
+  "artist": "Utagawa Kunisada",
+  "year": "1856",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Amaterasu_cave_crop.jpg"
  },
  "anatomist": {
   "title": "The Anatomy Lesson of Dr. Nicolaes Tulp",
@@ -90,6 +104,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Tovenaarsleerling_S_Barth.png"
  },
+ "arachne": {
+  "title": "Arachne, or Dialectic",
+  "artist": "Paolo Veronese",
+  "year": "c. 1575–77",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Paolo_Veronese_-_Dialettica_-_Decorazione_del_soffitto_-_Sala_del_Collegio_-_Palazzo_Ducale_Venezia.jpg"
+ },
  "astronomer": {
   "title": "The Astronomer",
   "artist": "Johannes Vermeer",
@@ -124,6 +145,20 @@
   "year": "1870–73",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilia_Efimovich_Repin_(1844-1930)_-_Volga_Boatmen_(1870-1873).jpg"
+ },
+ "basket-light": {
+  "title": "The Tale of the Tongue-Cut Sparrow",
+  "artist": "Kawanabe Kyōsai",
+  "year": "c. 1880",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Tale_of_the_Tongue-cut_Sparrow.jpg"
+ },
+ "basket-monsters": {
+  "title": "The Greedy Old Woman with a Box of Demons",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1865",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Greedy_Old_Woman_with_a_Box_of_Demons_LACMA_M.84.31.56.jpg"
  },
  "benkei": {
   "title": "Gojō Bridge, an Episode from the Life of Yoshitsune",
@@ -342,6 +377,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Cerberus-Blake.jpeg"
  },
+ "cetus": {
+  "title": "Perseus and Andromeda",
+  "artist": "Frederic Leighton",
+  "year": "1891",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Frederic,_Lord_Leighton_-_Perseus_and_Andromeda_-_Google_Art_Project.jpg"
+ },
  "chained-goldfinch": {
   "title": "The Goldfinch",
   "artist": "Carel Fabritius",
@@ -362,6 +404,13 @@
   "year": "1913",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Bauer_-_The_Princess_and_the_Trolls_-_Google_Art_Project.jpg"
+ },
+ "cherry-spirit": {
+  "title": "The Spirit of the Komachi Cherry Tree",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1889",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:NDL-DC_1309667_Tsukioka_Yoshitoshi_%E5%B0%8F%E7%94%BA%E6%A1%9C%E3%81%AE%E6%83%85_crd.jpg"
  },
  "cloud-dragon": {
   "title": "Nine Dragons (detail)",
@@ -517,6 +566,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_(1843).jpg"
  },
+ "dragon-gods": {
+  "title": "Dragon-gods",
+  "artist": "Unknown Chinese artist",
+  "year": "published 1922",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Dragon_gods_-_Project_Gutenberg_eText_15250.jpg"
+ },
+ "dragon-princess": {
+  "title": "The Two Brothers",
+  "artist": "Elenore Abbott",
+  "year": "1920",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Two_Brothers_by_Elenore_Abbott.jpg"
+ },
  "dragon-slayer": {
   "title": "Saint George and the Dragon",
   "artist": "Paolo Uccello",
@@ -615,12 +678,12 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:JEAN-FRAN%C3%87OIS_MILLET_-_El_%C3%81ngelus_(Museo_de_Orsay,_1857-1859._%C3%93leo_sobre_lienzo,_55.5_x_66_cm).jpg"
  },
- "fairy": {
-  "title": "Midsummer Eve",
-  "artist": "Edward Robert Hughes",
-  "year": "c. 1908",
+ "fafner": {
+  "title": "Fafner, from Siegfried and the Twilight of the Gods",
+  "artist": "Arthur Rackham",
+  "year": "1911",
   "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Midsummer_Eve_-_Edward_Robert_Hughes_(1908).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Siegfried_and_the_Twilight_of_the_Gods_p_022.jpg"
  },
  "fairy-court": {
   "title": "Midsummer Eve",
@@ -663,6 +726,13 @@
   "year": "c. 1515–24",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Crossing_the_River_Styx.jpg"
+ },
+ "festival-dragon": {
+  "title": "Dragon, ceiling of the Higashimachi festival float",
+  "artist": "Katsushika Hokusai",
+  "year": "1844",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hokusai_Dragon.jpg"
  },
  "fifer": {
   "title": "The Fifer",
@@ -741,6 +811,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Giuseppe_Arcimboldo_-_Four_Seasons_in_One_Head_-_Google_Art_Project.jpg"
  },
+ "fox-priest": {
+  "title": "The Cry of the Fox",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1886",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Yoshitoshi_-_100_Aspects_of_the_Moon_-_13.jpg"
+ },
  "fox-wife": {
   "title": "Kuzu no ha",
   "artist": "Tsukioka Yoshitoshi",
@@ -769,12 +846,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Boy_with_a_Basket_of_Fruit-Caravaggio_(1593).jpg"
  },
+ "fuji-dragon": {
+  "title": "Dragon Rising to Heaven",
+  "artist": "Ogata Gekkō",
+  "year": "1897",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Ogata_Gekko_-_Ryu_sho_ten.jpg"
+ },
  "fuji-lake": {
   "title": "Reflection in the Lake at Misaka in Kai Province",
   "artist": "Katsushika Hokusai",
   "year": "c. 1830–32",
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:%E5%86%A8%E5%B6%BD%E4%B8%89%E5%8D%81%E5%85%AD%E6%99%AF_%E7%94%B2%E5%B7%9E%E4%B8%89%E5%9D%82%E6%B0%B4%E9%9D%A2-Reflection_in_Lake_at_Misaka_in_Kai_Province_(K%C5%8Dsh%C5%AB_Misaka_suimen),_from_the_series_Thirty-six_Views_of_Mount_Fuji_(Fugaku_sanj%C5%ABrokkei)_MET_DP140993.jpg"
+ },
+ "fujin": {
+  "title": "The Wind God and the Thunder God",
+  "artist": "Tawaraya Sōtatsu",
+  "year": "17th century",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Wind-God-Fujin-and-Thunder-God-Raijin-by-Tawaraya-Sotatsu.png"
  },
  "galatea": {
   "title": "Pygmalion and Galatea",
@@ -817,6 +908,20 @@
   "year": "c. 1220–30",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:God_the_Geometer.jpg"
+ },
+ "georges-dragon": {
+  "title": "Saint George Killing the Dragon",
+  "artist": "Bernat Martorell",
+  "year": "1434–35",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bernat_Martorell_-_Saint_George_Killing_the_Dragon_-_Google_Art_Project.jpg"
+ },
+ "giant-centipede": {
+  "title": "Fujiwara no Hidesato Slaying the Giant Centipede",
+  "artist": "Katsukawa Shuntei",
+  "year": "c. 1815–20",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Creature_art_detail,_from-_Fujiwara_no_hidesato_no_mukade_taiji_LCCN2008660436_(cropped).tif"
  },
  "giant-crossbow": {
   "title": "Giant Crossbow",
@@ -880,6 +985,13 @@
   "year": "1891",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:William-Adolphe_Bouguereau_(1825-1905)_-_The_Goose_Girl_(1891).jpg"
+ },
+ "gorynych": {
+  "title": "Dobrynya Nikitich’s Fight with the Seven-Headed Zmey Gorynych",
+  "artist": "Viktor Vasnetsov",
+  "year": "1913–18",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Zmei_Gorinich_(colour_fixed).jpg"
  },
  "grand-gallery": {
   "title": "Modern Rome",
@@ -950,6 +1062,20 @@
   "year": "1858",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Quidor_-_The_Headless_Horseman_Pursuing_Ichabod_Crane_-_Google_Art_Project.jpg"
+ },
+ "heavy-basket": {
+  "title": "The Heavy Basket",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1892",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Omoi_tsuzura_LCCN2008660367.jpg"
+ },
+ "hell-courtesan": {
+  "title": "Jigoku Dayū, the Hell Courtesan",
+  "artist": "Kawanabe Kyōsai",
+  "year": "c. 1874",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kawanabe_Kyosai_Jigoku_Dayu_(Hell_Courtesan).jpg"
  },
  "hercules": {
   "title": "Hercules and the Hydra",
@@ -1042,6 +1168,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg"
  },
+ "izanami-izanagi": {
+  "title": "Izanami and Izanagi Create the First Island",
+  "artist": "Kobayashi Eitaku",
+  "year": "c. 1885",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Izanami_and_Izanagi_create_the_1st_Japanese_isles,_Kobayashi_Eitaku_MFA_1880s.jpg"
+ },
  "jacob": {
   "title": "Jacob Wrestling with the Angel",
   "artist": "Rembrandt",
@@ -1056,12 +1189,33 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:L%C3%A9on_Bonnat_-_Job.jpg"
  },
+ "joshua": {
+  "title": "Joshua Commanding the Sun to Stand Still",
+  "artist": "Carlo Maratta",
+  "year": "c. 1700",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Collection_Motais_de_Narbonne_-_Josu%C3%A9_arr%C3%A8te_la_course_du_soleil_-_Carlo_Maratta.jpg"
+ },
  "judith": {
   "title": "Judith Slaying Holofernes",
   "artist": "Artemisia Gentileschi",
   "year": "c. 1620",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Artemisia_Gentileschi_-_Giuditta_decapita_Oloferne_-_Google_Art_Project-Adjust.jpg"
+ },
+ "kaguya": {
+  "title": "The Moon Maiden",
+  "artist": "Warwick Goble",
+  "year": "1910",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Moon_Maiden,_by_Warwick_Goble.jpg"
+ },
+ "kidomaru": {
+  "title": "Kidōmaru Learning Magic",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1840",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kuniyoshi_Kidomaru.jpg"
  },
  "king-arthur": {
   "title": "King Arthur",
@@ -1083,6 +1237,13 @@
   "year": "c. 1799–1800",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:William_Blake_-_The_Judgment_of_Solomon.jpg"
+ },
+ "kiyohime": {
+  "title": "Kiyohime Emerging from the Hidaka River and Turning into a Serpent",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1865",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kiyohime,_Emerging_from_the_Hidaka_River,_Turning_into_a_Serpent_LACMA_M.84.31.125.jpg"
  },
  "knight-errant": {
   "title": "Knight at the Crossroads",
@@ -1168,6 +1329,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg"
  },
+ "last-drop": {
+  "title": "The Last Drop (The Gay Cavalier)",
+  "artist": "Judith Leyster",
+  "year": "c. 1639",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Judith_Leyster,_Dutch_(active_Haarlem_and_Amsterdam)_-_The_Last_Drop_(The_Gay_Cavalier)_-_Google_Art_Project.jpg"
+ },
  "last-judgment": {
   "title": "The Last Judgment",
   "artist": "Rogier van der Weyden",
@@ -1195,6 +1363,13 @@
   "year": "1633",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Francisco_de_Zurbar%C3%A1n_-_Still_Life_with_Lemons,_Oranges_and_a_Rose.jpg"
+ },
+ "leviathan": {
+  "title": "Destruction of Leviathan",
+  "artist": "Gustave Doré",
+  "year": "1865",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Destruction_of_Leviathan.png"
  },
  "liberty": {
   "title": "Liberty Leading the People",
@@ -1279,6 +1454,13 @@
   "year": "1669",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg"
+ },
+ "mariana": {
+  "title": "Mariana",
+  "artist": "John Everett Millais",
+  "year": "1851",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Everett_Millais_-_Mariana_-_Google_Art_Project.jpg"
  },
  "masked-lady": {
   "title": "Allegory of Simulation",
@@ -1531,6 +1713,13 @@
   "year": "1904",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Kittelsen_-_N%C3%B8kken_(Nasjonalmuseet)2.jpg"
+ },
+ "nue": {
+  "title": "Kyoto: The Nue",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "1852",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ky%C5%8Dto_%E4%BA%AC%E9%83%BD_Le_monstre_Nue_%E9%B5%BA,_La_fin_%E5%A4%A7%E5%B0%BE_(Nue,_taibi),_Paris_Mus%C3%A9es_20231008093623.jpg"
  },
  "ogre": {
   "title": "The Ogre at Table, from Hop-o’-My-Thumb",
@@ -1875,6 +2064,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:De_zeegod_Protheus,_leunend_tegen_een_waterkruik_waar_vissen_uit_stromen._In_de_achtergrond_een_havenstad._NL-HlmNHA_1477_53008242.JPG"
  },
+ "prudence": {
+  "title": "An Allegory of Prudence",
+  "artist": "Titian and workshop",
+  "year": "c. 1550–65",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Titian_and_workshop_-_An_Allegory_of_Prudence_-_Google_Art_Project.jpg"
+ },
  "puck": {
   "title": "Puck",
   "artist": "Arthur Rackham",
@@ -2001,6 +2197,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Thomas_Cole_-_Architect%E2%80%99s_Dream_-_Google_Art_Project.jpg"
  },
+ "room.arena": {
+  "title": "Ave Caesar! Morituri te Salutant",
+  "artist": "Jean-Léon Gérôme",
+  "year": "1859",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Ave_Caesar_Morituri_te_Salutant_(G%C3%A9r%C3%B4me)_01.jpg"
+ },
  "room.bathing-hut": {
   "title": "The Bathing Hut",
   "artist": "James Ensor",
@@ -2043,6 +2246,27 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Egon_Schiele_-_Crescent_of_Houses_II_(Island_Town)_-_Google_Art_Project.jpg"
  },
+ "room.dragons-den": {
+  "title": "The Dragon’s Den",
+  "artist": "James Campbell",
+  "year": "1854",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:James_Campbell_-_The_Dragon%E2%80%99s_Den_-_Google_Art_Project.jpg"
+ },
+ "room.drawbridge": {
+  "title": "The Langlois Bridge at Arles",
+  "artist": "Vincent van Gogh",
+  "year": "1888",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Vincent_Van_Gogh_0014.jpg"
+ },
+ "room.enchanted-castle": {
+  "title": "Landscape with Psyche Outside the Palace of Cupid (The Enchanted Castle)",
+  "artist": "Claude Lorrain",
+  "year": "1664",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Enchanted_Castle.jpg"
+ },
  "room.erupting-mountain": {
   "title": "Vesuvius in Eruption",
   "artist": "Joseph Wright of Derby",
@@ -2070,6 +2294,13 @@
   "year": "1890",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Korenveld_met_kraaien_-_s0149V1962_-_Van_Gogh_Museum.jpg"
+ },
+ "room.firefly-river": {
+  "title": "Fireflies at Ochanomizu",
+  "artist": "Kobayashi Kiyochika",
+  "year": "c. 1880",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Fireflies_at_Ochanomizu_LACMA_M.71.100.82.jpg"
  },
  "room.first-garden": {
   "title": "The Garden of Eden",
@@ -2141,6 +2372,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Arnold_B%C3%B6cklin_-_Die_Toteninsel_I_(Basel,_Kunstmuseum).jpg"
  },
+ "room.land-of-plenty": {
+  "title": "The Land of Cockaigne",
+  "artist": "Pieter Bruegel the Elder",
+  "year": "1567",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_d._%C3%84._(1525-1569)_-_Das_Schlaraffenland_-_8940_-_Bavarian_State_Painting_Collections.jpg"
+ },
  "room.last-day": {
   "title": "The Great Day of His Wrath",
   "artist": "John Martin",
@@ -2168,6 +2406,13 @@
   "year": "1897–99",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Water-Lilies-and-Japanese-Bridge-(1897-1899)-Monet.jpg"
+ },
+ "room.listening-stairs": {
+  "title": "The Eavesdropper",
+  "artist": "Nicolaes Maes",
+  "year": "1657",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Maes_Eavesdropper_Dordrecht.jpg"
  },
  "room.lonely-shore": {
   "title": "The Monk by the Sea",
@@ -2288,6 +2533,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:William_Powell_Frith_(1819-1909)_-_Ramsgate_Sands_(Life_at_the_Seaside)_-_RCIN_405068_-_Royal_Collection.jpg"
  },
+ "room.rising-sun": {
+  "title": "The Sun",
+  "artist": "Edvard Munch",
+  "year": "1911",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Sun_(1911).jpg"
+ },
  "room.river-bend": {
   "title": "The Oxbow",
   "artist": "Thomas Cole",
@@ -2344,6 +2596,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Cotopaxi_church.jpg"
  },
+ "room.snowbound-village": {
+  "title": "Night Snow at Kanbara",
+  "artist": "Utagawa Hiroshige",
+  "year": "c. 1833",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:NDL-DC_1309876-Utagawa_Hiroshige-%E6%9D%B1%E6%B5%B7%E9%81%93%E4%BA%94%E6%8B%BE%E4%B8%89%E6%AC%A1_%E8%92%B2%E5%8E%9F%E3%83%BB%E5%A4%9C%E4%B9%8B%E9%9B%AA-crd.jpg"
+ },
  "room.snowy-pass": {
   "title": "The Hunters in the Snow",
   "artist": "Pieter Bruegel the Elder",
@@ -2379,6 +2638,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg"
  },
+ "room.swaying-bridge": {
+  "title": "The Suspension Bridge on the Border of Hida and Etchū Provinces",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1830",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Suspension_Bridge_on_the_Border_of_Hida_and_Etch%C5%AB_Provinces_(Hietsu_no_sakai_tsuribashi),_from_the_series_Remarkable_Views_of_Bridges_in_Various_Provinces_(Shokoku_meiky%C5%8D_kiran)_MET_DP141245.jpg"
+ },
  "room.titans-goblet": {
   "title": "The Titan’s Goblet",
   "artist": "Thomas Cole",
@@ -2413,6 +2679,20 @@
   "year": "1631",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Pieter_Jansz._Saenredam,_Dutch_(active_Haarlem_and_Utrecht)_-_Interior_of_Saint_Bavo,_Haarlem_-_Google_Art_Project.jpg"
+ },
+ "room.windy-road": {
+  "title": "Ejiri in Suruga Province",
+  "artist": "Katsushika Hokusai",
+  "year": "c. 1830–32",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Ejiri_in_the_Suruga_province.jpg"
+ },
+ "rose": {
+  "title": "Rose “Madame Joséphine Guyet”, from Flore des serres",
+  "artist": "Published by Louis van Houtte",
+  "year": "1865–67",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Flore_des_serres_v16_025a.jpg"
  },
  "rose-banquet": {
   "title": "The Roses of Heliogabalus",
@@ -2470,6 +2750,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Treated_NKS_fenrir.jpg"
  },
+ "ryujin": {
+  "title": "Tamatori Escaping from the Dragon King",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1844",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Utagawa_Kuniyoshi_Tamatori_escaping_from_the_Dragon_King.jpg"
+ },
  "sailing-party": {
   "title": "Breezing Up (A Fair Wind)",
   "artist": "Winslow Homer",
@@ -2497,6 +2784,20 @@
   "year": "1597–99",
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:El_Greco_(Domenikos_Theotokopoulos),_Saint_Martin_and_the_Beggar,_1597-1599,_NGA_1164.jpg"
+ },
+ "salt-boy": {
+  "title": "The Salt Dragon",
+  "artist": "Totoya Hokkei",
+  "year": "1832",
+  "licence": "CC0",
+  "source": "https://www.artic.edu/artworks/81079"
+ },
+ "salt-dragon": {
+  "title": "The Salt Dragon (detail)",
+  "artist": "Totoya Hokkei",
+  "year": "1832",
+  "licence": "CC0",
+  "source": "https://www.artic.edu/artworks/81079"
  },
  "samson": {
   "title": "The Death of Samson",
@@ -2848,6 +3149,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Vincent_Willem_van_Gogh_127.jpg"
  },
+ "susanoo": {
+  "title": "Susanoo Slays Yamata no Orochi in Izumo",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1887",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Susanoo-no-Mikoto-slays-Yamata-no-Orochi-in-Izumo-By-Tsukioka-Yoshitoshi_repaired.png"
+ },
  "tale-dawn": {
   "title": "Scheherazade and Sultan Schariar",
   "artist": "Ferdinand Keller",
@@ -2945,6 +3253,13 @@
   "year": "c. 1600–50",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Marinus_Claeszoon_van_Reymerswaele_-_Tax_collectors_-_M.Ob.592_MNW_-_National_Museum_in_Warsaw.jpg"
+ },
+ "tengu-pupil": {
+  "title": "Itahana: Yoshitsune and the Tengu",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "1852",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:No._15_Itahana_%E6%9D%BF%E8%8A%B1_(BM_2008,3037.14715).jpg"
  },
  "the-beguiler": {
   "title": "The Beguiling of Merlin",
@@ -3044,6 +3359,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:M%C3%A5rten_Eskil_Winge_-_Tor%27s_Fight_with_the_Giants_-_Google_Art_Project.jpg"
  },
+ "tomomori": {
+  "title": "The Ghost of Taira no Tomomori at Daimotsu Bay",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1850",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_ghost_of_Taira_Tomomori,_Daimotsu_bay_Detail.jpg"
+ },
  "treasure-ship": {
   "title": "The Treasure Ship",
   "artist": "Utagawa Hiroshige",
@@ -3057,6 +3379,13 @@
   "year": "c. 1562",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Thetriumphofdeath.jpg"
+ },
+ "trojan-horse": {
+  "title": "The Procession of the Trojan Horse into Troy",
+  "artist": "Giovanni Domenico Tiepolo",
+  "year": "c. 1760",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Procession_of_the_Trojan_Horse_in_Troy_by_Giovanni_Domenico_Tiepolo_(cropped).jpg"
  },
  "twin-ladies": {
   "title": "The Cholmondeley Ladies",
@@ -3078,6 +3407,13 @@
   "year": "1902",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Klimt_-_Die_feindlichen_Gewalten.jpeg"
+ },
+ "umibozu": {
+  "title": "The Sailor Tokuso and the Sea Monster",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1845",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kuwana_-_The_sailor_Tokuso_and_the_sea_monster.jpg"
  },
  "understudy": {
   "title": "Pierrot",
@@ -3184,6 +3520,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:To_Edgar_Poe_(The_Eye,_Like_a_Strange_Balloon,_Mounts_toward_Infinity)_(A_Edgar_Poe_(L%27oeil,_comme_un_ballon_bizarre_se_dirige_vers_l%27infini))_LACMA_AC1997.14.1.1.jpg"
  },
+ "wawel-cave": {
+  "title": "The Wawel Dragon",
+  "artist": "Witold Pruszkowski",
+  "year": "1884",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pruszkowski_Wawel_dragon.jpg"
+ },
+ "wawel-dragon": {
+  "title": "The Dragon of Wawel Hill",
+  "artist": "Marian Wawrzeniecki",
+  "year": "1912",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Marian_Wawrzeniecki_-_Smok_podwawelski_1912.jpg"
+ },
  "way-of-flying": {
   "title": "A Way of Flying",
   "artist": "Francisco Goya",
@@ -3240,6 +3590,27 @@
   "licence": "CC0",
   "source": "https://www.metmuseum.org/art/collection/search/54631"
  },
+ "wish.fortune": {
+  "title": "Allegory of Fortune",
+  "artist": "Salvator Rosa",
+  "year": "c. 1658–59",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Salvator_Rosa_(Italian)_-_Allegory_of_Fortune_-_Google_Art_Project.jpg"
+ },
+ "wish.freedom": {
+  "title": "A Young Woman Setting a Bird Free from a Cage",
+  "artist": "Martin Drolling",
+  "year": "c. 1800",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:A_young_woman_setting_a_bird_free_from_a_cage_at_an_open_window.png"
+ },
+ "wish.might": {
+  "title": "Atlas Holding up the Celestial Globe",
+  "artist": "Guercino",
+  "year": "1646",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Atlas_holding_up_the_celestial_globe_-_Guercino_(1646).jpg"
+ },
  "wisp": {
   "title": "The Will-o’-the-Wisp",
   "artist": "Arnold Böcklin",
@@ -3247,12 +3618,26 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Arnold_B%C3%B6cklin_-_Das_Irrlicht_-1882.jpeg"
  },
+ "witch-of-endor": {
+  "title": "The Shade of Samuel Appears to Saul",
+  "artist": "Salvator Rosa",
+  "year": "1668",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Salvator_Rosa_-_The_Shade_of_Samuel_Appears_to_Saul_-_WGA20058.jpg"
+ },
  "wolf-rider": {
   "title": "Ivan Tsarevich on the Grey Wolf",
   "artist": "Viktor Vasnetsov",
   "year": "1889",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Moscou,_galerie_Tretiakov_Ivan-Tsarevitch_at_the_Grey_Wolf_(Vasnetsov).jpg"
+ },
+ "woman-on-his-back": {
+  "title": "Ōmori Hikoshichi Meets a Demon",
+  "artist": "Tsukioka Yoshitoshi",
+  "year": "1889",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Omori_Hikoshichi_LCCN2008660371.jpg"
  },
  "women-at-the-window": {
   "title": "Two Women at a Window",
@@ -3282,6 +3667,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Rembrandt-Belsazar.jpg"
  },
+ "yoshitsune": {
+  "title": "The Great Battle of Dan-no-ura",
+  "artist": "Utagawa Kuniyoshi",
+  "year": "c. 1845",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Dan-no-ura_o-kassen_do_zu_(BM_2008,3037.20513).jpg"
+ },
  "young-bacchus": {
   "title": "Bacchus",
   "artist": "Caravaggio",
@@ -3302,5 +3694,12 @@
   "year": "1870",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_Everett_Millais_(1829-1896)_-_The_Boyhood_of_Raleigh_-_N01691_-_National_Gallery.jpg"
+ },
+ "yuki-onna": {
+  "title": "Yuki-onna, from a scroll of monsters",
+  "artist": "Unknown artist",
+  "year": "c. 1700",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:30.Yukionna.jpg"
  }
 }

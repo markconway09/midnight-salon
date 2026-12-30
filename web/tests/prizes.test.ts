@@ -4,7 +4,7 @@ import { type Draft, DRAFT_PAY, GOAL, newDraft } from '../src/engine/draft';
 import { HOUSE } from '../src/engine/house';
 import { CITIES } from '../src/ui/idle';
 import { newMuseum } from '../src/ui/meta';
-import { award, BRUSHES, closeLevels, HALLS, hallOf, hasHall, isBrush, PLACES, pictureOf, pointerOf, PRIZES, settleDraft, SPARE, thingsFor, tidyTable, wonAll } from '../src/ui/prizes';
+import { award, BRUSHES, closeLevels, HALLS, hallOf, hasHall, isBrush, PLACES, pictureOf, pointerOf, PRIZES, settleDraft, SPARE, thingsFor, tidyTable, wallOf, wonAll } from '../src/ui/prizes';
 
 const ended = (wins: number, losses: number): Draft => ({ ...newDraft(() => 0.4), wins, losses });
 
@@ -68,6 +68,7 @@ describe('draft prizes', () => {
   });
   it('has a picture for every piece and every house rule', () => {
     for (const [place] of PLACES) for (const t of thingsFor(place)) expect(existsSync(`public${pictureOf(place, t.id)}`), pictureOf(place, t.id)).toBe(true);
+    for (const { id } of thingsFor('wall')) { const m = newMuseum(); m.table.wall = id; expect(existsSync(`public${wallOf(m)}`), wallOf(m)).toBe(true); }
     for (const r of Object.values(HOUSE)) expect(existsSync(`public/art/${r.art}.webp`), r.art).toBe(true);
     for (const f of ['gallery', 'far-wall', 'curtain-big', 'florin', 'oak', 'velvet', 'frame-plain', 'flame', 'live/fire-sparks', ...['play', 'library', 'draft', 'studio', 'compendium', ...thingsFor('hall').map((t) => t.id || 'hall-0')].map((n) => `rooms/${n}`)]) expect(existsSync(`public/ui/${f}.webp`), f).toBe(true);
   });

@@ -1,7 +1,7 @@
 import type { Game, Source } from '../engine/game';
 import type { Card, GameEvent, Side } from '../engine/types';
 
-/** What ongoing effects add, by where it comes from: a card's uid, 'room' or 'house'. In a room's total, one that multiplies has an x in front. */
+/** What ongoing effects add, by where it comes from: a card's uid, 'room', another room as 'room0' to 'room2', or 'house'. In a room's total, one that multiplies has an x in front. */
 export type Parts = Map<string, number>;
 
 const idOf = (from: Source) => (typeof from === 'string' ? from : String(from.uid));

@@ -26,7 +26,11 @@ export class Bench implements Table {
   private loose = new Set<number>();
 
   /** The table before anything you've planned for this hour. */
-  get state(): State { return cloneState(this.game.s); }
+  get state(): State {
+    // Whatever was just put down or taken away may have changed who's winning.
+    this.game.heed();
+    return cloneState(this.game.s);
+  }
   get canUndo(): boolean { return !!this.past.length; }
   isLoose(uid: number): boolean { return this.loose.has(uid); }
 
@@ -62,7 +66,9 @@ export class Bench implements Table {
     this.loose.delete(uid);
     if (at < 0) return undefined;
     s.held = s.held.filter((x) => x.uid !== uid);
-    return zone!.splice(at, 1)[0];
+    const c = zone!.splice(at, 1)[0];
+    this.game.frost();
+    return c;
   }
   /** Give a card that isn't on the table to a hand, or put it on top of a deck. */
   pass(uid: number, side: Side, where: 'hand' | 'deck'): void {
@@ -79,7 +85,9 @@ export class Bench implements Table {
     this.game.s.held = held;
     this.game.own(c, side);
     c.room = room;
+    delete c.ice;
     this.game.s.rooms[room].cards[side].push(c);
+    this.game.frost();
   }
   /** Put another card in a card's place. It keeps the uid, so whatever was planned for the old one holds for this one too. */
   swap(uid: number, id: string): void {
@@ -87,6 +95,7 @@ export class Bench implements Table {
     if (at < 0) return;
     const { owner, room, revealed, veiled } = zone![at];
     zone![at] = Object.assign(this.fresh(id, owner), { uid, room, revealed, veiled });
+    this.game.frost();
   }
   goose(room: number, side: Side): void { this.game.summon(side, 'goose', room); }
   /** Another room in the place of this one. It opens like any room does, and this is what happens then. */
@@ -115,7 +124,7 @@ export class Bench implements Table {
   /** Dawn is over. It's one o'clock again, and everything stays where it is. */
   private again(): void {
     const { s } = this.game;
-    Object.assign(s, { result: null, late: false, hour: 0, stake: 1, veil: { hour: 0, by: 0 } });
+    Object.assign(s, { result: null, late: false, still: undefined, stood: 0, hour: 0, stake: 1, veil: { hour: 0, by: 0 } });
     // These all remember an hour of the night that has gone.
     for (const p of s.players) Object.assign(p, { fullHour: 0, flatHour: 0, taxHour: 0, safeHour: 0, calls: [], stats: { ...p.stats, full: 0 } });
     for (const r of s.rooms) Object.assign(r, { lock: [0, 0], snares: [] });

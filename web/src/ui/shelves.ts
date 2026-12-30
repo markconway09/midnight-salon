@@ -4,7 +4,7 @@ import { ARCHETYPES, type DeckList, SHELVES, standing, STARTER_DECKS } from '../
 import { suits } from '../engine/draft';
 import { type Archetype, DECK_SIZE } from '../engine/types';
 import { artUrl, infoFor } from './card';
-import { askFirst, calm, h, modal, toast } from './dom';
+import { askFirst, h, modal, toast } from './dom';
 import { icon } from './icons';
 import { bare, museumButton } from './filters';
 import { ems, spineFit } from './fit';
@@ -220,7 +220,6 @@ export function shelvesScreen(place: 'regular' | 'online' | 'decks'): HTMLElemen
     if (wall.scrollTop) wall.scrollTop = 0; else if (scrollY) scrollTo(0, 0);
     const near = wall.lastElementChild as HTMLElement;
     ([...books].find(([, id]) => id === taken)?.[0] ?? near.querySelector<HTMLElement>('.book') ?? near.querySelector<HTMLElement>('.to-case'))?.focus({ preventScroll: true });
-    if (calm.matches) return;
     near.style.transformOrigin = origin;
     near.animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, offset: 0.5 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
     near.querySelectorAll('.turn').forEach((el, i) => el.animate([{ transform: 'rotateY(86deg)' }, {}], { duration: 460, delay: 70 + Math.min(i, 12) * 35, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'backwards' }));
@@ -232,7 +231,6 @@ export function shelvesScreen(place: 'regular' | 'online' | 'decks'): HTMLElemen
     fillWall(); sound.stepUp();
     const el = bays.get(bay), all = wall.lastElementChild as HTMLElement;
     el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true });
-    if (calm.matches) return;
     all.style.transformOrigin = spot(el);
     all.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' });
   }

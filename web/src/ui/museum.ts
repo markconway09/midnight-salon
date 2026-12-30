@@ -3,7 +3,7 @@ import { CARDS, PAINTINGS } from '../engine/cards';
 import type { Archetype } from '../engine/types';
 import { openJars } from './brush';
 import { credit, describe, face, infoFor, type Numbers, tipFor } from './card';
-import { askFirst, calm, h, modal, toast } from './dom';
+import { askFirst, h, modal, toast } from './dom';
 import { guestBook, openCities, openDoor, rivalFrom } from './guests';
 import { icon } from './icons';
 import { still } from './live';
@@ -12,7 +12,7 @@ import { isUnique, MENDS, openLooks, SKETCHES } from './looks';
 import { requestRow } from './match';
 import { signs } from './menu';
 import { florins, KINDS, newMuseum, requestText } from './meta';
-import { HALLS, hallNow, hallOf, hasHall, isBrush, pictureOf, PLACES, type Place, pointerOf, PRIZES, prizesWon, SHELVES, thingsFor } from './prizes';
+import { HALLS, hallNow, hallOf, hasHall, isBrush, pictureOf, PLACES, type Place, pointerOf, PRIZES, prizesWon, SHELVES, thingsFor, wallOf } from './prizes';
 import { sound } from './sound';
 import { save, store } from './store';
 import { customise, sample } from './studio';
@@ -23,10 +23,11 @@ import { howMany, visitors } from './visitors';
 export const museumName = () => tr(store.museum.name);
 export const purse = () => h('span.purse-tag', { title: florins(store.record.florins) }, icon('coin'), h('b', null, String(store.record.florins)));
 
-/** Put the prizes you've chosen to use where they belong: on the table, on your cards and under your hand. */
+/** Put the prizes you've chosen to use where they belong: on the table, behind it, on your cards and under your hand. */
 export const applyTable = () => {
   const { table } = store.museum, set = (k: string, v: string) => document.documentElement.style.setProperty(k, v);
-  for (const [place] of PLACES) if (place !== 'hall' && place !== 'pointer') set(`--table-${place}`, `url('${pictureOf(place, table[place])}')`);
+  for (const [place] of PLACES) if (!['wall', 'hall', 'pointer'].includes(place)) set(`--table-${place}`, `url('${pictureOf(place, table[place])}')`);
+  set('--table-wall', `url('${wallOf(store.museum)}')`); document.documentElement.dataset.wall = table.wall;
   // The clocks you can win have their hands exactly in the middle. The rose clock has a dark face, so its hands are bright.
   if (table.watch) document.documentElement.dataset.watch = table.watch; else delete document.documentElement.dataset.watch;
   set('--hands', table.watch === 'nephrite' ? '1.75' : '');
@@ -35,7 +36,7 @@ export const applyTable = () => {
 };
 
 /** The sound of putting a prize to use. */
-const PLACED: Partial<Record<Place, () => void>> = { hall: sound.steps, back: sound.addCard, pointer: () => (isBrush(store.museum.table.pointer) ? sound.daub() : sound.takeUp()) };
+const PLACED: Partial<Record<Place, () => void>> = { wall: sound.steps, hall: sound.steps, back: sound.addCard, pointer: () => (isBrush(store.museum.table.pointer) ? sound.daub() : sound.takeUp()) };
 
 /** A prize as you'd see it on a shelf. */
 export const thing = (place: Place, id: string) => { const x = h('span.object', null, h('img', { src: pictureOf(place, id, store.museum.city), alt: '' })); x.classList.add(`o-${place}`); return x; };
@@ -59,7 +60,7 @@ export function prizeCabinet(changed: () => void = () => {}, start = 0): void {
     const places = SHELVES[at][1], table = places.length > 1;
     shelves.className = `cabinet of-${places[0]}`;
     // The empty ends of a shelf are there too. On a phone the shelves are shorter, so other ends are empty.
-    shelves.replaceChildren(...places.flatMap((p) => [...place(p), ...(p === 'watch' ? [bare('narrow')] : [])]), ...(table ? [1, 2, 3].map(() => bare('broad')) : places[0] === 'back' ? [bare('any')] : []));
+    shelves.replaceChildren(...places.flatMap((p) => [...place(p), ...(p === 'watch' ? [bare('narrow')] : [])]), ...(table ? [1, 2, 3].map(() => bare('broad')) : ['wall', 'back'].includes(places[0]) ? [bare('any')] : []));
   };
   const open = (i: number) => { at = i; doors.forEach((b, n) => { b.setAttribute('aria-selected', String(n === i)); b.tabIndex = n === i ? 0 : -1; }); fill(); };
   open(start);
@@ -337,7 +338,7 @@ export function museumScreen(): HTMLElement {
     if (tab >= 0) root.querySelectorAll<HTMLElement>('.museum-shelf button')[tab]?.focus({ preventScroll: true });
     if (at) root.querySelector('.drawer-body')?.scrollTo(0, at);
     // On a phone the panel is further down the page.
-    if (!same && open && innerWidth <= 820) root.querySelector('.panel')?.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+    if (!same && open && innerWidth <= 820) root.querySelector('.panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   /** Nobody comes in any more once the box is full, and whoever was there goes home. */
   const come = () => people.set(isFull(m) ? 0 : howMany(now.all));
@@ -362,7 +363,7 @@ export function museumScreen(): HTMLElement {
 const ACTS = (): Record<Act, string> => ({ touch: tr('Press it'), rehang: tr('Rehang it'), burn: tr('Burn it'), repaint: tr('Repaint it') });
 /** A number that runs up to what it's worth now. */
 function countUp(el: Element | null, from: number, to: number): void {
-  if (!el || calm.matches) return;
+  if (!el) return;
   const start = performance.now(), step = (t: number) => {
     const k = Math.min(1, (t - start) / 700);
     el.textContent = big(from + (to - from) * (1 - (1 - k) ** 3));

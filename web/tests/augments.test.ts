@@ -64,7 +64,7 @@ describe('augments', () => {
   });
   it('keep every number right in whole matches between drafted decks full of them', () => {
     const met = new Set<string>();
-    for (let k = 0; k < 24; k++) {
+    for (let k = 0; k < 28; k++) {
       const rnd = seeded(k + 40), decks: [string[], string[]] = [botDraft(rnd), botDraft(rnd)], ledger = new Ledger();
       const g = Game.create({ seed: 700 + k, decks, boosts: [boostsOf(botGifts(decks[0], [4, 10], rnd)), boostsOf(botGifts(decks[1], [4, 10], rnd))] }, true);
       const hour = () => {

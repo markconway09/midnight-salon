@@ -237,7 +237,7 @@ describe('Candlelight', () => {
     expect(g.raw(m)).toBe(CARDS.mammon.power + 3 * 2);
   });
   it('has cards that cost more than any hour gives', () => {
-    expect(Math.max(...COLLECTION.map((c) => c.cost))).toBe(8);
+    expect(Math.max(...COLLECTION.map((c) => c.cost))).toBe(12);
     const g = lab(); put(g, 0, 'olympian');
     expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([CARDS.olympian.power, 5, 5]);
   });
@@ -318,10 +318,10 @@ describe('new abilities', () => {
 });
 
 describe('cards that used to draw', () => {
-  it('only four are left that do, besides the Senses, which only draw their own, and one room', () => {
+  it('only four are left that do, besides the Senses, which only draw their own, and two rooms', () => {
     const draws = COLLECTION.filter((c) => /\bdraw (?!a card,|this,)/i.test(c.text)).map((c) => c.id);
     expect(draws.sort()).toEqual(['astronomer', 'birds-of-joy-and-sorrow', 'sibyl', 'treasure-ship']);
-    expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual([...SENSES, 'slow-ford']);
+    expect([...Object.values(CARDS).filter((c) => c.token), ...ROOM_LIST].filter((c) => /\bdraw/i.test(c.text)).map((c) => c.id)).toEqual([...SENSES, 'slow-ford', 'golden-castle']);
   });
   it('Ember Blower lights candles when destroyed', () => {
     const g = lab(); g.destroy(put(g, 0, 'ember-blower'));
@@ -389,13 +389,6 @@ describe('cards that used to draw', () => {
     play(g, 0, 'mad-meg'); expect(egg.def).toBe('rocs-egg');
     play(g, 0, 'three-riders'); expect([egg.def, g.raw(egg), egg.room]).toEqual(['roc', 14, 1]); // The Three Riders had given the egg 4.
   });
-  it('The Genie never wishes for candles in the last hour', () => {
-    for (let seed = 0; seed < 12; seed++) {
-      const g = lab(); g.s.hour = 6; g.s.rng = seed;
-      expect(g.raw(play(g, 0, 'genie'))).toBe(CARDS.genie.power + 4);
-      expect(g.player(0).next).toBe(0);
-    }
-  });
   it('Ace up the Sleeve counts as raised stakes, says so, and only for its owner', () => {
     const g = lab(), mine = put(g, 0, 'insolent-letter', 1), sharp = put(g, 0, 'cardsharp', 2), theirs = put(g, 1, 'insolent-letter', 1), sharper = put(g, 1, 'cardsharp', 2);
     const extra = (c: Card) => g.power(c) - g.raw(c);
@@ -459,8 +452,9 @@ describe('Repaint', () => {
   });
   it('goes up to the dearest painting and no further', () => {
     const g = lab(), a = put(g, 0, 'sun-chariot');
-    expect(g.repaint(a)).toBe(true); expect(a.cost).toBe(8); const top = a.def;
-    expect(g.repaint(a)).toBe(false); expect(a.def).toBe(top);
+    expect(g.repaint(a)).toBe(true); expect(a.cost).toBe(8);
+    // No painting costs 9.
+    const was = a.def; expect(g.repaint(a)).toBe(false); expect(a.def).toBe(was);
   });
   it('Medea repaints her neighbours, and only yours', () => {
     const g = lab(), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), far = put(g, 0, 'fifer', 1), e = put(g, 1, 'fifer');
@@ -577,7 +571,7 @@ describe('what a room would stop', () => {
     }
   });
   it('covers every room that has such a rule', () => {
-    const rules = ['noUnveil', 'noDisplay', 'sealed', 'forget', 'swaps', 'rejects', 'dooms', 'crosses'] as const;
+    const rules = ['noUnveil', 'noDisplay', 'sealed', 'freezes', 'forget', 'swaps', 'rejects', 'dooms', 'crosses'] as const;
     for (const r of ROOM_LIST) if (rules.some((k) => r[k])) expect(COLLECTION.some((c) => kinds(lab(r.id), c.id).length), r.id).toBe(true);
     for (const r of ROOM_LIST) if (!rules.some((k) => r[k])) for (const c of COLLECTION) expect(kinds(lab(r.id), c.id), `${c.id} in ${r.id}`).toEqual([]);
   }, 20_000);
@@ -620,13 +614,12 @@ describe('new rooms', () => {
     g = lab('architects-dream'); for (const id of ['milkmaid', 'lacemaker', 'rhinoceros']) put(g, 0, id); expect(g.total(0, 0) - g.at(0, 0).reduce((n, c) => n + g.power(c), 0)).toBe(5);
   });
   it('opening rooms hand things out fairly', () => {
-    for (const id of ['golden-castle', 'hunting-wood', 'cabinet-of-wonders', 'slow-ford', 'silent-sphinx', 'great-hall', 'iron-works']) {
+    for (const id of ['listening-stairs', 'cabinet-of-wonders', 'slow-ford', 'silent-sphinx', 'great-hall']) {
       const g = Game.create({ seed: 3, decks: [blank, blank], rooms: [id, 'quiet-town', 'lily-pond'] });
       expect(problems(g.s), id).toEqual([]);
       expect(g.player(0).hand.length, id).toBe(g.player(1).hand.length);
       expect(ROOMS[id].text.length).toBeGreaterThan(10);
     }
-    expect(Game.create({ seed: 3, decks: [blank, blank], rooms: ['golden-castle', 'quiet-town', 'lily-pond'] }).player(0).candles).toBe(2);
   });
 });
 

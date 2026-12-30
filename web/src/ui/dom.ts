@@ -43,7 +43,7 @@ export const iconButton = (name: IconName, label: string, onclick: () => void) =
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const system = matchMedia('(prefers-reduced-motion: reduce)');
-/** Whether to keep still: because the system asks for it, or because you did in the options. */
+/** Less motion, because the system asks for it or because you did in the options. The room in the menu doesn't follow the pointer, and what a card wears only moves in its info window. Everything else moves as always. */
 export const calm = { get matches() { return system.matches || store.calm; } };
 export const applyCalm = (): void => { document.documentElement.classList.toggle('calm', calm.matches); };
 system.addEventListener('change', applyCalm);
@@ -68,8 +68,8 @@ export function askFirst(title: string, text: string, yes: string, no: string, t
 }
 
 /** Runs once you've nearly reached a new screen. Unpacking a lot of small pictures any sooner would make the walk there stutter. */
-export const onArrival = (then: () => void): number => window.setTimeout(then, calm.matches ? 0 : 280);
-export const fadeIn = (e: HTMLElement): void => { if (!calm.matches) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+export const onArrival = (then: () => void): number => window.setTimeout(then, 280);
+export const fadeIn = (e: HTMLElement): void => { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
 
 const filling = new WeakMap<HTMLElement, number>();
 /** Fill a grid: a screenful at once (or when you get there, if it's on a screen you're walking up to) and the rest once the page has settled, so a long list never holds up opening it. Filling it again starts over. */

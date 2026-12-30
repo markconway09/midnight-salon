@@ -1,13 +1,16 @@
-import { calm, h } from './dom';
-import { murmur, sound } from './sound';
+import { h } from './dom';
+import { murmur, type Shoes, sound, type Voice } from './sound';
 
 /**
- * The people in your museum. They stand behind you, so all you see of them is the shadows they throw on the wall in front, and all you hear is their talking and their steps.
+ * The people in your museum. They stand behind you, so all you see of them is the shadows they throw on the wall in front, and all you hear is their talking, their steps, and now and then a cough or a page.
  * tools/shades.mjs cuts the shadows. There are more of them the more visitors an hour you have, and most of them stand where the biggest crowds are.
  */
 
 /** Which way each of them looks in the picture: 1 is right, −1 left, and 0 straight ahead. */
 const WHO: [name: string, looks: -1 | 0 | 1][] = [['wanderer', 0], ['lady', 1], ['doctor', 0], ['hat', -1], ['girl', 1], ['bustle', -1], ['old', 1], ['cavalier', -1], ['child', -1]];
+/** Who coughs like whom, and who wears heels. Everybody else is a man, in shoes of his own. */
+const voice = (who: number): Voice => ({ lady: 'lady', bustle: 'lady', girl: 'child', child: 'child' } as Record<string, Voice>)[WHO[who][0]] ?? 'man';
+const shoes = (who: number): Shoes => (voice(who) === 'lady' ? 'heels' : voice(who) === 'child' ? 'boards' : (['step', 'parquet', 'boards'] as const)[who % 3]);
 /** How much of the window's height a shadow takes, so that the heads are just below the paintings. */
 const SHARE = 0.41;
 /** How much of a shadow is below the edge of the window, so that you never see where it's cut off, not even when a step lifts it. */
@@ -36,7 +39,8 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 /** `spots` tells where the paintings hang, as parts of the width of the window, and how many people each of them draws. */
 export function visitors(spots: () => [x: number, crowd: number][]): Visitors {
   const el = h('div.visitors', { 'aria-hidden': 'true' }), here: Visitor[] = [];
-  let want = 0, seen = false, running = 0, last = 0, next = 0, quiet = 0;
+  let want = 0, seen = false, running = 0, last = 0, next = 0, quiet = 0, stir = 0;
+  const ear = (v: Visitor) => Math.max(-0.8, Math.min(0.8, 1.6 * v.x - 0.8));
 
   /** In front of a painting, preferably one that draws many and has few people yet. */
   function place(): number {
@@ -58,13 +62,13 @@ export function visitors(spots: () => [x: number, crowd: number][]): Visitors {
   /** Mirrored or not, to look this way. Whoever looks straight ahead can stay as they are. */
   const facing = (v: Visitor, way: number) => (WHO[v.who][1] ? way * WHO[v.who][1] : v.turn);
   function go(v: Visitor, to: number): void { v.to = to; v.turn = facing(v, Math.sign(to - v.x) || 1); }
-  function leave(v: Visitor): void { v.leaving = true; go(v, v.x < 0.5 ? -0.16 : 1.16); if (calm.matches) { v.el.style.opacity = '0'; setTimeout(() => gone(v), 900); } }
+  function leave(v: Visitor): void { v.leaving = true; go(v, v.x < 0.5 ? -0.16 : 1.16); }
   function gone(v: Visitor): void { here.splice(here.indexOf(v), 1); v.el.remove(); }
 
   function draw(v: Visitor, t: number): void {
     const wide = innerWidth, high = innerHeight * SHARE * v.size, walking = v.x !== v.to, child = WHO[v.who][0] === 'child';
     // Up and down with every step, and a little from one foot to the other while they look.
-    const up = walking ? Math.abs(Math.sin(Math.PI * v.step)) * high * 0.012 : 0, lean = calm.matches ? 0 : Math.sin(t * 0.5 + v.phase) * high * 0.005;
+    const up = walking ? Math.abs(Math.sin(Math.PI * v.step)) * high * 0.012 : 0, lean = Math.sin(t * 0.5 + v.phase) * high * 0.005;
     const turned = Math.sign(v.side || 1) * Math.max(0.45, Math.abs(v.side));
     v.el.style.height = `${high.toFixed(1)}px`;
     v.el.style.transform = `translate(${(v.x * wide + lean).toFixed(2)}px, ${((child ? 0.2 : BELOW) * high - up).toFixed(2)}px) translateX(-50%) scaleX(${turned.toFixed(3)})`;
@@ -75,17 +79,18 @@ export function visitors(spots: () => [x: number, crowd: number][]): Visitors {
     if (!seen) { seen = true; for (let i = 0; i < want; i++) enter(true); }
     const t = now / 1000, dt = Math.min(0.1, t - last || 0); last = t;
     const staying = here.filter((v) => !v.leaving);
-    if (staying.length < want && t > next) { enter(calm.matches); next = t + between(0.8, 3.2); }
+    if (staying.length < want && t > next) { enter(false); next = t + between(0.8, 3.2); }
     if (staying.length > want && t > next) { leave(staying[Math.floor(Math.random() * staying.length)]); next = t + between(0.3, 1.2); }
+    // Now and then somebody who's standing there coughs, whispers or turns a page, more often when there are more of them.
+    if (t > stir) { const still = here.filter((v) => v.x === v.to && !v.leaving); if (stir && still.length) { const v = still[Math.floor(Math.random() * still.length)]; sound.fidget(ear(v), voice(v.who)); } stir = t + between(4, 13) * (1.5 - 0.06 * want); }
     let heard = false;
     for (const v of [...here]) {
-      if (calm.matches) { draw(v, 0); continue; }
       const way = v.to - v.x;
       if (way) {
         const far = (0.24 * v.pace * v.size * innerHeight * SHARE * dt) / innerWidth, before = Math.floor(v.step);
         v.x = Math.abs(way) <= far ? v.to : v.x + Math.sign(way) * far; v.step += v.pace * dt;
         // You only hear one of them at a time, or it sounds like a parade.
-        if (Math.floor(v.step) !== before && !heard && v.x > -0.05 && v.x < 1.05) { heard = true; if (t > quiet) { sound.tread(Math.max(-0.8, Math.min(0.8, 1.6 * v.x - 0.8))); quiet = t + 0.42; } }
+        if (Math.floor(v.step) !== before && !heard && v.x > -0.05 && v.x < 1.05) { heard = true; if (t > quiet) { sound.tread(ear(v), shoes(v.who), voice(v.who) === 'child' ? 1.15 : 0.98 - 0.08 * (v.size - 1) * 8); quiet = t + 0.42; } }
         if (v.x === v.to && v.leaving) { gone(v); continue; }
       } else if ((v.stays -= dt) < 0) {
         v.stays = between(9, 32);

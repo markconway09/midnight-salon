@@ -66,7 +66,7 @@ export const CITIES: City[] = [
   { id: 'amsterdam', name: 'Amsterdam', places: 6, mends: 5, abilities: 1, visitors: 12_000_000, rivals: 22, rule: () => tr('A painting beside another one by its painter draws 50% more.') },
   { id: 'florence', name: 'Florence', places: 7, mends: 6, abilities: 1, visitors: 100_000_000, rivals: 35, rule: () => tr('Every match you win pays 3 more florins.') },
   { id: 'london', name: 'London', places: 8, mends: 7, abilities: 1, visitors: 700_000_000, rivals: 50, rule: () => tr('Rivals come twice as often.') },
-  { id: 'rome', name: 'Rome', places: 10, mends: 8, abilities: 2, visitors: 5_000_000_000, rivals: 75, rule: () => tr('Every painting uses two of its abilities.') },
+  { id: 'rome', name: 'Rome', places: 10, mends: 8, abilities: 2, visitors: 5_000_000_000, rivals: 79, rule: () => tr('Every painting uses two of its abilities.') },
 ];
 export const cityOf = (m: Museum) => CITIES[m.city];
 

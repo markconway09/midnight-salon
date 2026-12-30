@@ -2,16 +2,17 @@ import { lang, tr } from '../lang';
 import { creditEs } from '../es/art';
 import credits from '../art-credits.json';
 import { AUGMENTS } from '../engine/augments';
-import { ARCANA, CARDS, type CardDef, MAKES, saying } from '../engine/cards';
+import { ARCANA, CARDS, type CardDef, MAKES, saying, WISHES } from '../engine/cards';
 import { type RoomDef, ROOMS } from '../engine/rooms';
 import type { Card, Clash } from '../engine/types';
 import { h, minus, modal, signed } from './dom';
 import { nameFit, shrink } from './fit';
 import { icon, type IconName } from './icons';
 import { glossary, rules } from './keywords';
+import { bandOf, deep, isDeep } from './deep';
 import { floating } from './float';
 import { creature, isLive, sheen } from './live';
-import { type Look, type Origin, worn } from './looks';
+import { isSlim, type Look, type Origin, worn } from './looks';
 import { sound } from './sound';
 import { store } from './store';
 import { customise } from './studio';
@@ -74,7 +75,7 @@ const tone = (now: number, was: number, moreIsGood = true) => (now === was ? '' 
 
 export const kindsOf = (d: CardDef): IconName[] => ([['unveil', d.unveil], ['display', d.display], ['start', d.start], ['hour', d.hour], ['touch', d.touch], ['commission', d.commission]] as const).filter(([, on]) => on).map(([k]) => k);
 /** The symbol for each thing a room can do to a card. */
-export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', back: 'undo', cross: 'cross', doom: 'doom', veil: 'veil', spared: 'lock' };
+export const CLASH_ICON: Record<Clash['what'], IconName> = { unveil: 'unveil', display: 'display', sketch: 'sketch', pinned: 'pinned', stone: 'stone', change: 'change', back: 'undo', cross: 'cross', doom: 'doom', veil: 'veil', spared: 'lock', duel: 'duel' };
 /** Which of those cross out an ability, rather than being something that happens to the card. */
 export const strikes = (x: Clash) => ['unveil', 'display', 'sketch'].includes(x.what);
 
@@ -107,13 +108,15 @@ export function face(def: CardDef, n?: Numbers, lazy = false, mine = true, tryin
   const v = n ?? { power: def.power, printed: def.power, cost: def.cost, printedCost: def.cost };
   // A Sketch is a loose sheet of paper, not a framed painting, and has no Power to show.
   const gone = !!v.live?.stone, omen = gone ? undefined : def.omen;
-  const look: Look = !mine || gone ? {} : trying ?? lookOf(def.id, v.made ?? v.live), asleep = !!def.dreams && !gone, alive = isLive(look.border), rare = mine && !gone && (v.unique ?? look.plate === 'unique'), page = rare && !!def.sketch;
-  const el = h(`span.face${asleep ? '.dreaming' : ''}${look.border ? '.rimmed' : ''}${alive ? '.alive' : ''}${look.filter ? `.t-${look.filter}` : ''}${look.finish === 'gold' ? '.t-gold' : ''}${def.sketch ? '.paper' : ''}${page ? '.unique' : ''}${gone ? '.stone' : ''}` as 'span', { 'data-mine': mine && def.id },
+  const look: Look = !mine || gone ? {} : trying ?? lookOf(def.id, v.made ?? v.live), asleep = !!def.dreams && !gone, reaches = isDeep(look.border) ? deep(look.border, def.id) : null, alive = isLive(look.border) || !!reaches || isSlim(look.border), rare = mine && !gone && (v.unique ?? look.plate === 'unique'), page = rare && !!def.sketch;
+  const el = h(`span.face${asleep ? '.dreaming' : ''}${look.border ? '.rimmed' : ''}${alive ? '.alive' : ''}${reaches ? '.deep' : ''}${look.filter ? `.t-${look.filter}` : ''}${look.finish === 'gold' ? '.t-gold' : ''}${def.sketch ? '.paper' : ''}${page ? '.unique' : ''}${gone ? '.stone' : ''}` as 'span', { 'data-mine': mine && def.id, style: isDeep(look.border) && `--band:${bandOf(look.border)}` },
     h('img', { src: artUrl(def.id), alt: '', draggable: 'false', loading: lazy && 'lazy', decoding: lazy && 'async' }),
+    reaches?.under ?? null,
     look.effect ? floating(look.effect, def.id) : null,
     look.finish ? gloss(look.finish) : null,
-    isLive(look.border) ? creature(look.border, def.id) : look.border ? h(`span.rim.r-${look.border}` as 'span', { style: `background-image:url(./ui/rim/${look.border}.webp);${phase()}`, 'aria-hidden': 'true' }) : null,
+    reaches ? reaches.over : isLive(look.border) ? creature(look.border, def.id) : look.border ? h(`span.rim.r-${look.border}` as 'span', { style: `background-image:url(./ui/rim/${look.border}.webp);${phase()}`, 'aria-hidden': 'true' }) : null,
     omen && h(`img.omen${v.live?.mark === 2 ? '.told' : ''}` as 'img', { src: artUrl('tarot.' + omen), alt: '', draggable: 'false' }),
+    def.wishes && !gone && v.live?.wish && h('img.omen.boon', { src: artUrl('wish.' + v.live.wish), alt: '', draggable: 'false' }),
     h(`span.cost${tone(v.cost, v.printedCost, false)}` as 'span', { 'aria-hidden': 'true' }, String(v.cost)),
     def.sketch ? h('span.pencil', { 'aria-hidden': 'true' }, icon('sketch')) : h(`span.power${tone(v.power, v.printed)}` as 'span', { 'aria-hidden': 'true' }, String(v.power).replace('-', '−'), v.gains !== undefined && h(`small.gains${v.gains > 0 ? '.some' : ''}` as 'small', null, `+${v.gains}`)),
     badges(def, v.live, v.off, v.count),
@@ -136,6 +139,7 @@ function progress(c: Card, d: CardDef): HTMLElement | null {
   if (d.dreams && !c.stone) return h('p.state', null, icon('dream'), tr('Dreaming it’s {card}, so it has that card’s abilities instead of its own.', { card: CARDS[d.dreams].name }));
   if (d.omen && !c.stone) return h('p.state', null, icon('tarot'), c.room < 0 ? tr('A new tarot card turns up every hour, until you play it.') : [tr('Its Unveil hasn’t happened.'), tr('Waiting for the next card.'), tr('This has already come true.')][c.mark]);
   if (c.room < 0) return null;
+  if (d.wishes && c.wish && !c.stone) return h('p.state', null, icon('unveil'), rules(tr('The wish: **{wish}**. {text}', { wish: WISHES[c.wish].name, text: WISHES[c.wish].text })));
   if (c.stone) return h('p.state', null, icon('stone'), tr('It has lost its abilities for as long as it’s on the table.'));
   if (c.snuffed && d.display) return h('p.state', null, tr('Put out. Its On Display ability doesn’t work any more.'));
   if (d.hushes && c.revealed) return h('p.state', null, c.mark ? tr('Waiting: the next card you play loses its abilities.') : tr('Its silence has been spent.'));
@@ -195,6 +199,16 @@ function spread(def: CardDef): HTMLElement | null {
   }), h('p.credit', null, `${tr('Tarot: Visconti-Sforza deck, Bonifacio Bembo, mid 15th century.')} `, h('a', { href: credit('tarot.moon')!.source, target: '_blank', rel: 'noreferrer' }, tr('View source'))));
 }
 
+/** Every wish a card can grant. */
+function granted(def: CardDef, chosen?: string): HTMLElement | null {
+  if (!def.wishes) return null;
+  return h('div.spread.boons', null, ...def.wishes.map((id) => {
+    const c = credit(`wish.${id}`), row = h('div.arcanum', { title: c && `${c.title}, ${c.artist}, ${c.year}` }, h('img', { src: artUrl('wish.' + id), alt: '' }), h('p', null, h('b', null, WISHES[id].name), rules(WISHES[id].text)));
+    row.classList.toggle('now', id === chosen);
+    return row;
+  }), h('p.credit', null, `${tr('Wishes:')} `, ...def.wishes.flatMap((id, i) => { const c = credit(`wish.${id}`); return c ? [i ? '; ' : '', h('a', { href: c.source, target: '_blank', rel: 'noreferrer' }, h('cite', null, c.title)), `, ${c.artist}, ${c.year}`] : []; })));
+}
+
 /** A card that was made during the match has a tag that names the card or the room behind it, and opens its info. */
 function origin(maker: string | undefined): HTMLElement | null {
   if (!maker) return null;
@@ -227,9 +241,10 @@ export function showCard(def: CardDef, n?: Numbers, swap?: () => void): void {
       n?.live && n.live.distorts % 2 ? h('p.state', null, icon('distort'), tr('Distorted: its Cost and Power have traded places.')) : null,
       n?.live?.extra === 'on-tour' && n.live.lent ? h('p.state', null, icon('check'), tr('On Tour: it has already been moved once.')) : null,
       n?.live?.extra === 'insured' && n.live.claimed ? h('p.state', null, icon('check'), tr('Insured: it has already come back once.')) : null,
+      n?.live?.ice !== undefined ? h('p.state', null, icon('frozen'), tr('Frozen: its Power can’t change, and it can’t move.')) : null,
       n?.live?.risen ? h('p.state', null, icon('exhume'), tr('It has been exhumed.')) : null,
       n && !def.sketch && sum(n),
-      brings(def), spread(def),
+      brings(def), spread(def), granted(def, n?.live?.wish),
       labels(def) ? h('p.tags', null, labels(def)) : null,
       provenance(def.id), h('div.row', null, canCustomise(def, n) ? h('button.primary', { onclick: () => { d.close(); customise(def.id); } }, tr('Customise')) : null, swapButton(swap, () => d.close()), close))));
 }

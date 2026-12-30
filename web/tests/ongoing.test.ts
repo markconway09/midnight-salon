@@ -14,7 +14,7 @@ const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'fairy', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
+  'goose', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
@@ -36,9 +36,10 @@ const AURAS: Record<string, Rule> = {
   'las-meninas': (s, t, g) => mine(s, t, g) * (t.distorts ? 2 : 1),
 };
 const working = (g: Game, s: Card) => s.revealed && !s.snuffed && !s.stone && !(g.s.rooms[s.room].open && g.s.rooms[s.room].def === 'ruined-gallery');
-/** The abilities a card is using: its own, or for the Monkey Painter those of every enemy card but another Monkey Painter. */
-const using = (g: Game, s: Card): string[] => (!working(g, s) ? [] : acts(s) !== 'monkey-painter' ? [acts(s)]
-  : g.table(other(s.owner)).filter((e) => working(g, e) && acts(e) !== 'monkey-painter').map(acts));
+/** The abilities a card is using: its own, for the Monkey Painter those of every enemy card, and for the Nue those of its owner’s cheap cards beside it. Neither copies the other. */
+const APES = ['monkey-painter', 'nue'];
+const using = (g: Game, s: Card): string[] => (!working(g, s) ? [] : !APES.includes(acts(s)) ? [acts(s)]
+  : (acts(s) === 'nue' ? g.at(s.room, s.owner).filter((x) => x.uid !== s.uid && printed(x) <= 3) : g.table(other(s.owner))).filter((e) => working(g, e) && !APES.includes(acts(e))).map(acts));
 /** What one card on the table should be giving another. Every Grand Gallery beside it doubles that. */
 function owed(g: Game, s: Card, t: Card): number {
   if (s.uid === t.uid) return 0;
@@ -53,9 +54,10 @@ function once(g: Game, s: Card, t: Card, id: string): number {
   return CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
 const given = (g: Game, s: Card, t: Card) => g.parts(t).filter((p) => typeof p.from !== 'string' && p.from.uid === s.uid).reduce((a, p) => a + p.n, 0);
+/** A card Yuki-onna has frozen keeps the Power it had, whatever it’s given meanwhile. */
 function checkAll(g: Game, where: string): void {
   const on = g.table();
-  for (const s of on) if (AURAS[acts(s)] || acts(s) === 'monkey-painter') for (const t of on) if (s.uid !== t.uid && given(g, s, t) !== owed(g, s, t)) {
+  for (const s of on) if (AURAS[acts(s)] || APES.includes(acts(s))) for (const t of on) if (s.uid !== t.uid && t.ice === undefined && given(g, s, t) !== owed(g, s, t)) {
     throw new Error(`${where}: ${s.def} gives ${t.def} ${given(g, s, t)}, should be ${owed(g, s, t)}\n${board(g).join('\n')}`);
   }
 }
@@ -156,7 +158,7 @@ describe('ongoing effects', () => {
   });
 
   it('holds at every step of matches between random decks', () => {
-    const pool = COLLECTION.map((d) => d.id), auras = [...Object.keys(AURAS), 'monkey-painter', 'grand-gallery'], views: string[] = [];
+    const pool = COLLECTION.map((d) => d.id), auras = [...Object.keys(AURAS), ...APES, 'grand-gallery', 'yuki-onna'], views: string[] = [];
     let events = 0, seen = 0;
     for (let seed = 1; seed <= 140; seed++) {
       const g0 = Game.create({ seed, decks: [blank, blank] });

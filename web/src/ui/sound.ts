@@ -54,8 +54,15 @@ export const OUTSIDE = {
   crows: 956, crow: 3464, crickets: 1020, sea: 266, frog: 819, horn: 261, party: 3515, fireworks: 1050, steam: 228, train: 3009, blackbird: 3474, countryside: 97, playground: 2746, ice: 2205, 'ice-2': 2207,
   gallop: 611, neigh: 863, thunder: 3114, 'thunder-2': 3113, market: 3346, sword: 129, dogs: 2953, owl: 1763, organ: 598, spade: 1305, harbour: 1444,
 };
-type Clip = keyof typeof CLIPS | keyof typeof STUDIO | keyof typeof OUTSIDE;
-const TAKES: Record<Clip, number> = { ...CLIPS, ...STUDIO, ...Object.fromEntries(Object.keys(OUTSIDE).map((k) => [k, 0])) as Record<keyof typeof OUTSIDE, number> };
+/**
+ * The visitors: a theatre in the interval (642), a market hall (2562), a party of 25 (684) and a small restaurant (3542) talking, then whispers (3255), coughs (488, 2184, 654, 1423), a sneeze (3439),
+ * a creaking floor (518), and shoes on parquet (376) and boards (1515) and heels (2628). The numbers are the recordings' own on BigSoundBank.
+ */
+export const HALL = { talk: 8, whisper: 5, 'cough-man': 4, 'cough-lady': 3, 'cough-child': 2, sneeze: 0, creak: 6, parquet: 6, boards: 6, heels: 6 };
+type Clip = keyof typeof CLIPS | keyof typeof STUDIO | keyof typeof OUTSIDE | keyof typeof HALL;
+const TAKES: Record<Clip, number> = { ...CLIPS, ...STUDIO, ...HALL, ...Object.fromEntries(Object.keys(OUTSIDE).map((k) => [k, 0])) as Record<keyof typeof OUTSIDE, number> };
+/** What a visitor has on their feet. */
+export type Shoes = 'step' | 'parquet' | 'boards' | 'heels';
 interface Take { buffer: AudioBuffer; start: number; gain: number }
 const takes = new Map<string, Take>();
 
@@ -72,7 +79,7 @@ function measure(buffer: AudioBuffer): Take {
   return { buffer, start: Math.max(0, first / buffer.sampleRate - 0.005), gain: Math.min(5, 0.17 / (top || 1)) };
 }
 async function preload(): Promise<void> {
-  const names = Object.entries(TAKES).flatMap(([c, n]) => (n ? Array.from({ length: n }, (_, i) => `${c}-${i + 1}`) : [c]).map((name) => [name, c in OUTSIDE ? `rooms/${name}.ogg` : `sfx/${name}.${c in STUDIO ? 'wav' : 'ogg'}`]));
+  const names = Object.entries(TAKES).flatMap(([c, n]) => (n ? Array.from({ length: n }, (_, i) => `${c}-${i + 1}`) : [c]).map((name) => [name, c in OUTSIDE ? `rooms/${name}.ogg` : c in HALL ? `hall/${name}.ogg` : `sfx/${name}.${c in STUDIO ? 'wav' : 'ogg'}`]));
   await Promise.all(names.map(async ([name, file]) => {
     try {
       const r = await fetch(`./audio/${file}`);
@@ -165,6 +172,28 @@ export const VOICES: Record<string, (k: number) => void> = {
   'first-garden': (k) => { clip('stream', 0.24 * k); clip('frog', 0.3 * k, 0.1); clip('blackbird', 0.26 * k, 0.5, 0.9); clip('neigh', 0.15 * k, 1.1, 1.1); },
   // A pencil here and a brush there, and somebody walking between the easels.
   'copyists-room': (k) => { clip('step', 0.4 * k, 0, 0.9); clip('step', 0.4 * k, 0.5, 0.95); clip('pencil', 0.8 * k, 0.3); clip('stroke', 0.6 * k, 0.8); },
+  // A palace over the sea, and a door that opens by itself.
+  'enchanted-castle': (k) => { clip('sea', 0.4 * k, 0, 0.84); clip('blackbird', 0.2 * k, 0.5, 0.78); clip('door', 0.5 * k, 0.9, 0.72); },
+  // Two careful steps down, and somebody whispering in the next room.
+  'listening-stairs': (k) => { clip('step', 0.4 * k, 0, 0.88); clip('step', 0.35 * k, 0.55, 0.94); clip('whisper', 0.7 * k, 0.9); clip('whisper', 0.5 * k, 1.5, 1.1); },
+  // Loose stones, and something very large breathing out at the back of the cave.
+  'dragons-den': (k) => { clip('rubble', 0.4 * k, 0, 0.75); clip('burn', 0.6 * k, 0.5, 0.6); clip('eruption', 0.3 * k, 0.6, 0.55); },
+  // An afternoon outside, after a very large meal.
+  'land-of-plenty': (k) => { clip('countryside', 0.35 * k, 0, 0.94); clip('rattle', 0.5 * k, 0.4, 0.8); clip('coin', 0.5 * k, 0.8, 0.9); clip('coin', 0.45 * k, 0.95); },
+  // Morning over the fjord.
+  'rising-sun': (k) => { clip('sea', 0.4 * k, 0, 1.2); clip('blackbird', 0.32 * k, 0.3, 1.05); clip('terns', 0.16 * k, 1.1, 1.1); },
+  // The chains take the weight, and the planks come down over the canal.
+  drawbridge: (k) => { clip('chain', 0.6 * k, 0, 1.1); clip('stream', 0.25 * k); clip('wood', 0.9 * k, 1, 0.6); clip('wood', 0.7 * k, 1.25, 0.7); },
+  // Fresh snow under somebody's sandals, and hardly any wind.
+  'snowbound-village': (k) => { clip('snow', 0.7 * k, 0, 0.9); clip('breeze', 0.2 * k, 0.3, 0.75); clip('ice-2', 0.2 * k, 1.2, 1.15); },
+  // Ropes and planks that give a little with every step, a long way above the birds.
+  'swaying-bridge': (k) => { for (const [t, r] of [[0, 1.2], [0.5, 1.35], [1.05, 1.15]]) clip('wood', 0.7 * k, t, r); clip('breeze', 0.35 * k, 0, 0.95); clip('blackbird', 0.12 * k, 0.9, 1.1); },
+  // A gust, and a letter that gets away.
+  'windy-road': (k) => { clip('gale', 0.6 * k, 0, 1.12); clip('page', 0.6 * k, 0.4, 1.1); clip('leaf', 0.55 * k, 0.75, 1.2); clip('page', 0.4 * k, 1.1, 1.3); },
+  // A boat on dark water, in summer.
+  'firefly-river': (k) => { clip('stream', 0.4 * k, 0, 0.85); clip('crickets', 0.3 * k, 0.2, 1.05); clip('frog', 0.14 * k, 1, 0.9); },
+  // Swords, and thousands of people who like that.
+  arena: (k) => { clip('applause', 0.45 * k, 0, 0.8); clip('sword', 0.6 * k, 0.3, 0.9); clip('sword', 0.5 * k, 0.75, 1.05); },
   // Plaster scraped smooth, and a cast set down on its stand.
   'plaster-casts': (k) => { clip('scrape', 0.6 * k, 0, 1.15); clip('scrape', 0.5 * k, 0.4, 0.95); clip('knock', 0.6 * k, 0.9, 0.8); clip('rubble', 0.16 * k, 0.95, 1.3); },
   // Thirteen at a table, and the hour striking.
@@ -303,10 +332,12 @@ export const sound = {
   unlock: () => { clip('key', 0.5); clip('door', 0.5, 0.34, 0.92); clip('step', 0.4, 0.85); },
   retreat: () => { clip('step', 0.5); clip('step', 0.45, 0.24); clip('doorshut', 0.6, 0.5); clip('lock', 0.5, 0.95); },
   /** Somebody walks past behind you, or comes in. */
-  tread: (side: number) => clip('step', 0.42, 0, 0.92, 0, side),
+  tread: (side: number, shoes: Shoes = 'step', rate = 0.92) => clip(shoes, shoes === 'step' ? 0.42 : 0.36, 0, rate, 0, side),
+  /** One of those who stand there coughs, whispers, turns a page, or shifts from one foot to the other. */
+  fidget,
   comeIn: (side: number) => clip('door', 0.4, 0, 0.95, 0.8, side),
   /** What the visitors sound like, for whoever is setting how loud they are. */
-  visitors: () => { [0, 0.45, 0.9].forEach((at) => clip('step', 0.42, at, 0.92, 0, -0.4 + at)); chat(9, 0); },
+  visitors: () => { [0, 0.45, 0.9].forEach((at) => clip('parquet', 0.36, at, 0.95, 0, -0.4 + at)); if (!talking.size) chat(9); },
   overFrame: () => clip('wood', 0.1, 0, 1.2),
   overBook: () => clip('leather', 0.11, 0, 1.15),
   overCard: () => clip('flick', 0.09, 0, 1.2),
@@ -333,24 +364,65 @@ export const sound = {
 
 // ---- the visitors in your museum --------------------------------------------------------------------
 
-/** People talking, too far behind you to make out a word. It's put together from short pieces of three recordings that fade into each other, so it never comes round again. */
-const TALK: Clip[] = ['cafe', 'cafe-2', 'party'];
-let people = 0, talking = 0;
-function chat(n: number, delay: number): void {
-  const a = ready('visitors'), take = takes.get(TALK[Math.floor(Math.random() * TALK.length)]);
-  // One person alone doesn't talk.
-  if (!a || !take || n < 2) return;
-  const rate = 0.84 + Math.random() * 0.14, length = Math.min(2.6, (take.buffer.duration - 0.7) / rate), at = a.currentTime + delay, s = a.createBufferSource(), g = a.createGain(), from = a.createStereoPanner();
-  s.buffer = take.buffer; s.playbackRate.value = rate; from.pan.value = Math.random() * 1.2 - 0.6;
-  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(take.gain * (0.3 + 0.09 * n), at + length * 0.45); g.gain.linearRampToValueAtTime(0, at + length);
-  s.connect(g).connect(from).connect(crowdBus);
-  s.start(at, 0.35 + Math.random() * Math.max(0, take.buffer.duration - 0.7 - length * rate)); s.stop(at + length + 0.05);
+/** What people standing in front of a painting do, and how often next to the others. A cough belongs to whoever has it. */
+const FIDGETS: [what: Fidget, often: number][] = [['creak', 5], ['coat', 5], ['whisper', 4], ['page', 4], ['cough', 3], ['pencil', 2], ['coin', 2], ['cane', 1], ['sneeze', 0.6]];
+type Fidget = 'creak' | 'coat' | 'whisper' | 'page' | 'cough' | 'pencil' | 'coin' | 'cane' | 'sneeze';
+export type Voice = 'man' | 'lady' | 'child';
+const DO: Record<Fidget, (side: number, who: Voice) => void> = {
+  creak: (side) => clip('creak', 0.42, 0, 0.85 + Math.random() * 0.2, 0, side),
+  coat: (side) => clip(Math.random() < 0.5 ? 'swish' : 'sheet', 0.4, 0, 0.85 + Math.random() * 0.2, 0.7, side),
+  whisper: (side) => { clip('whisper', 0.55, 0, 0.92 + Math.random() * 0.2, 0, side); if (Math.random() < 0.5) clip('whisper', 0.42, 1.9, 1.08, 0, side + 0.08); },
+  page: (side) => { clip('leaf', 0.45, 0, 0.92, 0, side); if (Math.random() < 0.4) clip('page', 0.4, 0.8, 0.95, 0, side); },
+  cough: (side, who) => clip(`cough-${who}`, who === 'child' ? 0.3 : 0.36, 0, 0.95 + Math.random() * 0.1, 0, side),
+  pencil: (side) => { clip('pencil', 0.5, 0, 0.95, 0, side); clip('pencil', 0.42, 0.7, 1.05, 0, side); },
+  coin: (side) => { clip('coin', 0.36, 0, 0.9, 0, side); if (Math.random() < 0.5) clip('coin', 0.28, 0.32, 1, 0, side); },
+  cane: (side) => { clip('knock', 0.34, 0, 0.8, 0, side); clip('knock', 0.26, 0.62, 0.84, 0, side); },
+  sneeze: (side, who) => clip('sneeze', 0.3, 0, who === 'man' ? 0.82 : who === 'child' ? 1.16 : 1, 0, side),
+};
+let lately: Fidget[] = [];
+/** One of the visitors does something small. The last three things anybody did don't come up again yet. */
+function fidget(side: number, who: Voice): void {
+  const free = FIDGETS.filter(([what]) => !lately.includes(what));
+  let at = Math.random() * free.reduce((n, [, often]) => n + often, 0);
+  const [what] = free.find(([, often]) => (at -= often) < 0) ?? free[0];
+  lately = [what, ...lately].slice(0, 3);
+  DO[what](side, who);
 }
+
+/** Two pieces of each recording of people talking, in this order. */
+const HALLS = 4;
+let people = 0, next = 0, halls: number[] = [];
+const talking = new Set<{ s: AudioBufferSourceNode; g: GainNode }>();
+/**
+ * People talking, too far behind you to make out a word. A few of them say something for a while, somewhere in the hall, and then it's quiet until others do.
+ * Each time it's a different recording from the last two, from another moment in it.
+ */
+function chat(n: number): number {
+  const a = ready('visitors'), free = Array.from({ length: HALLS }, (_, i) => i).filter((i) => !halls.includes(i)), hall = free[Math.floor(Math.random() * free.length)];
+  const take = takes.get(`talk-${2 * hall + 1 + Math.floor(Math.random() * 2)}`);
+  // One person alone doesn't talk.
+  if (!a || !take || n < 2) return 1;
+  halls = [hall, ...halls].slice(0, 2);
+  const rate = 0.88 + Math.random() * 0.16, length = between(4.5, Math.min(10, (take.buffer.duration - 0.2) / rate)), at = a.currentTime, s = a.createBufferSource(), g = a.createGain(), from = a.createStereoPanner(), one = { s, g };
+  s.buffer = take.buffer; s.playbackRate.value = rate; from.pan.value = between(-0.7, 0.7);
+  const loudest = take.gain * (0.26 + 0.07 * n) * between(0.7, 1);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loudest, at + length * 0.3); g.gain.setValueAtTime(loudest, at + length * 0.6); g.gain.linearRampToValueAtTime(0, at + length);
+  s.connect(g).connect(from).connect(crowdBus);
+  s.start(at, Math.random() * Math.max(0, take.buffer.duration - 0.1 - length * rate)); s.stop(at + length + 0.05);
+  talking.add(one); s.onended = () => talking.delete(one);
+  return length;
+}
+const between = (a: number, b: number) => a + Math.random() * (b - a);
+/** After each other with a pause between them. In a full hall the next ones start before the last ones are done. */
+function talk(): void { const length = chat(people); next = window.setTimeout(talk, 1000 * Math.max(1, length + between(1.5, 9) - people * 0.6)); }
 /** This many people are in the hall. None at all is silence. */
 export function murmur(n: number): void {
   people = n;
-  if (n && !talking) talking = window.setInterval(() => chat(people, 0), 900);
-  else if (!n) { clearInterval(talking); talking = 0; }
+  if (n && !next) next = window.setTimeout(talk, 700);
+  else if (!n) {
+    clearTimeout(next); next = 0;
+    for (const { s, g } of talking) { const t = ctx!.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); }
+  }
 }
 
 // ---- music ----------------------------------------------------------------------------------------

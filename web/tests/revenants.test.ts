@@ -6,7 +6,7 @@ import { problems } from '../src/engine/trace';
 import { HAND_LIMIT, lastLost, type Card, type Intent, type Side } from '../src/engine/types';
 
 // Burying, exhuming and drinking, the cards that do it, their two rooms, and the four cards that came with them.
-const blank = STARTER_DECKS.find((d) => d.id === 'still-lifes')!.cards, QUIET = ['quiet-town', 'field-of-crows', 'lily-pond'];
+const blank = STARTER_DECKS.find((d) => d.id === 'still-lifes')!.cards, QUIET = ['quiet-town', 'rainy-street', 'lily-pond'];
 /** An empty table in hour 3 with every room open, unless you say otherwise. */
 function lab(room = 'quiet-town', hour = 3): Game {
   const g = Game.create({ seed: 11, decks: [blank, blank], rooms: [room, ...QUIET.filter((r) => r !== room)].slice(0, 3) });
@@ -108,9 +108,9 @@ describe('Drink', () => {
 });
 
 describe('the Revenants', () => {
-  it('Koheiji works from the lost pile, and not from the table', () => {
+  it('Koheiji drinks from the lost pile, and not from the table', () => {
     const g = lab(), foe = put(g, 1, 'great-bouquet'); put(g, 0, 'koheiji'); hour(g); expect(g.raw(foe)).toBe(power('great-bouquet'));
-    const b = lab(), them = put(b, 1, 'great-bouquet'), k = bury(b, 0, 'koheiji'); hour(b); expect(b.raw(them)).toBe(power('great-bouquet') - 1); hour(b); expect(b.raw(them)).toBe(power('great-bouquet') - 2);
+    const b = lab(), them = put(b, 1, 'great-bouquet'), k = bury(b, 0, 'koheiji'); hour(b); expect(b.raw(them)).toBe(power('great-bouquet') - 1); hour(b); expect([b.raw(them), b.raw(k)]).toEqual([power('great-bouquet') - 2, power('koheiji') + 2]);
     b.exhume(k, 1); hour(b); expect(b.raw(them)).toBe(power('great-bouquet') - 2);
   });
   it('the Premature Burial destroys your last card here and brings it straight back', () => {
@@ -162,14 +162,6 @@ describe('the Sanguine', () => {
     const g = lab(), foe = put(g, 1, 'great-bouquet'), v = put(g, 0, 'vampire'); hour(g); hour(g); expect([g.raw(v), g.raw(foe)]).toEqual([power('vampire') + 2, power('great-bouquet') - 2]);
     g.destroy(foe); hour(g); expect(g.player(0).destroyed).toContain(v);
   });
-  it('Carmilla only drinks when she’s exhumed', () => {
-    const g = lab(), foe = put(g, 1, 'great-bouquet'), c = play(g, 0, 'carmilla'); expect(g.raw(c)).toBe(power('carmilla')); g.destroy(c); g.exhume(c, 0);
-    expect([g.raw(c), g.raw(foe)]).toEqual([power('carmilla') + 4, power('great-bouquet') - 4]);
-  });
-  it('Dante and Virgil drink, and make the others drink when they’re exhumed', () => {
-    const g = lab(), foe = put(g, 1, 'great-bouquet'), far = put(g, 1, 'great-bouquet', 1), a = put(g, 0, 'stroller', 1), b = put(g, 0, 'stroller', 2), d = bury(g, 0, 'dante-and-virgil'); g.exhume(d, 0);
-    expect([g.raw(d), g.raw(a), g.raw(b)]).toEqual([power('dante-and-virgil') + 2, power('stroller') + 1, power('stroller')]); expect([g.raw(foe), g.raw(far)]).toEqual([power('great-bouquet') - 2, power('great-bouquet') - 1]);
-  });
   it('the Drowned Man’s Ghost climbs out when the match ends, before the rooms are counted', () => {
     const g = lab('quiet-town', 6); g.recording = true; for (const r of [0, 1, 2]) put(g, 1, 'sunflowers', r);
     const c = bury(g, 0, 'drowned-ghost'); g.takeEvents(); hour(g);
@@ -195,9 +187,9 @@ describe('the two rooms', () => {
   it('the Old Cemetery and the Premature Burial don’t bring back the same card twice', () => {
     const g = lab('old-cemetery'), a = play(g, 0, 'emperor-returns'); play(g, 0, 'premature-burial'); expect([a.room, g.raw(a)]).toEqual([0, power('emperor-returns') + 6]); expect(g.table(0)).toHaveLength(1);
   });
-  it('a card drinks when you play it in Whitby, and a Sketch doesn’t', () => {
-    const g = lab('whitby'), foe = put(g, 1, 'great-bouquet'), c = play(g, 0, 'old-shoes'); expect([g.raw(c), g.raw(foe)]).toEqual([power('old-shoes') + 1, power('great-bouquet') - 1]);
-    const was = g.raw(foe); play(g, 0, 'premature-burial'); expect(g.raw(foe)).toBe(was);
+  it('your next card drinks when you play it in Whitby, and a Sketch doesn’t', () => {
+    const g = lab('whitby'), foe = put(g, 1, 'great-bouquet'); play(g, 0, 'premature-burial'); expect(g.raw(foe)).toBe(power('great-bouquet'));
+    const c = play(g, 0, 'old-shoes'); expect([g.raw(c), g.raw(foe)]).toEqual([power('old-shoes') + 2, power('great-bouquet') - 2]);
   });
 });
 

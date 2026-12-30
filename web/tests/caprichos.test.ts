@@ -70,12 +70,12 @@ describe('Caprichos', () => {
     for (const c of cards) expect(spain, c.id).toContain((credits as Record<string, { artist: string }>)[c.id].artist);
   });
   it('and every picture in the game may be shared anywhere, not just in the US', () => {
-    for (const [id, c] of Object.entries(credits as Record<string, { licence: string }>)) expect(c.licence, id).toMatch(/^(Public domain|CC0|No restrictions|CC BY [\d.]+)$/);
+    for (const [id, c] of Object.entries(credits as Record<string, { licence: string }>)) expect(c.licence, id).toMatch(/^(Public domain|CC0|No restrictions|CC BY(-SA)? [\d.]+)$/);
   });
   it('and no painting is used for two cards, unless one of them steps out of the other’s picture', () => {
     const by = new Map<string, string[]>();
     for (const [id, c] of Object.entries(credits as Record<string, { source: string }>)) by.set(c.source, [...(by.get(c.source) ?? []), id].sort());
-    expect([...by.values()].filter((ids) => ids.length > 1).sort()).toEqual([['cub', 'mother-bear'], ['fairy', 'fairy-court']]);
+    expect([...by.values()].filter((ids) => ids.length > 1).sort()).toEqual([['cub', 'mother-bear'], ['salt-boy', 'salt-dragon']]);
     // And every card and room has one.
     for (const c of COLLECTION) expect(credits, c.id).toHaveProperty([c.id]);
     for (const r of ROOM_LIST) expect(credits, r.id).toHaveProperty([`room.${r.id}`]);

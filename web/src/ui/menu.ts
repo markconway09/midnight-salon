@@ -48,7 +48,7 @@ function walkable(kind: 'gallery' | 'gallery.ways', label: string, spots: Spot[]
   const lamps = spots.map(({ light: [x, y, rx, ry] }) => h('i.lamp', { style: `left:${part(x - rx)};top:${part(y - ry)};width:${part(2 * rx)};height:${part(2 * ry)};--size:${part(0.5 / rx)} ${part(0.5 / ry)};--at:${part((x - rx) / (1 - 2 * rx))} ${part((y - ry) / (1 - 2 * ry))}` }));
   const links = spots.map(({ href, name, note, shut, box: [x, y, w, tall], plate: [px, py] }, i) => {
     const plate = h('span.plaque-on', { style: `left:${part((px - x) / w)};top:${part((py - y) / tall)}` }, h('b', null, shut ? icon('lock') : null, name), h('small', null, note));
-    const a = h('a.thing', { href, 'aria-disabled': shut && 'true', onclick: shut ? (e: Event) => { e.preventDefault(); sound.blocked(); if (!calm.matches) plate.animate([{ rotate: '0deg' }, { rotate: '-2.5deg' }, { rotate: '2deg' }, { rotate: '-1deg' }, { rotate: '0deg' }], 320); } : undefined, 'aria-label': `${name}. ${note}`, style: `left:${part(x)};top:${part(y)};width:${part(w)};height:${part(tall)}` }, plate);
+    const a = h('a.thing', { href, 'aria-disabled': shut && 'true', onclick: shut ? (e: Event) => { e.preventDefault(); sound.blocked(); plate.animate([{ rotate: '0deg' }, { rotate: '-2.5deg' }, { rotate: '2deg' }, { rotate: '-1deg' }, { rotate: '0deg' }], 320); } : undefined, 'aria-label': `${name}. ${note}`, style: `left:${part(x)};top:${part(y)};width:${part(w)};height:${part(tall)}` }, plate);
     const light = (on: boolean) => lamps[i].classList.toggle('lit', on);
     a.onpointerenter = a.onfocus = () => light(true);
     a.onpointerleave = a.onblur = () => light(false);

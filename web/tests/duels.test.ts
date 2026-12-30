@@ -204,7 +204,7 @@ describe('the newest decks', () => {
   // The first half of the matches and the second, so each stays well under the limit on a busy computer.
   const newest = STARTER_DECKS.slice(61), others = STARTER_DECKS.slice(46);
   it.each([0, 1])('play whole matches without breaking anything, part %i', (part) => {
-    expect(newest.length).toBe(14);
+    expect(newest.length).toBe(18);
     newest.forEach((a, i) => others.forEach((b, k) => {
       if (k % 2 !== part) return;
       const decks: [string[], string[]] = (i + k) % 3 ? [a.cards, b.cards] : [b.cards, a.cards];

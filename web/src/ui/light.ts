@@ -1,4 +1,4 @@
-import { calm, h } from './dom';
+import { h } from './dom';
 
 // Power on loan is light. It falls from whatever lends it, passes over the painting it lands on, and what it's worth sinks into the number.
 // Everything here moves with transforms and opacity only, so it stays smooth however many cards are lit at once.
@@ -11,7 +11,7 @@ const reach = (r: Spot, x: number, y: number) => Math.abs(x) * r.width / 2 + Mat
 
 /** Light from one thing onto another, just wide enough to take it in. Cold if it takes Power away. `share` is how many it falls on. */
 export function shine(root: HTMLElement, from: Spot | undefined, to: Spot | undefined, good: boolean, ms: number, share = 1): void {
-  if (!from?.width || !to?.width || calm.matches) return;
+  if (!from?.width || !to?.width) return;
   const [x0, y0] = middle(from), [x1, y1] = middle(to), far = Math.hypot(x1 - x0, y1 - y0);
   if (far < 24) return;
   const ux = (x1 - x0) / far, uy = (y1 - y0) / far, long = far + reach(to, ux, uy), half = Math.min(0.5, Math.atan(reach(to, uy, ux) * 1.15 / far)), tall = 2 * long * Math.tan(half);
@@ -27,7 +27,7 @@ export function shine(root: HTMLElement, from: Spot | undefined, to: Spot | unde
 
 /** The light passes over what it lands on, from the side it came from. */
 export function gleam(on: HTMLElement | undefined, from: Spot | undefined, good: boolean, ms: number): void {
-  if (!on?.isConnected || calm.matches) return;
+  if (!on?.isConnected) return;
   const r = on.getBoundingClientRect(), [x1, y1] = middle(r), [x0, y0] = from?.width ? middle(from) : [x1 - 1, y1 - 1], far = Math.hypot(x1 - x0, y1 - y0) || 1;
   const x = (x1 - x0) / far, y = (y1 - y0) / far, go = reach(r, x, y) * 2;
   const el = h('span.gleam', { 'aria-hidden': 'true', style: `--way:${Math.atan2(y, x) + Math.PI / 2}rad;--dx:${x * go}px;--dy:${y * go}px;--ms:${ms}ms` }, h('span'));
@@ -45,7 +45,6 @@ export function sink(root: HTMLElement, at: Spot, into: Spot | undefined, good: 
   // Never half off the screen, however long the text or narrow the window.
   const room = el.offsetWidth * 0.57 + 6, x = Math.max(room, Math.min(innerWidth - room, mx)), [tx, ty] = into?.width ? middle(into) : [x, y];
   el.style.left = `${x}px`; el.style.top = `${y}px`;
-  if (calm.matches) { setTimeout(() => el.remove(), 1200); return; }
   const at0 = 'translate(-50%,-50%)', at1 = `translate(${tx - x}px,${ty - y}px) translate(-50%,-50%)`;
   el.animate([
     { transform: `${at0} scale(.6)`, opacity: 0 }, { transform: `${at0} scale(1.14)`, opacity: 1, offset: 0.14 }, { transform: `${at0} scale(1)`, opacity: 1, offset: 0.24, easing: 'linear' },

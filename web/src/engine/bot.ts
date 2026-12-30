@@ -14,7 +14,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Chance of winning at least two of three rooms, judged from the table as it stands. */
 export function winChance(g: Game, side: Side): number {
-  const left = g.dawn - g.s.hour;
+  const left = g.dawn - g.s.hour + Number(g.s.still === 'next');
   const spread = g.s.result ? 0.4 : 1.6 + left * 1.5;
   const totals = g.totals(), ace = g.trump();
   // Cards that stay face down until the end count for what they'll be worth then. Nobody knows what the other side is hiding.
@@ -37,7 +37,7 @@ function score(g: Game, side: Side): number {
   const sure = r ? 0.12 * [0, 1, 2].filter((x) => g.claim(x) === side).length : 0;
   if (r) return sure + (r.winner === side ? 1 + chance * 0.01 : r.winner === null ? 0.45 : chance * 0.3);
   const me = g.player(side), foe = g.player(other(side));
-  const left = g.dawn - g.s.hour + 1;
+  const left = g.dawn - g.s.hour + 1 + Number(g.s.still === 'next');
   let v = chance;
   // Things that will turn into Power later on.
   v += 0.03 * Math.min(me.candles - g.s.hour, 3) + 0.028 * me.bonus * left + 0.02 * me.finale;
@@ -48,7 +48,7 @@ function score(g: Game, side: Side): number {
   for (const c of g.table(side)) if (g.def(c).hour && c.def !== 'bubble-blower') v += 0.012 * left;
   if (me.hand.some((c) => c.def === 'prima-ballerina')) v += 0.015 * me.stats.returned;
   for (const c of g.table(side)) if (g.def(c).start) v += 0.012 * left;
-  if (foe.taxHour === g.s.hour) v += 0.03;
+  if (foe.taxHour === g.turn) v += 0.03;
   if (left > 0) for (const w of me.vows) if (w.what !== 'stone' && w.what !== 'burn') v += 0.004 * (Number(w.what) || 3);
   for (const c of g.table(side)) {
     const d = g.def(c);
@@ -56,14 +56,18 @@ function score(g: Game, side: Side): number {
     if (d.touch && !c.touched) v += 0.001 * left;
     if (d.commission && !c.done) v += 0.004 * left + (0.04 * c.progress) / d.commission.goal;
   }
+  // Playing nothing for an hour is what a card like this waits for.
+  if (left > 0 && !me.playedBefore && me.hand.some((c) => g.def(c).needsRest)) v += 0.02 + (me.candles >= 5 ? 0.05 : 0);
+  // Twice the florins are only worth something to whoever is likely to win them.
+  if (me.fortune) v += 0.05 * chance;
   // A good card in the lost pile is worth something while there's still a way to Exhume it.
   const digs = me.hand.filter((c) => g.def(c).digs).length + g.table(side).filter((c) => g.def(c).digs && g.def(c).touch && !c.touched).length;
   if (digs) for (const c of g.graves(side).slice(0, digs)) v += 0.008 * Math.max(0, g.raw(c));
   // The Senses are played for the sake of one card, so they're worth more the more of them there are, as long as that card can still be played.
   const lady = [...me.hand, ...me.deck].find((c) => c.def === 'desire');
   if (lady && left > 0) v += 0.025 * me.senses.length + (me.hand.includes(lady) ? 0.03 + 0.02 * me.senses.length : 0);
-  v += 0.008 * me.calls.filter((x) => x.hour >= g.s.hour).length;
-  for (const room of g.s.rooms) if (room.lock[other(side)] === g.s.hour) v += 0.03;
+  v += 0.008 * me.calls.filter((x) => x.hour >= g.turn).length;
+  for (const room of g.s.rooms) if (room.lock[other(side)] === g.turn) v += 0.03;
   if (left > 0) for (const room of g.s.rooms) if (room.snares.some((x) => x.side !== side)) v += 0.03;
   return v;
 }
@@ -105,7 +109,7 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
     for (const o of frontier) {
       for (const intent of actions(o.state, side)) {
         const plan = [...o.plan, intent];
-        const steps = plan.map((i) => `${i.uid}>${i.type === 'touch' ? 't' : i.room}`);
+        const steps = plan.map((i) => `${i.uid}>${i.type === 'touch' ? 't' : i.room}${i.type === 'play' && i.wish ? i.wish : ''}`);
         const key = (ordered ? steps : steps.sort()).join();
         if (seen.has(key)) continue;
         seen.add(key);
@@ -132,7 +136,10 @@ function actions(g: Game, side: Side): Intent[] {
     const twin = `${c.def}/${c.dream}/${g.raw(c)}/${g.costOf(c)}`;
     if (seen.has(twin)) continue;
     seen.add(twin);
-    for (let r = 0; r < 3; r++) if (!g.whyNotPlay(side, c, r)) out.push({ type: 'play', uid: c.uid, room: r });
+    for (let r = 0; r < 3; r++) if (!g.whyNotPlay(side, c, r)) {
+      const wishes = g.def(c).wishes;
+      if (wishes) for (const wish of wishes) out.push({ type: 'play', uid: c.uid, room: r, wish }); else out.push({ type: 'play', uid: c.uid, room: r });
+    }
   }
   for (const c of g.table(side)) {
     if (!g.whyNotTouch(c)) out.push({ type: 'touch', uid: c.uid });

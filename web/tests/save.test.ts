@@ -32,6 +32,11 @@ describe('what the game remembers', () => {
     // Only the first time: after that, what hasn't been bought isn't kept, and nothing is paid back again.
     store.looks.magpie = { border: 'fire' }; save(); const later = await load(kept()); expect(later.store.looks).toEqual({ saturn: { border: 'serpent' } }); expect(later.store.record.florins).toBe(220); expect(later.store.museum.depot).toHaveLength(1);
   });
+  it('pays back the Cosmos border for each card that had bought it, once, and leaves every other look', async () => {
+    const wins = { saturn: 15, magpie: 15, milkmaid: 15 }, { store, save, kept } = await load({ record: { won: 30, lost: 1, drawn: 0, florins: 7 }, museum: {}, wins, bought: { saturn: ['cosmos', 'fire'], magpie: ['cosmos'], milkmaid: ['dragon'] }, looks: { saturn: { border: 'cosmos', effect: 'petals' }, magpie: { border: 'cosmos' }, milkmaid: { border: 'dragon' } } });
+    expect(store.record.florins).toBe(47); expect(store.bought).toEqual({ saturn: ['fire'], milkmaid: ['dragon'] }); expect(store.looks).toEqual({ saturn: { effect: 'petals' }, milkmaid: { border: 'dragon' } });
+    save(); expect((await load(kept())).store.record.florins).toBe(47);
+  });
   it('goes on where a new player left off', async () => {
     const { store, openDecks, dealDeck } = await load({ deck: 'nocturne', onboarding: { tutorial: false, step: 2, met: ['Crowd', 'Fixtures'] } });
     expect(store.onboarding).toEqual({ tutorial: false, step: 2, next: 'Nocturne', met: ['Crowd', 'Fixtures'] }); expect(dealDeck().id).toBe('nocturne');

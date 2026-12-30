@@ -4,7 +4,7 @@ import { augmented, CARDS } from '../engine/cards';
 import { augmenting, type Draft, DRAFT_FEE, DRAFT_PAY, enhance, ENHANCEMENTS, enhancing, GOAL, inDraft, LIVES, ROUNDS, choose, chooseRule, drafted, leanings, newDraft, numbersIn, ruling, spent, takes } from '../engine/draft';
 import { HOUSE } from '../engine/house';
 import { artUrl, back, describe, face, infoFor, type Numbers, textOf, tipFor } from './card';
-import { calm, h, minus, modal, sleep } from './dom';
+import { h, minus, modal, sleep } from './dom';
 import { icon } from './icons';
 import { rules } from './keywords';
 import { difficulty, signs, tray } from './menu';
@@ -52,7 +52,7 @@ function numbersOf(d: Draft, id: string, plus = ''): Numbers | undefined {
 }
 const costNow = (d: Draft, id: string, plus = '') => numbersOf(d, id, plus)?.cost ?? CARDS[id].cost;
 /** Where a prize goes the moment you win it. */
-const placed = (p: Place) => (p === 'back' ? tr('It’s on the back of your cards now.') : p === 'pointer' ? tr('It’s your mouse pointer now.') : tr('It’s on your table from the next match on.'));
+const placed = (p: Place) => (p === 'back' ? tr('It’s on the back of your cards now.') : p === 'pointer' ? tr('It’s your mouse pointer now.') : p === 'wall' ? tr('Your matches are played in front of it from the next one on.') : tr('It’s on your table from the next match on.'));
 /** The house rule you're playing by, on its own small sign. */
 const ruleSign = (d: Draft) => { const r = HOUSE[d.house ?? '']; return r ? h('div.house', null, h('img', { src: artUrl(r.art), alt: '' }), h('span', null, h('b', null, r.name), h('small', null, r.text))) : null; };
 
@@ -93,17 +93,15 @@ export function draftScreen(): HTMLElement {
     // It goes in among the others by its Cost, and flies to where it's going to be.
     const slot = root.querySelector<HTMLElement>('.deck-cards')!.children[byCost(d.picks).indexOf(id)];
     sound.pick();
-    if (!calm.matches) {
-      for (const x of cards) if (x !== button) x.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(2deg)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
-      mine.style.visibility = 'hidden';
-      button.querySelector('.placard')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
-      await stow(ghost(root, from, from.width, face(CARDS[id])), slot.getBoundingClientRect(), 620);
-    }
+    for (const x of cards) if (x !== button) x.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(2deg)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+    mine.style.visibility = 'hidden';
+    button.querySelector('.placard')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+    await stow(ghost(root, from, from.width, face(CARDS[id])), slot.getBoundingClientRect(), 620);
     sound.arrive();
     draw(true);
-    if (scrollY > 60) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    if (scrollY > 60) scrollTo({ top: 0, behavior: 'smooth' });
     root.querySelector(`.deck-cards [data-id='${id}']`)?.classList.add('fresh');
-    await sleep(calm.matches ? 0 : 420);
+    await sleep(420);
     busy = false;
   }
 
@@ -127,10 +125,8 @@ export function draftScreen(): HTMLElement {
   async function rule(id: string, button: HTMLElement): Promise<void> {
     if (busy || !chooseRule(store.draft!, id)) return;
     busy = true; save(); sound.hang();
-    if (!calm.matches) {
-      for (const x of root.querySelectorAll('.offered')) if (x !== button) x.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(2deg)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
-      await sleep(640);
-    }
+    for (const x of root.querySelectorAll('.offered')) if (x !== button) x.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px) rotate(2deg)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+    await sleep(640);
     busy = false; draw(true);
   }
   function rulings(d: Draft): HTMLElement[] {

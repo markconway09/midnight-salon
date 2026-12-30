@@ -1,4 +1,4 @@
-import { calm, h } from './dom';
+import { h } from './dom';
 
 // How a destroyed painting goes: it catches fire at the bottom, burns away unevenly, and the ash blows over to the pile.
 // The sparks are the painted ones from the Embers look, and everything else is the picture itself: scorched, glowing, then gone.
@@ -36,18 +36,18 @@ function portrait(face: HTMLElement | null, full: number, high: number, k: numbe
   // Inside a border you've chosen hangs the whole painting, as far in as the stylesheet says.
   const band = face?.matches('.rimmed:not(.paper)') ? (w * (parseFloat(style!.getPropertyValue('--band')) || 0)) / 100 : 0, edge = band || (room ? 0 : Math.max(1, w * 0.032));
   cv.width = full; cv.height = high; p.translate(room, room); p.save();
+  /** A border that moves is caught as it is now. */
+  const skin = (which: string) => { const s = face?.querySelector<HTMLCanvasElement>(which); if (face && s?.width) { const r = s.offsetWidth / s.width, f = w / face.offsetWidth; p.drawImage(s, s.offsetLeft * f, s.offsetTop * f, s.width * r * f, s.height * r * f); } };
   const [a, b, c, d] = style ? [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor] : ['#efcf8f', '#b98836', '#9c6d25', '#dcb263'];
   if (room) { p.beginPath(); p.roundRect(0, 0, w, tall, w * 0.11); p.clip(); }
-  if (room) { p.fillStyle = '#0b0609'; p.fillRect(0, 0, w, tall); }
+  if (room) { p.fillStyle = '#0b0609'; p.fillRect(0, 0, w, tall); p.restore(); skin('.under canvas'); p.save(); p.beginPath(); p.roundRect(edge, edge, w - 2 * edge, tall - 2 * edge, Math.max(1, w * 0.11 - edge)); p.clip(); }
   else { p.fillStyle = d; p.fillRect(0, 0, w, tall); p.fillStyle = b; p.fillRect(w / 2, 0, w / 2, tall); p.fillStyle = a; p.fillRect(0, 0, w, edge); p.fillStyle = c; p.fillRect(0, tall - edge, w, edge); }
   if (art?.naturalWidth) {
     const iw = w - 2 * edge, it = tall - 2 * edge, s = Math.max(iw / art.naturalWidth, it / art.naturalHeight), sw = band ? art.naturalWidth : iw / s, sh = band ? art.naturalHeight : it / s;
     p.drawImage(art, (art.naturalWidth - sw) / 2, (art.naturalHeight - sh) / 2, sw, sh, edge, edge, iw, it);
   } else { p.fillStyle = '#263a78'; p.fillRect(edge, edge, w - 2 * edge, tall - 2 * edge); }
   p.restore();
-  // A border that moves is caught as it is now.
-  const skin = face?.querySelector<HTMLCanvasElement>('.live canvas');
-  if (face && skin?.width) { const r = skin.offsetWidth / skin.width, f = w / face.offsetWidth; p.drawImage(skin, skin.offsetLeft * f, skin.offsetTop * f, skin.width * r * f, skin.height * r * f); }
+  skin('.live:not(.under) canvas');
   // Its Power burns with it.
   const power = face?.querySelector<HTMLElement>('.power');
   if (face && power?.offsetWidth) {
@@ -62,9 +62,9 @@ function portrait(face: HTMLElement | null, full: number, high: number, k: numbe
 let sheet: HTMLCanvasElement | null = null;
 /** Burn a card where it hung. It's over when the last of the ash has reached the pile. */
 export function burn(root: HTMLElement, hung: DOMRect, face: HTMLElement | null, pile: DOMRect, ms: number): Promise<void> {
-  if (calm.matches || !hung.width) return Promise.resolve();
+  if (!hung.width) return Promise.resolve();
   layFire();
-  const more = face?.classList.contains('alive') ? hung.width * 0.13 : 0, rect = new DOMRect(hung.x - more, hung.y - more, hung.width + 2 * more, hung.height + 2 * more);
+  const more = face?.classList.contains('alive') ? hung.width * (face.classList.contains('deep') ? 0.18 : 0.13) : 0, rect = new DOMRect(hung.x - more, hung.y - more, hung.width + 2 * more, hung.height + 2 * more);
   const dpr = Math.min(2, devicePixelRatio), w = Math.round(Math.min(190, rect.width * dpr)), tall = Math.round((w * rect.height) / rect.width), pic = portrait(face, w, tall, w / rect.width, Math.round((more * w) / rect.width));
   const paint = pic.getContext('2d')!.getImageData(0, 0, w, tall).data, noise = canvasGrain(), when = new Float32Array(w * tall);
   // It catches somewhere along the bottom, and the edges of the canvas go faster than the middle.
