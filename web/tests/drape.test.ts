@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+for (const n of ['ResizeObserver', 'IntersectionObserver']) vi.stubGlobal(n, class { observe() {} unobserve() {} disconnect() {} });
 vi.stubGlobal('addEventListener', () => {});
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });

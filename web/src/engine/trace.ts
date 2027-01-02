@@ -33,6 +33,7 @@ export function board(g: Game): string[] {
     out.push(`p${side} candles ${p.candles}, deck ${p.deck.length}, hand ${list(p.hand)}`);
     if (p.vows.length) out.push(`p${side} next card gets ${p.vows.map((v) => `${v.what} from #${v.uid}`).join(', ')}`);
     if (p.banished.length) out.push(`p${side} banished ${p.banished.map(tag).join(' ')}`);
+    if (p.cradle.length) out.push(`p${side} in care ${p.cradle.map((c) => `${tag(c)} of #${c.mark}`).join(' ')}`);
     if (p.discard.length || p.destroyed.length) out.push(`p${side} discarded ${p.discard.map(tag).join(' ') || 'none'}, destroyed ${p.destroyed.map(tag).join(' ') || 'none'}`);
   }
   return out;
@@ -65,13 +66,20 @@ export function problems(s: State, t?: EventType): string[] {
   s.players.forEach((p, side) => {
     // A full hand stays full when the card that made it bigger leaves, but nothing can join it then.
     if (t && ['draw', 'give', 'return'].includes(t) && p.hand.length > g.holds(side as Side)) out.push(`side ${side} holds ${p.hand.length} cards`);
-    for (const zone of [p.hand, p.deck, p.discard, p.destroyed, p.banished]) for (const c of zone) {
+    for (const zone of [p.hand, p.deck, p.discard, p.destroyed, p.banished, p.cradle]) for (const c of zone) {
       meet(c);
       if (c.room !== -1) out.push(`${tag(c)} is off the table but thinks it's in room ${c.room + 1}`);
       if (c.owner !== side) out.push(`${tag(c)} is held by side ${side} but belongs to ${c.owner}`);
     }
   });
   return out;
+}
+
+/** Cards whose list of changes doesn't come to the Power they have. */
+export function untold(s: State): string[] {
+  const g = new Game(s), sum = (c: Card) => g.print(c) + (c.log ?? []).reduce((n, x) => n + x.n, 0);
+  return [...s.rooms.flatMap((r) => r.cards.flat()), ...s.players.flatMap((p) => [p.hand, p.deck, p.discard, p.destroyed, p.banished, p.cradle].flat())]
+    .filter((c) => !g.isSketch(c) && c.def !== 'hidden' && sum(c) !== g.raw(c)).map((c) => `${tag(c)} has ${g.raw(c)} Power of its own but its list of changes says ${sum(c)}`);
 }
 
 /** Turns a stream of events into log lines, adding every Power change each one caused. */
@@ -96,7 +104,7 @@ export class Tracer {
       if (shown !== g.power(x)) out.push(`  WARN ${tag(x)} is ${g.power(x)} but the player is told ${shown}`);
     }
     this.last = now;
-    for (const p of problems(e.snap, e.t)) out.push(`  WARN ${p}`);
+    for (const p of [...problems(e.snap, e.t), ...untold(e.snap)]) out.push(`  WARN ${p}`);
     return out;
   }
 }

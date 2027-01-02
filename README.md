@@ -106,7 +106,7 @@ Decks are built around one or two of these 28 archetypes. Here are three cards f
 <tr>
 <td width="50%" align="center" valign="top">
 <img src="docs/cards/stakes.webp" width="400" alt="Stakes: Cardsharp, Laughing Cavalier, The Card Players"><br>
-<b>Stakes</b><br>Profit from raised stakes.
+<b>Stakes</b><br>Raise the stakes and trust your luck.
 </td>
 <td width="50%" align="center" valign="top">
 <img src="docs/cards/touch.webp" width="400" alt="Touch: Wide-Eyed Boy, Tiger in the Storm, The Accolade"><br>
@@ -177,7 +177,7 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
 
 ## Ways to play
 
-- **Regular:** take your own deck or one of the 79 ready-made ones off the bookcase. The florin in the bookcase plays a random one, different each match.
+- **Regular:** take your own deck or one of the 79 ready-made ones in Decks. The random florin there plays a random one, different each match.
 - **Draft:** entering costs 10 florins. First choose one of three house rules, which both players follow in every match of the draft. Then pick one card of three, twelve times:
   they can cost anything, but one of them always fills a Cost your deck doesn't have yet. After every match, won or lost, you choose one of three enhancements for one of your cards: more Power, a lower Cost, some of one for the other, or new numbers altogether (2 and 2, or 6 and 12).
   After the second and the fourth match it's an augment instead: an extra ability on top of the card's own, like another Unveil or a move to another room. All of it lasts until the draft closes. A card can have two enhancements and one augment,
@@ -192,24 +192,32 @@ changing a card in them can change the match. `tests/tutorial.test.ts` plays it,
 
 ## Getting around
 
-The main menu is one painting: the door is Play, the table is Build decks, the left wall is Your museum, the pictures leaning on the right are the Studio, and the Archduke is the
-Compendium. Play is a second painting: the pictures in the middle of the floor are a regular match, the archway is Online and the table is Draft. Every other screen is a room too, painted by
-someone who stood in it. Right-click, Escape or the small arrow by the title goes back, and closes a window if one is open. During a match a right-click only shows a card's info.
-In the main menu, going back opens Options, where you can turn on full screen. The bar with the title, the arrow and the filters stays in view while a screen scrolls.
+The main menu is one painting of a gallery, and most of the game opens inside it. The door is Play, the table is Decks, the left wall is Your museum, the pictures leaning on the right are the Studio, and the Archduke is the
+Compendium. Choosing one steps up to that part of the painting and opens a board next to it, and the row at the bottom goes straight from any part to any other. The plate under Play starts a match with the deck you last chose.
+
+- **Play:** a regular match, a draft, an online match, the rivals at your door, and the testing room.
+- **Decks:** choose a deck to play with, or build one.
+- **Your museum:** what hangs on your wall and the collection box, the auction, the storeroom, and the way into the museum itself.
+- **Studio:** every card with its level. Click one to change how it looks.
+- **Compendium:** tabs for Cards, Rooms and How to play. How to play has chapters, a search box for finding a rule, and the tutorial to play again.
+
+A match, picking cards in a draft, the deck editor and the museum's hall are screens of their own, each a room painted by someone who stood in it. Right-click, Escape or the small arrow goes back, and closes a window if one is open.
+During a match a right-click only shows a card's info. With the whole gallery in view, going back opens Options, where you can turn on full screen.
 
 ## Your museum
 
 An idle game inside the game. Paintings on your wall draw visitors every hour, also while the game is closed, and playing matches is how you get more paintings.
 
-- **Auction:** after every match, the paintings your opponent played are for sale, with the Power they ended with. You can buy one, for 5 florins plus its Power. Sketches aren't sold. You can own a painting once: buying it again with more Power replaces the one you have, which keeps its restorations.
+- **Auction:** after every match, the paintings your opponent played are for sale, with the Power they ended with. So is the strongest one you played yourself. You can buy one, for 5 florins plus its Power. Sketches aren't sold. You can own a painting once: buying it again with more Power replaces the one you have, which keeps its restorations.
 - **Unique paintings:** one in every 100 paintings at the auction is unique, and its name plate moves in every colour. It stays at the auction from one match to the next until you buy it, and then that card keeps the name plate for good, in matches too, even if you sell the painting or move city. You can switch it off and on in the Studio. It changes nothing else. You can buy a unique one even if yours has more Power: yours keeps its restorations and the higher Power. A window at the end of the match says so when there's a new one, before you can play again.
 - **Crowd:** a painting draws 10 visitors an hour, 2 more for each point of Power, and 5 more if it won its room. It also has an ability for each of its archetypes, and you choose which one it uses. An ability does the same on every painting, whatever its Power. So weak paintings draw enough to be worth buying, but with the same ability a stronger one always draws more.
 - **Collection box:** every visitor leaves 1 soldo. The box holds 8 hours of visitors, and nobody else comes in until you empty it. For 30 minutes after a win, twice as many people come.
 - **Places and restorations** cost soldi. You begin with one place. A restoration doubles a painting's crowd and opens one look for its card for good: sepia, black and white, fine cracks, moonlit, ultraviolet, X-ray, varnish and gold leaf, always in that order.
 - **Rivals:** the painters behind the 79 ready-made decks come to your door, about one every 4 hours, and up to three wait there. What hangs on your wall decides who. Everybody you beat when they come to your door is ticked off in the guest book, and your whole wall draws 2% more for each of them. Regular matches don't count for the guest book.
-- **Cities:** Berlin, Antwerp, Amsterdam, Florence, London and Rome. When enough people have visited and you've beaten enough rivals, you can move on. Crowds double, and every city has more places, more restorations and a rule of its own, but you start with one place, one painting of your choice and no soldi. The paintings in the storeroom come along without their restorations.
+- **Cities:** Berlin, Antwerp, Amsterdam, Florence, London and Rome. When enough people have visited and you've beaten enough rivals, you can move on. Crowds double, and every city has more places, more restorations and a rule of its own, but you start with one place, one painting of your choice and no soldi. Your other paintings, on the wall and in the storeroom, are sold for half of what they cost at the auction. For every 10 soldi you leave behind in Berlin, three times as many people visit the new museum for 1 second. Cities where you earn more ask for more: 150 in Antwerp, 1,200 in Amsterdam, 10,000 in Florence and 70,000 in London. The game tells you what you're about to lose before you go.
 
 The hall fills the screen. Everything else is on the shelf below: This painting, Auction, Storeroom, At the door and Patrons. Pressing one of them, or a painting, opens its panel, and pressing the wall, Escape or a right click closes it. A new auction opens by itself the first time you come in after a match.
+Best arrangement, next to your visitors an hour, hangs whatever draws the most of them right now. It chooses the paintings, their places and the abilities they use, and leaves what you can do once a day to you.
 Your visitors are shadows on the wall, cast from behind you. The more people come in an hour, the more of them you see, from one to nine, and the more you hear. When the box is full they go home. How loud they are is Museum visitors in the options.
 
 Florins come from matches and from patrons' requests, and soldi only from visitors. Neither can be changed for the other, and nothing in the museum makes a card stronger in a match.
@@ -219,7 +227,7 @@ All the numbers, abilities and cities are in `web/src/ui/idle.ts`.
 
 Every match you win gives 1 mastery point to each card in your deck. At 1, 3, 6, 10 and 15 points a card reaches a new level, and each level opens more borders and floating effects for that card:
 three slim borders with round corners at 3, the falling rocket and the shower of gold at 10, and at 15 the shining gold border, four borders that move (rippling silk, a serpent, a gold dragon and fire), nine that also reach behind the card (bones, Mount Fuji, a starry sky, a rain cloud, a halo and wings, leaves, the great wave, foxfires and a cosmic rainbow) and falling feathers.
-Except for the shining gold, the borders at 15 also cost florins for each card that wears one, 20 if they move and 10 for the bones and Mount Fuji, which don't (effects never cost anything): select it in the Studio to try it on, and buy it next to Done. On the table they lie close to the card, and in the large view they stretch out past it. Filters and finishes come from restoring a card's painting in your museum, except for Sketches: those are never sold, so mastery opens theirs. A Sketch opens its unique look once you've bought three unique paintings that share an archetype with it, in any mix (the Sketches archetype itself doesn't count, except for The Scholar's Vision, which has no other): the colours of a unique painting's name plate then move over its whole page. The Studio, on the
+Except for the shining gold, the borders at 15 also cost florins for each card that wears one, 20 if they move and 10 for the bones and Mount Fuji, which don't (effects never cost anything): select it in the Studio to try it on, and buy it next to Done. On the table they lie close to the card, and in the large view they stretch out past it. Filters and finishes come from restoring a card's painting in your museum, except for Sketches: those are never sold, so mastery opens theirs. A Sketch opens its unique look once you've bought three unique paintings that share an archetype with it, in any mix (the Sketches archetype itself doesn't count, except for The Scholar's Vision, which has no other): the colours of a unique painting's name plate then move over its whole page. The Studio, in the
 main menu, shows every card's level, and "Customise" in a card's info changes how it looks. A look you haven't opened yet can be tried on. None of it changes the rules, and only your own cards wear it.
 A border goes round the painting and never over it: the whole painting hangs inside, a little smaller. `--band` in `style.css` says how wide each border is, or `band` in `deep.ts` for the ones that reach behind the card.
 Every effect has its own way of moving: rain splashes on the brass plate, petals rock and turn over, a whirlwind carries the leaves round, feathers rock down in wide arcs, bubbles swell and burst, crows burst up in waves and fly out in every direction, moths settle for a moment, stars turn where they are, rockets burst, and coins bounce. Snowflakes tip over as they fall and melt on the plate, and embers cool from white to red as they rise.
@@ -228,13 +236,12 @@ The levels and what they open are in `web/src/ui/looks.ts`.
 
 ## Decks
 
-The bookcase has a compartment of the same size for each of the 28 archetypes, one for your own decks, and one for the random florin (in Build decks, a blank book). All of them fit in the window at once.
-Each shows one book facing you and the others by their spines, up to seven. Click one to walk up to it: its books turn to show their covers, as large as the window allows. Escape, a right-click and the arrow step back to the whole case.
+Decks has a small picture for each of the 28 archetypes, one for your own decks, and one for the random florin. All of them fit on the board at once. Click one to see its decks as books on a shelf, and click a book to see its cards and how to play it.
 The cover of a ready-made deck is the portrait of the painter who plays it; one of your own takes its most expensive card. After adding a deck, run `node covers.mjs` in `tools/` for its small cover.
 
-Play and Build decks both open the bookcase. In Build decks you can start a new deck, edit your own, or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`) and stands with both;
-`SHELVES` is the order of the archetypes. A search box above the shelves finds the decks with a card in them, and In your museum leaves only decks with paintings from your walls, those with most of them first.
-The tests check that every archetype has two decks, that every card is in at least one of them, and that a deck has at least three cards of each archetype it claims.
+Under Build a deck you can start a new one, edit your own, or edit a copy of a ready-made one. A deck has one or two archetypes (`tags` in `decks.ts`) and stands with both;
+`SHELVES` is the order of the archetypes. The search box finds the decks with a card in them.
+The tests check that every archetype has two decks, that every card in them exists, and that a deck has at least three cards of each archetype it claims.
 
 ## Where things are
 
@@ -261,7 +268,10 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/net/link.ts`, `remote.ts` | The connection to the match server, which comes back by itself, and the `Table` for a match over it. |
 | `web/src/net/backend.ts` | Sends log lines to whatever is running the game. |
 | `web/src/ui/` | Menus, draft, match, deck builder, museum, options and compendium. |
-| `web/src/ui/shelves.ts` | The bookcase, for choosing a deck to play or to change. |
+| `web/src/ui/gallery.ts` | The main menu: the painting, what each part of it opens, and stepping from one to the next. |
+| `web/src/ui/playing.ts`, `wall.ts` | What opens under Play and under Your museum. |
+| `web/src/ui/shelves.ts` | What opens under Decks: choosing one to play, and building one. |
+| `web/src/ui/howto.ts` | How to play: its chapters, pages and search. |
 | `web/src/ui/path.ts`, `onboard.ts` | Opening the decks one archetype at a time: the order and the texts, and the windows around it. |
 | `web/src/ui/lesson.ts`, `tutorial.ts` | The first match: the cards, moves and texts, and the Librarian who walks you through it. |
 | `web/src/net/scripted.ts` | The `Table` for that match, where the opponent's moves are written down. |
@@ -294,15 +304,23 @@ The tests check that every archetype has two decks, that every card is in at lea
 | `web/src/ui/visitors.ts` | The shadows of the visitors: how many there are, where they stand and how they walk. |
 | `web/src/ui/guests.ts` | Playing a rival at the door, the guest book, and moving to another city. |
 | `web/src/ui/brush.ts` | The two paintbrush pointers, which paint on the screen with colours from real paintings, and the strokes that show what a card does to another one. |
+| `web/src/ui/acts/cast.ts` | Which animation each card and each room has when it does something. |
+| `web/src/ui/acts/power.ts`, `web/src/ui/acts/moves.ts` | The animations that many cards share: those that change Power, costs or candles, and those that destroy, move, add or change cards. |
+| `web/src/ui/acts/unique.ts`, `web/src/ui/acts/places.ts` | The animations that only one card has, such as the stampede of the Armoured Rhinoceros, and those that only rooms have, such as the lava. |
+| `web/src/ui/acts/scores.ts`, `web/src/ui/acts/sounds.ts` | What you hear in each animation and when, and what plays it in time with what you see. |
+| `web/src/ui/acts/scene.ts` | What the animations share: cards on their way, sparks, scraps, strokes of paint and lightning. |
+| `web/src/ui/acts/troupe.ts` | Bundles what a card does in one go into one animation, puts copies of the cards on a canvas over the table for it, and hands them back. |
+| `web/src/ui/acts/stage.ts`, `web/src/ui/acts/shaders.ts`, `web/src/ui/acts/face.ts` | The canvas, what the graphics card is asked to draw on it, and the picture that's taken of a card. |
 | `web/src/ui/sound.ts` | Sound effects, music and the playlists. |
 | `web/src/ui/noises.ts` | Which sound each control and each screen makes. |
 | `web/public/audio/` | Recorded sounds and music. |
-| `web/public/ui/` | The watch, candle, florin, curtain, gate, padlock, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, books and oak (`tools/spines.mjs`). The main menu's gallery, the big curtain, the pointer and the draft prizes are cut by `tools/table-art.mjs`. |
-| `web/public/ui/covers/` | Small covers for the bookcase, made from the paintings by `tools/covers.mjs`. |
+| `web/public/ui/` | The watch, candle, florin, curtain, brass, cloths and card backs, cut out by `tools/ui-art.mjs`, and the picture frames, books and oak (`tools/spines.mjs`). The main menu's gallery, the big curtain, the pointer and the draft prizes are cut by `tools/table-art.mjs`. |
+| `web/public/ui/covers/` | Small covers for the decks, made from the paintings by `tools/covers.mjs`. |
 | `web/public/ui/shades/` | The visitors' shadows, traced from figures in the game's paintings by `tools/shades.mjs`. |
 | `web/public/ui/walls/` | The five walls a match can be played in front of, cut out of photographs by `tools/walls.mjs`, with a small picture of each for the prize cabinet. |
 | `web/public/ui/rooms/` | The rooms behind the menus and the halls of your museum, cut and darkened by `tools/rooms.mjs`. |
 | `web/public/ui/rim/`, `web/public/ui/motes/` | Borders and floating effects for cards, cut by `tools/looks.mjs`, with a close-up of each in `swatches/` for the Studio, and the pieces of the moving borders in `live/`. `tools/borders.mjs` cuts the slim borders, the feathers, and the pieces in `web/public/ui/deep/`. |
+| `web/public/ui/acts/` | Smooth noise, and when ice, cracks and lightning get where, for the animations of cards (`tools/acts.mjs`). The other pieces are cut from the game's paintings, such as Pandora's lid and Joshua without his frame, and the spider web from a photograph by James H. Emerton (1902). |
 | `web/src/ui/glyphs.json` | The symbols, fetched by `tools/icons.mjs`. |
 | `web/public/icon.png`, `launcher/icon.ico` | The app icon, made from the Pearl’s picture by `tools/icon.mjs`, with a separate crop for the small sizes. |
 | `web/public/art/` | Card and room art, named after the card or room id. |
@@ -336,7 +354,7 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
 `tests/arrivals.test.ts` covers abilities that finish from the lost pile, and the cards that change rooms, decks and Costs.
 `tests/caprichos.test.ts` covers Distort and the cards that came with it.
 `tests/house.test.ts` covers the house rules, and `tests/prizes.test.ts` what a draft pays and which prizes it gives. `tests/meta.test.ts` covers florins and older museums, and `tests/idle.test.ts` the crowds, the auction, rivals and cities.
-`tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down.
+`tests/duels.test.ts` covers duels, spending every candle, exact numbers and cards that stay face down. `tests/traps.test.ts` covers Traps and what can't be done to a face-down card.
 `tests/revenants.test.ts` covers burying, exhuming and drinking, the cards that do it, and the four that came with them.
 `tests/guards.test.ts` covers Saint Florian, the Night Watch, the Gilder and the moment Silence takes a card's abilities.
 `tests/reworks.test.ts` covers the cards that got a new ability with the lower numbers, like the Bonfire King, Pandora and the Conjurer, and counting cards that are still face down.
@@ -354,7 +372,9 @@ stolen or transformed. Add new On Display cards that affect others to its list, 
    That's the player winning more rooms, then the one with more total Power, and if that's level too, it's chance. Rooms that opened and Hour's start abilities count.
    Everything a card sets off, such as a Repaint and the new card's Unveil, is finished before the next card is revealed.
    A room that acts at the end of this hour says so before anybody plans: it glows, makes its sound, and keeps a tag until it has acted.
-   A card behind a veil stays face down and counts for nothing. In the last hour those are revealed after all the others, in the order they were played.
+   A card behind a veil stays face down and counts for nothing, and nothing can touch it. In the last hour those are revealed after all the others, in the order they were played.
+   A Trap is laid in the same way, and the other side only ever gets to know that a card lies there. From the next hour it goes off right after the card that set it off has used its Unveil. What's left of them turns over when the last hour is done, and only counts its Power.
+   A Trap that another effect puts on the table, or that a card there turns into, lies face up. It waits in the same way: `card.armed` says since when, until it has gone off.
 3. When everything is revealed, the hour ends: rooms go first, then Hour's end abilities on cards, each player's lost pile after their table, then finished Commissions pay out.
    When the last hour is over, cards that climb out of the lost pile at the end of the match do it before the rooms are counted.
 
@@ -372,7 +392,7 @@ A name that's too long for its card or book is written smaller, on two lines or 
 
 ## The match server
 
-The match screen only talks to a `Table`, and only receives what that seat may see. `LocalTable` runs the match against a bot, and `RemoteTable` passes it on to the match server in `server/`. `Bench` is the testing room, opened from Build decks: you plan for both sides, candles don't limit you, and after dawn the night starts over. It counts for nothing, so it never touches your record, florins or museum.
+The match screen only talks to a `Table`, and only receives what that seat may see. `LocalTable` runs the match against a bot, and `RemoteTable` passes it on to the match server in `server/`. `Bench` is the testing room, opened from Play: you plan for both sides, candles don't limit you, and after dawn the night starts over. It counts for nothing, so it never touches your record, florins or museum.
 That's a Cloudflare Worker with one Durable Object for each code, and it plays the real game with the same rules (`web/src/engine/`). Nobody is sent the other player's hand, deck or plans.
 Until both turns are in, you can take yours back. The server decides whether that came in time, and the other player isn't told that you've ended your turn.
 It costs nothing while nobody is playing, and forgets a code at most an hour after it was last used.
@@ -395,6 +415,7 @@ Add an entry in `cards.ts`, its Spanish in `es/cards.ts` and a picture named aft
 - `hour`: at the end of every hour
 - `touch`: once per match, when the player taps it on the table
 - `commission`: a goal, what counts towards it, and a reward paid at the end of the hour
+- `trap`: the card is laid face down and turns over when the other side does what it waits for. `on` says what it listens for, `when` whether this is it, and `then` what it does. `laid` can remember something in `card.mark`
 - `start`: at the start of every hour
 - `handStart`: at the start of every hour while it's in your hand
 - `onDrawn`: when you draw this card, or start the match with it. It happens after both players have drawn
@@ -427,11 +448,13 @@ On the table, `repaint` lets the new card's Unveil happen, and so does `g.pose(c
 A card that another card or a room makes gets a `maker`, which its info window names, and `wears`, the card whose border, effect and filter it shows. Both come from whatever is acting, so an ability doesn't need to set them.
 `mobile` lets the player move a card: `'once'`, `'always'`, or `'gathered'` for the hour after a Gather.
 `steady` cards can't be destroyed or lose Power, `undying` ones only can't be destroyed. `needsEmpty` cards need a room without other cards of yours, `needsLead` ones a room you're winning.
+`errant` cards can't be stopped from being played or moved, and `charts` lets their owner look into dark rooms. A room with `marches` only takes cards that cost as much as the number of the hour.
 `handWhen(g, card)` keeps a card Distorted in your hand for as long as it's true. It's looked at before every step of an hour and after every move you plan.
 `greets(g, card, other, room)` gives both Powers for a card that duels what you play beside it, so the room can say so beforehand.
 `card.movedAt` is a card's place among all the moves of the match, and `g.share(card, n)` gives the Power a card has just gained to its neighbours without going round in circles.
 `g.duel(card, foe)` compares two cards and says who won: 1, -1, or 0 for a tie that nobody's card wins (`ties`). Without a foe it takes `g.facing(card)`, the enemy card in the same place or else the nearest.
 `card.fights` counts the duels a card has been in, won or lost, with the one that's about to start.
+`g.rearm(card)` lays a Trap again, and `g.channel(card, id)` uses the Unveil of another card. Face-down cards aren't in `g.table`, `g.allies` or `g.enemies`, so an ability never finds one by accident.
 `player.stats.full` counts the hours in which a player spent every candle, and burning them counts as spending.
 `g.vow(card, what)` promises something to the next card its owner plays. Power arrives before that card's Unveil, and a tarot card's other effects after it. A card that makes a promise has `pledges`, so the bots know the order matters. The player holds the promise, so it's kept even if the card that made it is gone.
 `g.bury(side)` puts the top card of a deck on the lost pile, or the card you give it, and counts as a discard. `g.exhume(card, room)` brings a lost card back with its Power changes and lets its Unveil happen,
@@ -457,7 +480,10 @@ A card with none of these and no rules text is `plain`, which No abilities decks
 
 ## Showing Power
 
-A lasting change (`g.buff`) is shown the moment it happens, painted on with a brush stroke. Power from an On Display ability or a room is worked out afresh each time and is only on loan.
+A new card also needs its animation in `web/src/ui/acts/cast.ts`, which goes by what it does and only then by what's in its painting. Without one, it gets a plain brush stroke. A room's goes in `SIGNS` in the same file, and without one only its sign lights up.
+A new animation also needs its sounds in `scores.ts`. Without them you hear the usual sound of whatever happens.
+
+A lasting change (`g.buff`) is shown the moment it happens, with the animation of the card it comes from. Power from an On Display ability or a room is worked out afresh each time and is only on loan.
 Every event carries a `beat`, the step of the hour it belongs to: one card played, touched or ticking, or one room acting. When a step is over, `ledger.ts` adds up what
 ongoing effects have changed, and each card and room total changes once: light falls on it from whatever lends the Power, gold for more and blue for less, and the sum sinks into the number (`light.ts`). In between, a room's total only moves towards where the step will leave it.
 A new kind of step in `game.ts` needs a call to `step()`. The tests play matches between the ready-made decks and check that the numbers shown are the real ones after every step.
@@ -482,6 +508,9 @@ and from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) and [80 CC0 
 The brushes, scrapers, dust sheets, curtain rings, pencil and clock are CC0 recordings by Joseph Sardin from [BigSoundBank](https://bigsoundbank.com).
 The locations are more of his recordings, made outside: rain, crows, a steam train, a spade in the earth, a harbour. `OUTSIDE` in `sound.ts` has each one's number there, and `VOICES` says what every
 location sounds like. You hear it when the location opens and whenever its rule does something. A new location needs a line in `VOICES`, and a test checks that it has one.
+The animations of cards and rooms mix all of these with about fifty more, in `web/public/audio/acts/`. Those with a number are Joseph Sardin's, under the number they have on BigSoundBank.
+The others are CC0 recordings from [Freesound](https://freesound.org): kabuki (234907), rhino (535810), stampede (350425), tiger (263115), lion (488348), lute (506266), gemshorn (255740), bansuri (448458), siren (716430), hunthorn (882943) and harp (436129).
+`STRETCHES` in `scores.ts` says which part of each one is used. Nothing plays the same take twice in a row.
 Nothing is synthesised except the room echo, and nothing rings: no bells, dings or chimes.
 The visitors in the museum are his too: `HALL` in `sound.ts` has the numbers. A few of them talk for a while, somewhere in the hall, and then it's quiet until others do, each time from a different recording.
 Between that somebody who's standing at a painting coughs, whispers, turns a page or makes the floor creak, and everybody walks in shoes of their own.
@@ -515,13 +544,10 @@ On a wider screen a match is played in front of a wall, which is a photograph of
 - Carved oak: [*Paneling from a room in a house on the Hall Quay*](https://commons.wikimedia.org/wiki/File:Paneling_from_a_room_in_a_house_on_the_Hall_Quay%2C_Great_Yarmouth%2C_Norfolk_MET_DP357172.jpg), Great Yarmouth, about 1600 (The Met)
 - Old entrance hall: [*Old Hall*](https://polyhaven.com/a/old_hall) by Sergej Majboroda (Poly Haven), a photograph that goes all the way round, turned into the view you'd have from the middle
 
-The rooms behind the other menus and the halls of the museum are paintings from Wikimedia Commons, all in the public domain:
+The rooms behind the deck editor and the draft and the halls of the museum are paintings from Wikimedia Commons, all in the public domain:
 
-- Play: Willem van Haecht, [*Cabinet with Anthony van Dyck's Mystic Marriage of St Catherine*](https://commons.wikimedia.org/wiki/File:Willem_van_Haecht_-_Cabinet_with_Anthony_van_Dyck%27s_Mystic_Marriage_of_St_Catherine.jpg), about 1630
-- Regular match and Build decks: Stanisław Żukowski, [*Old Library*](https://commons.wikimedia.org/wiki/File:Stanis%C5%82aw_%C5%BBukowski_-_Old_Library_-_MNK_II-b-138_-_National_Museum_in_Krak%C3%B3w.jpg), 1916, with its sunshine turned into moonlight
+- The deck editor: Stanisław Żukowski, [*Old Library*](https://commons.wikimedia.org/wiki/File:Stanis%C5%82aw_%C5%BBukowski_-_Old_Library_-_MNK_II-b-138_-_National_Museum_in_Krak%C3%B3w.jpg), 1916, with its sunshine turned into moonlight
 - Draft: Antoine Watteau, [*Gersaint's Shop Sign*](https://commons.wikimedia.org/wiki/File:L%27enseigne_de_Gersaint.jpg), 1720–21
-- Studio: Johannes Vermeer, [*The Art of Painting*](https://commons.wikimedia.org/wiki/File:Jan_Vermeer_-_The_Art_of_Painting_-_Google_Art_Project.jpg), about 1666–68
-- Compendium: Christian Wilhelm Ernst Dietrich, [*A Picture Cabinet*](https://commons.wikimedia.org/wiki/File:1742_Dietrich_Gemaeldekabinett_anagoria.JPG), 1742
 - Spare Room: Adolph Menzel, [*The Balcony Room*](https://commons.wikimedia.org/wiki/File:Adolph_Menzel_-_Das_Balkonzimmer_-_Google_Art_Project.jpg), 1845
 - Cabinet of Curiosities: Frans Francken the Younger, [*The Cabinet of a Collector*](https://commons.wikimedia.org/wiki/File:Frans_Francken_the_Younger_-_The_cabinet_of_a_collector_with_paintings%2C_shells%2C_coins%2C_fossils_and_flowers_-_1619.jpg), 1619
 - Small Gallery: Adriaan de Lelie, [*The Art Gallery of Josephus Augustinus Brentano*](https://commons.wikimedia.org/wiki/File:De_kunstgalerij_van_Josephus_Augustinus_Brentano_Rijksmuseum_SK-A-4122.jpeg), about 1790–99
@@ -529,8 +555,7 @@ The rooms behind the other menus and the halls of the museum are paintings from 
 - Grand Museum: Giuseppe Gabrielli, [*The National Gallery, Interior of Room 32*](https://commons.wikimedia.org/wiki/File:Giuseppe_Gabrielli_-_The_National_Gallery%2C_Interior_of_Room_32_-_1886.png), 1886
 - National Treasure: Giovanni Paolo Panini, [*Picture Gallery with Views of Modern Rome*](https://commons.wikimedia.org/wiki/File:Giovanni_Paolo_Pannini_-_Picture_Gallery_with_Views_of_Modern_Rome_-_Google_Art_Project.jpg), 1757
 
-The gate on a locked room is an elevator grille Charles B. Atwood designed for the Fisher Building in 1895/96, and its padlock is a silver vinaigrette from 1818/19
-(both Art Institute of Chicago, 47723 and 234144). The brass on buttons, nameplates and Cost coins is the shaft of the candlestick. The stake tray is lined with velvet
+The brass on buttons, nameplates and Cost coins is the shaft of the candlestick. The stake tray is lined with velvet
 from about 1600 (Art Institute of Chicago, 1992), and the bare canvas under a new card is a linen cloth from the 1800s (Cleveland, 114056).
 
 The card backs are William Morris's *Kennet* (Cleveland, 117131), *Snakeshead* (Art Institute of Chicago, 39170) and *Strawberry Thief* (Cleveland, 117129),

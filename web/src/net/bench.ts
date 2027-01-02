@@ -94,7 +94,7 @@ export class Bench implements Table {
     const zone = this.zone(uid), at = zone?.findIndex((c) => c.uid === uid) ?? -1;
     if (at < 0) return;
     const { owner, room, revealed, veiled } = zone![at];
-    zone![at] = Object.assign(this.fresh(id, owner), { uid, room, revealed, veiled });
+    this.game.ready(zone![at] = Object.assign(this.fresh(id, owner), { uid, room, revealed, veiled }));
     this.game.frost();
   }
   goose(room: number, side: Side): void { this.game.summon(side, 'goose', room); }
@@ -108,7 +108,7 @@ export class Bench implements Table {
 
   private zone(uid: number): Card[] | undefined {
     const { rooms, players } = this.game.s;
-    return [...rooms.flatMap((r) => [...r.cards, ...r.sketches]), ...players.flatMap((p) => [p.hand, p.deck, p.discard, p.destroyed, p.banished])].find((z) => z.some((c) => c.uid === uid));
+    return [...rooms.flatMap((r) => [...r.cards, ...r.sketches]), ...players.flatMap((p) => [p.hand, p.deck, p.discard, p.destroyed, p.banished, p.cradle])].find((z) => z.some((c) => c.uid === uid));
   }
 
   // ---- the match ----------------------------------------------------------------------------------
@@ -124,11 +124,12 @@ export class Bench implements Table {
   /** Dawn is over. It's one o'clock again, and everything stays where it is. */
   private again(): void {
     const { s } = this.game;
-    Object.assign(s, { result: null, late: false, still: undefined, stood: 0, hour: 0, stake: 1, veil: { hour: 0, by: 0 } });
+    Object.assign(s, { result: null, late: false, still: undefined, stood: 0, seventh: undefined, hour: 0, stake: 1, doubled: false, veil: { hour: 0, by: 0 } });
     // These all remember an hour of the night that has gone.
     for (const p of s.players) Object.assign(p, { fullHour: 0, flatHour: 0, taxHour: 0, safeHour: 0, calls: [], stats: { ...p.stats, full: 0 } });
     for (const r of s.rooms) Object.assign(r, { lock: [0, 0], snares: [] });
-    for (const c of this.game.table()) { c.movedHour = 0; if (CARDS[c.def].mobile === 'gathered') c.mark = 0; }
+    for (const x of s.held) x.hour = 0;
+    for (const c of this.game.table()) { c.movedHour = 0; if (c.armed !== undefined) c.armed = 0; if (CARDS[c.def].mobile === 'gathered') c.mark = 0; }
     this.game.startHour();
   }
   private record(f: () => void): GameEvent[] {

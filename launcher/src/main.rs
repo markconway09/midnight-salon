@@ -6,7 +6,14 @@
 
 mod logs;
 
-use std::{borrow::Cow, env, io::Read, path::PathBuf, sync::Arc};
+use std::{
+    borrow::Cow,
+    env,
+    io::Read,
+    path::PathBuf,
+    sync::{mpsc, Arc, Mutex},
+    thread,
+};
 
 use logs::Logs;
 use rust_embed::RustEmbed;
@@ -52,6 +59,65 @@ fn asset(path: &str) -> Option<(Cow<'static, [u8]>, String)> {
     Assets::get(path).map(|f| (f.data, mime))
 }
 
+/// Ask Windows to bring the whole game into memory, in the order it lies on the disk. Right after the computer starts, a hard drive needs longer to look for
+/// two hundred pictures here and there than to read everything once from front to back. Music isn't included: a piece is read when it's played.
+#[cfg(windows)]
+fn read_ahead() {
+    #[repr(C)]
+    struct Range(*const u8, usize);
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn PrefetchVirtualMemory(process: isize, count: usize, ranges: *const Range, flags: u32) -> i32;
+    }
+    // The page itself first, then the menus, the cards, and the sounds last.
+    const ORDER: [&str; 4] = ["ui/", "art/", "audio/sfx/", "audio/"];
+    let place = |name: &str| ORDER.iter().position(|x| name.starts_with(x)).map_or(0, |i| i + 1);
+    let mut files: Vec<(usize, &'static [u8])> = Assets::iter()
+        .filter(|name| !name.starts_with("audio/music/"))
+        .filter_map(|name| match Assets::get(&name)?.data {
+            Cow::Borrowed(data) => Some((place(&name), data)),
+            Cow::Owned(_) => None,
+        })
+        .collect();
+    files.sort_by_key(|(place, data)| (*place, data.as_ptr() as usize));
+    for some in files.chunks(64) {
+        let ranges: Vec<Range> = some.iter().map(|(_, data)| Range(data.as_ptr(), data.len())).collect();
+        // SAFETY: the ranges lie in this program's own file, which stays where it is. It's only a hint, so nothing depends on the answer.
+        unsafe { PrefetchVirtualMemory(GetCurrentProcess(), ranges.len(), ranges.as_ptr(), 0) };
+    }
+}
+
+/// Read a file off the disk now, so nobody has to wait for it later. What's in memory already takes no time.
+fn touch(data: &[u8]) {
+    for page in data.chunks(4096) {
+        std::hint::black_box(page[0]);
+    }
+}
+
+/// A few hands that fetch files for the page. The window never does it itself, so it doesn't freeze while the disk is busy.
+struct Fetchers(mpsc::Sender<Box<dyn FnOnce() + Send>>);
+impl Fetchers {
+    fn new(hands: usize) -> Self {
+        let (ask, asked) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
+        let asked = Arc::new(Mutex::new(asked));
+        for _ in 0..hands {
+            let asked = asked.clone();
+            thread::spawn(move || loop {
+                let next = asked.lock().map(|x| x.recv());
+                match next {
+                    Ok(Ok(job)) => job(),
+                    _ => break,
+                }
+            });
+        }
+        Self(ask)
+    }
+    fn fetch(&self, job: impl FnOnce() + Send + 'static) {
+        let _ = self.0.send(Box::new(job));
+    }
+}
+
 enum Ask {
     Fullscreen(bool),
 }
@@ -62,6 +128,8 @@ fn data_dir() -> PathBuf {
 }
 
 fn window() -> Result<(), Failure> {
+    #[cfg(windows)]
+    thread::spawn(read_ahead);
     let events = EventLoopBuilder::<Ask>::with_user_event().build();
     let proxy = events.create_proxy();
     let mut window = WindowBuilder::new()
@@ -81,17 +149,25 @@ fn window() -> Result<(), Failure> {
     let data = data_dir();
     let logs = Arc::new(Logs::new(&data));
     logs.note(concat!("started version ", env!("CARGO_PKG_VERSION")));
-    let missing = logs.clone();
+    let (missing, fetchers) = (logs.clone(), Fetchers::new(6));
     let mut context = WebContext::new(Some(data));
     let view = WebViewBuilder::new_with_web_context(&mut context)
-        .with_custom_protocol("salon".into(), move |_, request| match asset(request.uri().path()) {
-            Some((body, mime)) => Response::builder().header(CONTENT_TYPE, mime).body(body),
-            None => {
-                missing.note(&format!("missing file {}", request.uri().path()));
-                Response::builder().status(404).body(Cow::Borrowed(&b"Not found"[..]))
-            }
-        }
-        .expect("valid response"))
+        .with_asynchronous_custom_protocol("salon".into(), move |_, request, reply| {
+            let missing = missing.clone();
+            fetchers.fetch(move || {
+                let found = match asset(request.uri().path()) {
+                    Some((body, mime)) => {
+                        touch(&body);
+                        Response::builder().header(CONTENT_TYPE, mime).body(body)
+                    }
+                    None => {
+                        missing.note(&format!("missing file {}", request.uri().path()));
+                        Response::builder().status(404).body(Cow::Borrowed(&b"Not found"[..]))
+                    }
+                };
+                reply.respond(found.expect("valid response"));
+            });
+        })
         .with_url("salon://localhost/")
         // The game never leaves its own pages. Artwork sources open in the default browser.
         .with_navigation_handler(|url| url.starts_with("salon://") || url.starts_with("http://salon.localhost"))

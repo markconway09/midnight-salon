@@ -67,22 +67,38 @@ export function askFirst(title: string, text: string, yes: string, no: string, t
     h('button.primary', { onclick: () => { ask.close(); then(); } }, yes), h('button.quiet', { onclick: () => ask.close() }, no))));
 }
 
+/** Runs as soon as the screen has moved smoothly for a moment, or after four seconds at the latest. Until then the graphics card still has its hands full. */
+export function whenQuiet(then: () => void): void {
+  const start = performance.now(); let before = start, smooth = 0;
+  const look = () => { const now = performance.now(); smooth = now - before < 40 ? smooth + 1 : 0; before = now; if (smooth > 20 || now - start > 4000) then(); else requestAnimationFrame(look); };
+  requestAnimationFrame(look);
+  // Nothing is drawn while the window is out of sight.
+  if (document.hidden) setTimeout(then, 4000);
+}
+
 /** Runs once you've nearly reached a new screen. Unpacking a lot of small pictures any sooner would make the walk there stutter. */
 export const onArrival = (then: () => void): number => window.setTimeout(then, 280);
 export const fadeIn = (e: HTMLElement): void => { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
 
-const filling = new WeakMap<HTMLElement, number>();
-/** Fill a grid: a screenful at once (or when you get there, if it's on a screen you're walking up to) and the rest once the page has settled, so a long list never holds up opening it. Filling it again starts over. */
-export function fill<T>(grid: HTMLElement, list: T[], make: (x: T) => HTMLElement, first = Math.ceil(innerWidth / 140) * Math.ceil(innerHeight / 170)): void {
-  clearTimeout(filling.get(grid));
-  let done = 0;
-  const more = () => {
-    grid.append(...list.slice(done, done += 20).map(make));
-    if (done < list.length) filling.set(grid, window.setTimeout(more, 32));
+const filling = new WeakMap<HTMLElement, () => void>();
+/**
+ * Fill a grid: a screenful at once (or when you get there, if it's on a screen you're walking up to). The rest only have their places kept, and are made when you're about to see them,
+ * so a list of every card opens as fast as a short one. Filling it again starts over. `within` is what scrolls.
+ */
+export function fill<T>(grid: HTMLElement, list: T[], make: (x: T) => HTMLElement, within: string, first = Math.ceil(innerWidth / 150) * Math.ceil(innerHeight / 210)): void {
+  filling.get(grid)?.();
+  const start = () => {
+    const later = new Map<Element, T>(list.slice(first).map((x) => [h('i.to-come'), x]));
+    grid.replaceChildren(...list.slice(0, first).map(make), ...later.keys());
+    if (!later.size) return;
+    const top = grid.firstElementChild as HTMLElement;
+    if (!later.has(top)) grid.style.setProperty('--to-come', `${top.offsetHeight}px`);
+    const eyes = new IntersectionObserver((seen) => { for (const { target, isIntersecting } of seen) if (isIntersecting && later.has(target)) { eyes.unobserve(target); target.replaceWith(make(later.get(target)!)); later.delete(target); } }, { root: grid.closest(within), rootMargin: '900px 0px' });
+    for (const x of later.keys()) eyes.observe(x);
+    filling.set(grid, () => eyes.disconnect());
   };
-  const start = () => { grid.replaceChildren(...list.slice(0, done = first).map(make)); if (done < list.length) filling.set(grid, window.setTimeout(more, 200)); };
   if (grid.isConnected) start();
-  else filling.set(grid, onArrival(() => { start(); fadeIn(grid); }));
+  else { const soon = onArrival(() => { start(); fadeIn(grid); }); filling.set(grid, () => clearTimeout(soon)); }
 }
 
 export function toast(text: string): void {

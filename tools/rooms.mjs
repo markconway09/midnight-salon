@@ -1,9 +1,7 @@
-// Turns paintings of rooms into the rooms behind the game's menus, at night. Usage: node rooms.mjs <folder with the originals>
+// Turns paintings of rooms into the rooms behind the deck editor, the draft and the museum, at night. Usage: node rooms.mjs <folder with the originals>
 // Nothing is drawn: each picture is cropped, and its light turned down once here, so the game never has to dim it.
 // All from Wikimedia Commons, all public domain. The file names there are in the README, under Art.
-// play: Willem van Haecht, Cabinet with Anthony van Dyck's Mystic Marriage of St Catherine, c. 1630.
 // library: Stanisław Żukowski, Old Library, 1916. draft: Antoine Watteau, Gersaint's Shop Sign, 1720-21.
-// studio: Johannes Vermeer, The Art of Painting, c. 1666-68. compendium: Christian Wilhelm Ernst Dietrich, A Picture Cabinet, 1742.
 // The halls of your museum. One for each city, in order. hall-0: Adolph Menzel, The Balcony Room, 1845. hall-1: Frans Francken the Younger, The Cabinet of a Collector, 1619.
 // hall-2: Adriaan de Lelie, The Art Gallery of Josephus Augustinus Brentano, c. 1790-99. hall-3: Francesco Maestosi, The Sala dell'Iliade in the Pitti Palace, c. 1870.
 // hall-4: Giuseppe Gabrielli, The National Gallery, Interior of Room 32, 1886. hall-5: Giovanni Paolo Panini, Picture Gallery with Views of Modern Rome, 1757.
@@ -14,7 +12,7 @@ mkdirSync(out, { recursive: true });
 
 /** left, top and width, in parts of the painting, and how light the room is on average, out of 255. The height follows from the shape of a window. A fifth number turns sunshine into moonlight. */
 const ROOMS = {
-  library: [0.01, 0.12, 0.98, 32, 0.85], draft: [0.055, 0.035, 0.825, 31], studio: [0.01, 0.33, 0.98, 27], compendium: [0.015, 0.17, 0.97, 28],
+  library: [0.01, 0.12, 0.98, 32, 0.85], draft: [0.055, 0.035, 0.825, 31],
   // Your museum is open, so its lamps are lit: its visitors throw shadows on the wall.
   'hall-0': [0.01, 0.3, 0.98, 80], 'hall-1': [0.005, 0.03, 0.99, 58], 'hall-2': [0.008, 0.15, 0.984, 64], 'hall-3': [0.01, 0.1, 0.98, 64], 'hall-4': [0.005, 0.19, 0.99, 62], 'hall-5': [0.005, 0.08, 0.99, 64],
 };
@@ -39,8 +37,4 @@ async function room(name, [x, y, w, light, moon = 0]) {
   if (name.startsWith('hall')) await cut.clone().resize(264, 165, { fit: 'cover' }).modulate({ brightness: 0.82 }).webp({ quality: 78 }).toFile(`${out}${name}-small.webp`);
   console.log(name, `${Math.round(size / 1024)} KB`);
 }
-/** Play is walked through like the main menu, so it keeps its light, and the lamps show it as it was painted. */
-async function play() { const { size } = await sharp(find('play')).resize({ width: 2400 }).removeAlpha().webp({ quality: 78 }).toFile(`${out}play.webp`); console.log('play', `${Math.round(size / 1024)} KB`); }
-
 for (const [name, how] of Object.entries(ROOMS)) if ((!only.length || only.includes(name)) && find(name)) await room(name, how);
-if (!only.length || only.includes('play')) await play();

@@ -3,8 +3,7 @@
 // magdalen.jpg: Georges de La Tour, The Penitent Magdalen, c. 1640 (The Met 436839). florin.jpg: Florin d'or of John the Good (The Met 469076).
 // curtain.jpg: Adriaen van der Spelt, Trompe-l'Oeil Still Life with a Flower Garland and a Curtain, 1658 (Art Institute of Chicago 66042).
 // stom.jpg: Matthias Stom, An Old Woman and a Boy by Candlelight (Birmingham Museums, from Wikimedia Commons).
-// gate.jpg: Charles B. Atwood, elevator grille from the Fisher Building, 1895/96 (Art Institute of Chicago 47723).
-// padlock.jpg: Vinaigrette in the Form of a Padlock, 1818/19 (Art Institute of Chicago 234144). velvet.jpg: Velvet, c. 1600 (Art Institute of Chicago 1992).
+// velvet.jpg: Velvet, c. 1600 (Art Institute of Chicago 1992).
 // linen.jpg: Cloth with a Border of Vegetal Pattern, 1800s (Cleveland 114056).
 // back-0.jpg to back-5.jpg: William Morris, Kennet (Cleveland 117131); silks of 1575/1600 and the 1500s (Art Institute of Chicago 1908, 1890);
 // William Morris, Snakeshead (Art Institute of Chicago 39170) and Strawberry Thief (Cleveland 117129); a lacquered bookbinding, 1700s (Art Institute of Chicago 13145).
@@ -128,30 +127,6 @@ function offGround({ d, w, h }, seeds, isGround) {
   const o = Buffer.alloc(w * h * 4);
   for (let i = 0; i < w * h; i++) { o[i * 4] = d[i * 3]; o[i * 4 + 1] = d[i * 3 + 1]; o[i * 4 + 2] = d[i * 3 + 2]; o[i * 4 + 3] = out[i] ? 0 : 255; }
   return o;
-}
-
-// ---- padlock ----
-{
-  const s = await load(sharp(`${src}/padlock.jpg`).resize(1000)), o = offGround(s, [[4, 4], [990, 4], [4, 1060], [990, 1060], [500, 270]], (r, g, b) => r - b < 8 && (r + g + b) / 3 > 128);
-  const png = await sharp(o, { raw: { width: s.w, height: s.h, channels: 4 } }).png().toBuffer(), soft = await sharp(png).extractChannel(3).blur(1.4).linear(2, -160).raw().toBuffer();
-  for (let i = 0; i < s.w * s.h; i++) o[i * 4 + 3] = Math.min(o[i * 4 + 3], soft[i]);
-  // Its shadow is as warm as the metal, so the body is cut along its edge.
-  const edge = Buffer.from(`<svg width="${s.w}" height="${s.h}"><path d="M0 0H${s.w}V380H752L775 405 793 445 799 480 800 530 805 600 805 650 799 678 803 738 787 710 771 733 753 768 718 812 678 847 638 875 598 897 550 911 505 916 450 911 400 897 350 869 302 823 272 778 254 733 242 700 226 695 213 678 206 640 203 560 206 500 219 475 230 468 234 450 247 415 263 380H0z"/></svg>`);
-  const cut = await sharp(o, { raw: { width: s.w, height: s.h, channels: 4 } }).composite([{ input: edge, blend: 'dest-in' }]).png().toBuffer();
-  await sharp(cut).trim({ threshold: 1 }).resize({ height: 300 }).webp({ quality: 88, alphaQuality: 92 }).toFile(out + 'padlock.webp');
-}
-
-// ---- gate: two bays of the grille, which repeat, gilded so it can be seen on a dark wall ----
-{
-  const bay = { left: 248, width: 237 }, top = await sharp(`${src}/gate.jpg`).extract({ ...bay, top: 54, height: 330 }).png().toBuffer(), foot = await sharp(`${src}/gate.jpg`).extract({ ...bay, top: 860, height: 178 }).png().toBuffer();
-  const s = await load(sharp(await sharp({ create: { width: 237, height: 508, channels: 3, background: '#fff' } }).composite([{ input: top, left: 0, top: 0 }, { input: foot, left: 0, top: 330 }]).png().toBuffer()));
-  const o = Buffer.alloc(s.w * s.h * 4), dark = [58, 34, 14], light = [246, 205, 128];
-  for (let i = 0; i < s.w * s.h; i++) {
-    const l = s.d[i * 3], t = Math.max(0, Math.min(1, (l - 30) / 85));
-    for (let k = 0; k < 3; k++) o[i * 4 + k] = dark[k] + (light[k] - dark[k]) * t;
-    o[i * 4 + 3] = 255 * Math.max(0, Math.min(1, (190 - l) / 60));
-  }
-  await save(o, s.w, s.h, 'gate', { height: 340 });
 }
 
 // ---- the watch's own hands, turned to point straight up, and the disc they turn on ----

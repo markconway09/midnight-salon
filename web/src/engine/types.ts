@@ -7,6 +7,20 @@ export const DECK_SIZE = 12;
 export const HAND_LIMIT = 7;
 export const ROOM_SPACES = 4;
 
+/** One lasting change of a card's Power, and what was behind it. */
+export interface Change {
+  n: number;
+  /** The id of a card, 'room.' and the id of a room, or the id of an enhancement for a `gift`. Empty if it was none of those. */
+  by: string;
+  /** The card did it to itself. */
+  own?: true;
+  /**
+   * What kind of change it was, if it isn't simply Power gained or lost: an enhancement from a draft, the card's own augment, a Distort, other numbers
+   * printed on it, or Power it holds on to although it's a different card now.
+   */
+  how?: 'gift' | 'extra' | 'distort' | 'print' | 'kept';
+}
+
 export interface Card {
   uid: number;
   def: string;
@@ -15,6 +29,8 @@ export interface Card {
   base: number;
   /** Lasting Power changes. They stay when it turns into another card. */
   mod: number;
+  /** Where its Power comes from, one entry for each lasting change, oldest first. With what's printed on it they add up to its lasting Power. */
+  log?: Change[];
   cost: number;
   costMod: number;
   /** How much of `mod` it was given in a draft, before the match. */
@@ -57,6 +73,8 @@ export interface Card {
   stone: boolean;
   /** The card whose abilities it has instead of its own, or ''. */
   dream: string;
+  /** The same one, if this has become one with it. Then it isn't dreaming. */
+  fused?: string;
   /** Tarot cards it has turned up this match, latest first, with spaces between. */
   omens: string;
   /** Hour during which it costs nothing. */
@@ -73,6 +91,8 @@ export interface Card {
   fights: number;
   /** Played, but kept face down until the end of the last hour. */
   veiled: boolean;
+  /** A Trap that lies face up and hasn't gone off yet: when it came to the table, or became one. */
+  armed?: number;
   /** How many cards its side had lost when this one was, itself included. The newest on the lost pile has the most. */
   lostAt: number;
   /** It has been Exhumed this match, however often. */
@@ -83,8 +103,6 @@ export interface Card {
   ice?: number;
   /** The wish it was asked for as it was played, and grants with its Unveil. */
   wish?: string;
-  /** Uids of the cards it has dueled, for one that remembers them. */
-  foes?: number[];
 }
 
 export interface Player {
@@ -94,6 +112,8 @@ export interface Player {
   destroyed: Card[];
   /** Sketches that have been used. Nothing leaves this pile unless a card says so. */
   banished: Card[];
+  /** Cards that one on the table has taken into her care until the last hour. Each one's `mark` is the uid of the card that has it. */
+  cradle: Card[];
   candles: number;
   /** Candles this hour began with. */
   purse: number;
@@ -116,8 +136,6 @@ export interface Player {
   /** Wild Hunt Power that is waiting for space in the hand. */
   hunt: number;
   playedThisHour: number;
-  /** Cards played in the hour before this one. */
-  playedBefore: number;
   /** The last hour in which this side spent every candle. */
   fullHour: number;
   /** Hour during which every card costs 4. */
@@ -191,14 +209,20 @@ export interface State {
   hour: number;
   players: [Player, Player];
   rooms: Room[];
+  /** How many cards had been moved when this hour began, on both sides together, and how many of those in the hour before it. */
+  wake?: { all: number; before: number };
   /** Side that reveals first this hour: whoever is winning when it's time to plan, or either of them if nobody is. */
   first: Side;
   stake: number;
-  /** Raises waiting to take effect. */
+  /** Raises waiting to take effect. They do as soon as both players are done planning. */
   pending: number;
+  /** The stake has had the doubling of the last hour. */
+  doubled?: boolean;
+  /** Who raised this hour without an answer yet. They can't retreat until the hour is over, or until the other side raises too. */
+  caller?: Side;
   queue: { side: Side; uid: number; kind: 'play' | 'move' | 'touch'; paid?: number }[];
-  /** Cards kept face down until the end of the last hour, in the order they were played. */
-  held: { uid: number; paid: number }[];
+  /** Cards that lie face down, in the order they were played: Traps, and those that something else keeps that way until the end of the last hour. `hour` is when they were laid, and `at` their place among the cards played in that room. */
+  held: { uid: number; paid: number; hour: number; at: number }[];
   /** Hour during which every card played stays face down, and the card behind that. */
   veil: { hour: number; by: number };
   /** The house rule both players play by, or ''. */
@@ -209,6 +233,8 @@ export interface State {
   stood?: number;
   /** The next hour will be one of those, or this one is. */
   still?: 'next' | 'now';
+  /** The card that made this night an hour longer, if one has. It stays longer, whatever becomes of that card. */
+  seventh?: number;
   result: Result | null;
 }
 
@@ -218,7 +244,7 @@ export type EventType =
   | 'candles' | 'stake' | 'snuff' | 'end' | 'touch' | 'ready' | 'progress' | 'commission'
   | 'start' | 'sketch' | 'banish' | 'stone' | 'cost' | 'assist' | 'promise' | 'repaint' | 'dream' | 'omen' | 'fate'
   | 'stow' | 'distort' | 'duel' | 'full' | 'veil' | 'first' | 'bury' | 'exhume' | 'sense' | 'call' | 'snare' | 'due' | 'widen' | 'reprint' | 'extra' | 'safe' | 'mend'
-  | 'still' | 'trade' | 'merge' | 'wish' | 'frost';
+  | 'still' | 'seventh' | 'trade' | 'merge' | 'wish' | 'frost' | 'trap' | 'cradle';
 
 /** What a room, or an enemy card in it, would stop a card from doing. */
 export interface Clash {
@@ -253,6 +279,8 @@ export interface GameEvent {
   what?: Clash['what'] | 'tie';
   /** For 'sketch': the other Sketch it repeats. For 'fate': the tarot card that comes true. For 'stow': the card that goes into the deck. For 'wish': the wish that's granted. */
   def?: string;
+  /** For 'give' and 'summon': the card this one is a copy of, if both players know where that is. For 'merge': the card that has become one with it, if it was on the table. */
+  of?: number;
   /** For 'duel': the card on the other side, if there was one, and the Power each of them fought with. `n` is above 0 when the card itself won. */
   foe?: number;
   odds?: [number, number];

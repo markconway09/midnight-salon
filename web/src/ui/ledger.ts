@@ -1,7 +1,7 @@
 import type { Game, Source } from '../engine/game';
 import type { Card, GameEvent, Side } from '../engine/types';
 
-/** What ongoing effects add, by where it comes from: a card's uid, 'room', another room as 'room0' to 'room2', or 'house'. In a room's total, one that multiplies has an x in front. */
+/** What ongoing effects add, by where it comes from: a card's uid, 'room', another room as 'room0' to 'room2', or 'house'. In a room's total, one that multiplies has an x in front, and what comes of sharing Power out evenly isn't in it. */
 export type Parts = Map<string, number>;
 
 const idOf = (from: Source) => (typeof from === 'string' ? from : String(from.uid));
@@ -16,10 +16,11 @@ const gather = (list: { n: number; from: Source }[]): Parts => {
 export const partsOf = (g: Game, c: Card): Parts => gather(g.parts(c));
 /** What your cards on the table take off the Cost of a card in your hand. */
 export const cutOf = (g: Game, c: Card): Parts => gather(g.discounts(c));
-/** A side's bonuses in a room. */
+/** A side's bonuses in a room, before its Power is shared out evenly. */
 export const bonusOf = (g: Game, r: number, side: Side): Parts => {
   const out: Parts = new Map();
   for (const b of g.bonuses(r, side)) {
+    if (b.even) continue;
     const id = idOf(b.from), key = b.by ? `x${id}` : id;
     out.set(key, b.by ? (out.get(key) ?? 1) * b.by : (out.get(key) ?? 0) + (b.n ?? 0));
   }
@@ -60,6 +61,10 @@ export class Ledger {
   /** The totals on screen, and the ones they're on their way to. */
   readonly totals: [number, number][] = [[0, 0], [0, 0], [0, 0]];
   private aim: [number, number][] | null = null;
+  /** Whether each side’s Power will be shared out evenly once the step is over. */
+  private evens: [boolean, boolean] | null = null;
+  /** The card that shares each side's Power out evenly, once that has been shown. */
+  private level: [number?, number?] = [];
 
   /** The last event of the step that event `i` belongs to. */
   static endOf(events: GameEvent[], i: number): number { let k = i; while (events[k + 1] && events[k + 1].beat === events[i].beat) k++; return k; }
@@ -68,28 +73,41 @@ export class Ledger {
   sync(g: Game): void {
     this.cards = new Map(g.table().map((c) => [c.uid, partsOf(g, c)]));
     this.rooms.forEach((sides, r) => { for (const s of [0, 1] as Side[]) { sides[s] = bonusOf(g, r, s); this.totals[r][s] = g.total(r, s); } });
-    this.aim = null;
+    this.level = [g.leveller(0)?.uid, g.leveller(1)?.uid];
+    this.aim = this.evens = null;
   }
   /** A step begins that will leave the match like this. */
-  head(g: Game): void { this.aim = g.totals(); }
+  head(g: Game): void { this.aim = g.totals(); this.evens = [!!g.leveller(0), !!g.leveller(1)]; }
 
   parts(uid: number): Parts { return this.cards.get(uid) ?? new Map(); }
   power(g: Game, c: Card): number { return g.raw(c) + sum(this.cards.get(c.uid)); }
   /** Whatever a card did for itself went with its old painting. That isn't a loss. */
   repainted(uid: number): void { this.cards.get(uid)?.delete(String(uid)); }
 
+  /** What a side has in each room by itself, going by what has been shown. */
+  private gross(g: Game, s: Side): number[] {
+    return this.rooms.map((sides, r) => {
+      let v = 0, times = 1;
+      for (const c of g.at(r, s)) v += this.power(g, c);
+      for (const [key, n] of sides[s]) if (key[0] === 'x') times *= n; else v += n;
+      return v > 0 ? v * times : v;
+    });
+  }
+  /** What each room has when that is shared out evenly. */
+  private shared(own: number[]): number { return Math.floor(own.reduce((a, b) => a + b, 0) / 3); }
+
   /** Work out the totals again. */
   count(g: Game): [number, number][] {
-    this.rooms.forEach((sides, r) => {
-      for (const s of [0, 1] as Side[]) {
-        let v = 0, times = 1;
-        for (const c of g.at(r, s)) v += this.power(g, c);
-        for (const [key, n] of sides[s]) if (key[0] === 'x') times *= n; else v += n;
-        if (v > 0) v *= times;
-        const was = this.totals[r][s], end = this.aim?.[r][s] ?? v;
+    for (const s of [0, 1] as Side[]) {
+      const own = this.gross(g, s), level = this.level[s] !== undefined, all = this.shared(own);
+      // In the step that starts or ends the sharing, you first see what every room has by itself, and then how it evens out.
+      // Somebody who only looks in, and is sent home in the same step, changes nothing.
+      const turns = level !== (this.evens?.[s] ?? !!g.leveller(s));
+      own.forEach((mine, r) => {
+        const v = level ? all : mine, was = this.totals[r][s], end = (turns ? undefined : this.aim?.[r][s]) ?? v;
         this.totals[r][s] = end >= was ? Math.max(was, Math.min(v, end)) : Math.min(was, Math.max(v, end));
-      }
-    });
+      });
+    }
     return this.totals;
   }
 
@@ -117,6 +135,14 @@ export class Ledger {
         if (add.n) out.push({ room, side, ...add });
       }
     });
+    // Sharing Power out evenly comes last, on top of everything else a room has. While it goes on, every room simply moves along with the others.
+    for (const side of [0, 1] as Side[]) {
+      const was = this.level[side], now = g.leveller(side)?.uid, begins = was === undefined;
+      this.level[side] = now;
+      if (begins === (now === undefined)) continue;
+      const own = this.gross(g, side), all = this.shared(own), by = begins ? [String(now)] : [];
+      own.forEach((mine, room) => { const n = begins ? all - mine : mine - all; if (n) out.push({ room, side, n, givers: by, fresh: by, from: [String(begins ? now : was)] }); });
+    }
     return out;
   }
 }

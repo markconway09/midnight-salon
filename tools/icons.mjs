@@ -5,6 +5,7 @@ const FROM = `unveil quoting/card-play
 display delapouite/mona-lisa
 hour lorc/ringing-bell
 touch lorc/pointing
+trap lorc/wolf-trap
 commission lorc/scroll-unfurled
 start delapouite/sunrise
 sketch lorc/quill-ink
@@ -48,6 +49,6 @@ await Promise.all(FROM.map(async ([name, from, turn]) => {
   glyphs[name] = { from, d: d.join(''), ...(turn && { turn: Number(turn) }) };
 }));
 await fs.writeFile(new URL('../web/src/ui/glyphs.json', import.meta.url), JSON.stringify(Object.fromEntries(FROM.map(([n]) => [n, glyphs[n]])), null, 1) + '\n');
-// Three that the stylesheet needs as files.
-for (const [name, colour] of [['arrow', '#dcb263'], ['check', '#ffd777'], ['veil', '#f1dfae']]) await fs.writeFile(new URL(`../web/public/ui/${name}.svg`, import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="${colour}" d="${glyphs[name].d}"/></svg>\n`);
+// Two that the stylesheet needs as files.
+for (const [name, colour] of [['arrow', '#dcb263'], ['check', '#ffd777']]) await fs.writeFile(new URL(`../web/public/ui/${name}.svg`, import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="${colour}" d="${glyphs[name].d}"/></svg>\n`);
 console.log(FROM.length, 'symbols by', [...new Set(FROM.map(([, f]) => f.split('/')[0]))].join(', '));

@@ -20,7 +20,7 @@ import { tagName } from './tags';
 export interface Painting {
   id: string;
   power: number;
-  /** Your opponent won the room it was in. */
+  /** Whoever played it won the room it was in. */
   beat?: boolean;
   /** The abilities it uses on the wall: one, or two in Rome. */
   use: Archetype[];
@@ -40,8 +40,8 @@ export interface Painting {
   done?: boolean;
   back?: boolean;
 }
-/** A painting in the auction: one your last opponent played. */
-export interface Lot { id: string; power: number; beat: boolean; /** A unique one: buy it, and its card has a name plate in every colour for good. */ unique?: boolean; /** Unique ones stay until you buy them. This one was already here before the last match. */ kept?: boolean }
+/** A painting in the auction: one your last opponent played, or the strongest one you played yourself. */
+export interface Lot { id: string; power: number; beat: boolean; /** You played this one. */ own?: boolean; /** A unique one: buy it, and its card has a name plate in every colour for good. */ unique?: boolean; /** Unique ones stay until you buy them. This one was already here before the last match. */ kept?: boolean }
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE;
 /** Visitors an hour: for any painting, for each point of its Power, and for one whose room was won. The first helps the weak ones most, but with everything else the same, more Power always draws more. */
@@ -50,6 +50,8 @@ export const BASE = 10, EACH = 2, BEAT = 5;
 export const FLOOR = 5;
 /** Hours the collection box holds, minutes your crowd is doubled after a win, hours until the next rival, how many wait at the door, and per cent for each one you've beaten. */
 export const BOX = 8, CHEER = 30, KNOCK = 4, WAITING = 3, FAMOUS = 2;
+/** How many times your crowd comes after a move, and for how many soldi left behind in Berlin it does so for one more second. */
+export const THRICE = 3, PER_SECOND = 10;
 /** One in this many paintings at the auction is unique. */
 export const RARE = 100;
 /** What each restoration costs, and each place on the wall. The first place is yours. */
@@ -112,10 +114,12 @@ export const traitText = (tag: Archetype, stronger = false) => TRAITS[tag].says(
 const painterOf = (id: string) => { const a = (credits as Record<string, { artist: string }>)[id]?.artist ?? ''; return a.startsWith('Unknown') ? '' : a; };
 
 /** Whether the ability of the painting in this place is stronger, because of a Distort painting beside it. */
-export const distorted = (m: Museum, i: number): boolean => [m.up[i - 1], m.up[i + 1]].some((p) => p?.use.includes('Caprichos'));
+export const distorted = (m: Museum, i: number): boolean => !!m.up[i - 1]?.use.includes('Caprichos') || !!m.up[i + 1]?.use.includes('Caprichos');
 /** Every ability at work on the wall, with where it is and how much it does there. */
 function working(m: Museum): { tag: Archetype; n: number; i: number }[] {
-  return m.up.flatMap((p, i) => (p ? p.use.map((tag) => ({ tag, n: TRAITS[tag].n[Number(distorted(m, i))], i })) : []));
+  const out: { tag: Archetype; n: number; i: number }[] = [];
+  m.up.forEach((p, i) => { if (!p) return; const k = Number(distorted(m, i)); for (const tag of p.use) out.push({ tag, n: TRAITS[tag].n[k], i }); });
+  return out;
 }
 const sumOf = (m: Museum, tag: Archetype, but = -1) => working(m).reduce((n, x) => n + (x.tag === tag && x.i !== but ? x.n : 0), 0);
 
@@ -127,59 +131,72 @@ export interface Crowds {
   /** Visitors an hour, and the soldi they leave. */
   all: number; coins: number;
 }
-/** Who comes to see each painting in an hour, right now. Percentages of one crowd add up, and doubling comes last. */
-export function crowds(m: Museum, now = Date.now(), away = false): Crowds {
-  const { up } = m, city = cityOf(m), work = working(m);
-  const each = up.map((p, i): Crowd | null => {
-    if (!p) return null;
-    const why: Crowd['why'] = [[tr('Any painting'), BASE]], x: Crowd = { n: BASE, why };
-    const more = (what: string, by: number) => { if (by) { why.push([what, by]); x.n += by; } };
-    more(tr('Its Power'), EACH * p.power); if (city.id === 'antwerp') more(tr('Less than {n} Power, in Antwerp', { n: FLOOR }), EACH * Math.max(0, FLOOR - p.power));
-    if (p.beat) more(tr('It won its room'), BEAT);
-    if (p.fixed) more(trn(p.fixed, '{n} restoration', '{n} restorations'), x.n * (2 ** p.fixed - 1));
-    if (m.city) more(tr(city.name), x.n * (2 ** m.city - 1));
-    const own = x.n;
-    for (const { tag, n } of work.filter((w) => w.i === i)) {
-      if (tag === 'Fixtures') more(tagName(tag), own * Math.min(n - 1, Math.floor(Math.max(0, now - p.since) / HOUR) / 100));
-      if (tag === 'Still Lifes' || (tag === 'Solitude' && !up[i - 1] && !up[i + 1])) more(tagName(tag), own * (n - 1));
+/** Puts into words where the visitors come from: those of one painting, and what counts for the whole wall. */
+interface Teller { on(i: number, what: string, by: number): void; wall(what: string, by: string): void }
+/** The visitors each painting draws in an hour. Percentages of one crowd add up, and doubling comes last. Without a teller it's only the sums, which takes a fraction of the time. */
+function reckon(m: Museum, now: number, away: boolean, tell?: Teller): number[] {
+  const { up } = m, city = cityOf(m), work = working(m), each: number[] = up.map(() => 0);
+  let k = 0;
+  const give = (i: number, by: number, what: () => string) => { if (up[i] && by) { tell?.on(i, what(), by); each[i] += by; } };
+  up.forEach((p, i) => {
+    if (!p) return;
+    give(i, BASE, () => tr('Any painting'));
+    give(i, EACH * p.power, () => tr('Its Power')); if (city.id === 'antwerp') give(i, EACH * Math.max(0, FLOOR - p.power), () => tr('Less than {n} Power, in Antwerp', { n: FLOOR }));
+    if (p.beat) give(i, BEAT, () => tr('It won its room'));
+    if (p.fixed) give(i, each[i] * (2 ** p.fixed - 1), () => trn(p.fixed, '{n} restoration', '{n} restorations'));
+    if (m.city) give(i, each[i] * (2 ** m.city - 1), () => tr(city.name));
+    const own = each[i];
+    // They're in the order the paintings hang in.
+    for (; work[k]?.i === i; k++) {
+      const { tag, n } = work[k];
+      if (tag === 'Fixtures') give(i, own * Math.min(n - 1, Math.floor(Math.max(0, now - p.since) / HOUR) / 100), () => tagName(tag));
+      if (tag === 'Still Lifes' || (tag === 'Solitude' && !up[i - 1] && !up[i + 1])) give(i, own * (n - 1), () => tagName(tag));
     }
-    if (p.fame) more(tr('Grown since you came to {city}', { city: tr(city.name) }), (own * p.fame) / 100);
-    return x;
+    if (p.fame) give(i, (own * p.fame) / 100, () => tr('Grown since you came to {city}', { city: tr(city.name) }));
   });
-  const was = each.map((x) => x?.n ?? 0), top = (but = -1) => was.reduce((best, n, i) => (i !== but && up[i] && (best < 0 || n > was[best]) ? i : best), -1);
-  const give = (i: number, what: string, by: number) => { const x = each[i]; if (x && by) { x.why.push([what, by]); x.n += by; } };
+  const was = each.slice(), top = (but = -1) => was.reduce((best, n, i) => (i !== but && up[i] && (best < 0 || n > was[best]) ? i : best), -1);
   for (const { tag, n, i } of work) {
-    const name = tagName(tag);
-    if (tag === 'Patrons') for (const k of [i - 1, i + 1]) give(k, name, (was[k] * n) / 100);
-    if (tag === 'Grand Works') give(top(), name, (was[top()] * n) / 100);
-    if (tag === 'Forgers') give(i, name, (was[i - 1] * n) / 100);
-    if (tag === 'Sanguine') { const from = top(i), took = (was[from] * n) / 100; give(from, name, -took); give(i, name, 3 * took); }
-    if (tag === 'Duels' && up[i + 1]) { const w = was[i] >= was[i + 1] ? i : i + 1; give(w, name, (was[w] * n) / 100); }
+    const name = () => tagName(tag);
+    if (tag === 'Patrons') for (const k of [i - 1, i + 1]) give(k, (was[k] * n) / 100, name);
+    if (tag === 'Grand Works') give(top(), (was[top()] * n) / 100, name);
+    if (tag === 'Forgers') give(i, ((was[i - 1] ?? 0) * n) / 100, name);
+    if (tag === 'Sanguine') { const from = top(i), took = ((was[from] ?? 0) * n) / 100; give(from, -took, name); give(i, 3 * took, name); }
+    if (tag === 'Duels' && up[i + 1]) { const w = was[i] >= was[i + 1] ? i : i + 1; give(w, (was[w] * n) / 100, name); }
   }
   up.forEach((p, i) => {
     if (!p) return;
-    const x = each[i]!, by = painterOf(p.id);
-    if (city.id === 'amsterdam' && by && [up[i - 1], up[i + 1]].some((q) => q && painterOf(q.id) === by)) give(i, tr('Beside another by {painter}', { painter: tr(by) }), was[i] / 2);
-    if (x.n < 0) x.n = 0;
-    if ((p.until ?? 0) > now) give(i, tr('Doubled for {time}', { time: lasting(p.until! - now) }), x.n);
+    const by = city.id === 'amsterdam' ? painterOf(p.id) : '';
+    if (by && [up[i - 1], up[i + 1]].some((q) => q && painterOf(q.id) === by)) give(i, was[i] / 2, () => tr('Beside another by {painter}', { painter: tr(by) }));
+    if (each[i] < 0) each[i] = 0;
+    if ((p.until ?? 0) > now) give(i, each[i], () => tr('Doubled for {time}', { time: lasting(p.until! - now) }));
   });
-  const count = up.filter(Boolean).length, total = up.reduce((n, p) => n + (p?.power ?? 0), 0), wall: Crowds['wall'] = [];
+  const count = up.filter(Boolean).length;
+  if (!count) return each;
+  const total = up.reduce((n, p) => n + (p?.power ?? 0), 0), sum = (tag: Archetype) => work.reduce((n, x) => n + (x.tag === tag ? x.n : 0), 0);
   let more = 0;
-  const add = (what: string, by: number, counts = true) => { if (!by) return; if (counts) more += by; wall.push([what, `+${by}%`]); };
-  if (count) {
-    add(tagName('Crowd'), count * sumOf(m, 'Crowd'));
-    add(tr('{kind}, while the game is closed', { kind: tagName('Nocturne') }), sumOf(m, 'Nocturne'), away);
-    if (total && total % 10 === 0) add(tr('{kind}: {n} Power', { kind: tagName('Golden Ratio'), n: total }), sumOf(m, 'Golden Ratio'));
-    for (const b of m.boosts) if (b.until > now) add(tr('{kind}, for {time}', { kind: tagName('Wayfarers'), time: lasting(b.until - now) }), b.by);
-    add(trn(m.beaten.length, '{n} rival beaten', '{n} rivals beaten'), FAMOUS * m.beaten.length);
-  }
-  const twice = m.double > now;
-  if (twice && count) wall.push([tr('Everybody heard you won, for {time}', { time: lasting(m.double - now) }), '×2']);
-  const times = (1 + more / 100) * (twice ? 2 : 1);
-  if (times !== 1) each.forEach((x, i) => { if (x) give(i, tr('Your whole wall'), x.n * (times - 1)); });
-  const all = each.reduce((n, x) => n + (x?.n ?? 0), 0), pay = sumOf(m, 'Sketchbook');
-  if (pay && count) wall.push([tagName('Sketchbook'), tr('+{n}% soldi', { n: pay })]);
-  return { each, wall, all, coins: all * (1 + pay / 100) };
+  const add = (by: number, what: () => string) => { if (by) { more += by; tell?.wall(what(), `+${by}%`); } };
+  add(count * sum('Crowd'), () => tagName('Crowd'));
+  // What only counts while the game is closed is still worth knowing about.
+  const night = sum('Nocturne'), dark = () => tr('{kind}, while the game is closed', { kind: tagName('Nocturne') });
+  if (away) add(night, dark); else if (night) tell?.wall(dark(), `+${night}%`);
+  if (total && total % 10 === 0) add(sum('Golden Ratio'), () => tr('{kind}: {n} Power', { kind: tagName('Golden Ratio'), n: total }));
+  for (const b of m.boosts) if (b.until > now) add(b.by, () => tr('{kind}, for {time}', { kind: tagName('Wayfarers'), time: lasting(b.until - now) }));
+  add(FAMOUS * m.beaten.length, () => trn(m.beaten.length, '{n} rival beaten', '{n} rivals beaten'));
+  const twice = m.double > now, thrice = m.triple > now;
+  if (twice) tell?.wall(tr('Everybody heard you won, for {time}', { time: lasting(m.double - now) }), '×2');
+  if (thrice) tell?.wall(tr('Everybody wants to see the new museum, for {time}', { time: exactly(m.triple - now) }), `×${THRICE}`);
+  const times = (1 + more / 100) * (twice ? 2 : 1) * (thrice ? THRICE : 1);
+  if (times !== 1) up.forEach((_, i) => give(i, each[i] * (times - 1), () => tr('Your whole wall')));
+  return each;
+}
+const addUp = (each: number[]) => each.reduce((a, b) => a + b, 0);
+/** Who comes to see each painting in an hour, right now, and why. */
+export function crowds(m: Museum, now = Date.now(), away = false): Crowds {
+  const why: Crowd['why'][] = m.up.map(() => []), wall: Crowds['wall'] = [];
+  const each = reckon(m, now, away, { on: (i, what, by) => why[i].push([what, by]), wall: (what, by) => wall.push([what, by]) });
+  const all = addUp(each), pay = sumOf(m, 'Sketchbook');
+  if (pay && m.up.some(Boolean)) wall.push([tagName('Sketchbook'), tr('+{n}% soldi', { n: pay })]);
+  return { each: each.map((n, i) => (m.up[i] ? { n, why: why[i] } : null)), wall, all, coins: all * (1 + pay / 100) };
 }
 
 // ---- time ---------------------------------------------------------------------------------------------
@@ -187,6 +204,8 @@ export function crowds(m: Museum, now = Date.now(), away = false): Crowds {
 export const today = (now = Date.now()) => new Date(now).toDateString();
 /** "3 h 12 min", rounded up, so it never says 0. */
 export function lasting(ms: number): string { const n = Math.max(1, Math.ceil(ms / MINUTE)), h = Math.floor(n / 60); return h ? (n % 60 ? tr('{h} h {m} min', { h, m: n % 60 }) : tr('{h} h', { h })) : tr('{m} min', { m: n }); }
+/** The same with seconds while there's less than an hour: "39 min 5 s". */
+export function exactly(ms: number): string { const n = Math.max(1, Math.ceil(ms / 1000)), m = Math.floor(n / 60), s = n % 60; return m >= 60 ? lasting(ms) : !m ? tr('{s} s', { s }) : s ? tr('{m} min {s} s', { m, s }) : tr('{m} min', { m }); }
 export const boxHours = (m: Museum) => BOX + sumOf(m, 'Candlelight');
 export const fullAt = (m: Museum) => m.emptied + boxHours(m) * HOUR;
 export const isFull = (m: Museum, now = Date.now()) => m.box >= 1 && now >= fullAt(m);
@@ -201,7 +220,8 @@ export function pass(m: Museum, now = Date.now(), away = false, rnd = Math.rando
   const closed = away || now - m.at > 3 * MINUTE, busy = m.up.some(Boolean);
   if (!busy) { m.emptied += m.box ? 0 : now - m.at; m.at = now; return out; }
   for (let t = m.at; t < now;) {
-    const next = Math.min(now, t + 10 * MINUTE), open = Math.max(0, Math.min(next, fullAt(m)) - t) / HOUR;
+    // The crowd after a move is counted to the second it ends.
+    const next = Math.min(now, t + 10 * MINUTE, m.triple > t ? m.triple : now), open = Math.max(0, Math.min(next, fullAt(m)) - t) / HOUR;
     if (!open && m.door.length >= WAITING) break;
     if (open) { const c = crowds(m, t, closed); m.visitors += c.all * open; m.box += c.coins * open; out.visitors += c.all * open; }
     if (m.door.length < WAITING) {
@@ -215,11 +235,16 @@ export function pass(m: Museum, now = Date.now(), away = false, rnd = Math.rando
   return out;
 }
 
+/** What emptying the collection box would pay, and how much of that is extra. */
+export function inBox(m: Museum, now = Date.now()): { paid: number; extra: number } {
+  const n = Math.floor(m.box), extra = isFull(m, now) ? Math.floor((n * sumOf(m, 'Procession')) / 100) : 0;
+  return { paid: n + extra, extra };
+}
 /** Empty the collection box. Returns the soldi in it, and how many of them were extra. */
 export function empty(m: Museum, now = Date.now()): { paid: number; extra: number } {
-  const n = Math.floor(m.box), extra = isFull(m, now) ? Math.floor((n * sumOf(m, 'Procession')) / 100) : 0;
-  m.soldi += n + extra; m.box = 0; m.emptied = now;
-  return { paid: n + extra, extra };
+  const got = inBox(m, now);
+  m.soldi += got.paid; m.box = 0; m.emptied = now;
+  return got;
 }
 /** Visitors who come all at once, and pay at the door. */
 function rush(m: Museum, visitors: number): number {
@@ -268,6 +293,11 @@ export function played(view: State, side: Side, seen: Record<number, string> = {
   }
   return [...out.values()];
 }
+/** What's for sale after a match: everything they played, and the strongest painting you played yourself. If they played that one too, only the stronger of the two is there. */
+export function offered(theirs: Lot[], yours: Lot[]): Lot[] {
+  const [best] = yours.slice().sort((a, b) => b.power - a.power || Number(b.beat) - Number(a.beat)), same = theirs.find((x) => x.id === best?.id);
+  return !best || (same && same.power >= best.power) ? theirs : [...theirs.filter((x) => x !== same), { ...best, own: true }];
+}
 /** The next auction: the unique paintings you haven't bought yet, and then these. Now and then one of them is unique too, but never one whose unique version you have or could already buy. */
 export function appraise(m: Museum, lots: Lot[], rnd = Math.random): Lot[] {
   const kept = m.lots.filter((x) => x.unique && !m.plates.includes(x.id)).map((x) => ({ ...x, kept: true })), not = [...m.plates, ...kept.map((x) => x.id)];
@@ -276,7 +306,6 @@ export function appraise(m: Museum, lots: Lot[], rnd = Math.random): Lot[] {
 /** Whether this is the one you bought. The same painting can be here twice, if a unique one stayed and the next opponent played it too. */
 export const took = (m: Museum, lot: Lot) => m.sold === lot.id && !!lot.unique === m.lots.some((x) => x.unique && x.id === lot.id && m.plates.includes(x.id));
 export const owned = (m: Museum, id: string) => [...m.up, ...m.depot].find((p) => p?.id === id) ?? undefined;
-export const onShow = (m: Museum, id: string) => m.up.some((p) => p?.id === id);
 /** The abilities a painting starts with in this city. */
 const firstUse = (m: Museum, id: string) => CARDS[id].tags.slice(0, cityOf(m).abilities);
 /** Whether you can buy it: one from each auction, and of a painting you own only one with more Power or a unique one, which takes the other one's place. */
@@ -303,7 +332,11 @@ export function hangAt(m: Museum, p: Painting, at: number, now = Date.now()): nu
   m.depot = m.depot.filter((x) => x !== p);
   if (was) m.depot.push(was);
   m.up[at] = p; p.since = now;
-  const hours = p.hung ? 0 : working(m).reduce((n, x) => n + (x.tag === 'Echo' && Math.abs(x.i - at) === 1 ? x.n : 0), 0);
+  return firstSeen(m, p, now);
+}
+/** A painting hangs for the first time. Returns the hours it draws double for, if that's beside an Unveil painting. */
+function firstSeen(m: Museum, p: Painting, now: number): number {
+  const at = m.up.indexOf(p), hours = p.hung ? 0 : working(m).reduce((n, x) => n + (x.tag === 'Echo' && Math.abs(x.i - at) === 1 ? x.n : 0), 0);
   p.hung = true;
   if (hours) p.until = Math.max(p.until ?? 0, now) + hours * HOUR;
   return hours;
@@ -376,6 +409,115 @@ export function useTrait(m: Museum, p: Painting, tag: Archetype): void {
   if (CARDS[p.id].tags.includes(tag) && !p.use.includes(tag)) p.use = [tag, ...p.use].slice(0, cityOf(m).abilities);
 }
 
+// ---- the best wall there is ---------------------------------------------------------------------------------
+
+/** One way to hang a painting: with these abilities, and as it would be there. `fresh` is the same one on its first day beside an Unveil painting. */
+interface Hang { p: Painting; use: Archetype[]; as: Painting; fresh?: Painting }
+type Plan = (Hang | null)[];
+/** Abilities that change how many people come while you watch, or while the game is closed. Between the others of a painting there's nothing to choose. */
+const DRAWS: Archetype[] = ['Crowd', 'Patrons', 'Grand Works', 'Nocturne', 'Caprichos', 'Echo', 'Golden Ratio', 'Fixtures', 'Solitude', 'Still Lifes', 'Forgers', 'Sanguine', 'Duels'];
+/** How long the search goes on: changes for each place on the wall, and how many times it starts from the beginning. */
+const SEARCH = { steps: 3000, runs: 10 };
+
+/** What to hang where, and with which abilities, so that the most visitors come in an hour right now. Nothing changes until it's hung. It pauses all the time, so whoever asks can let the screen go on. */
+function* bestWall(m: Museum, now: number): Generator<void, Plan> {
+  const size = m.up.length, { abilities } = cityOf(m), later = now + HOUR;
+  const uses = (p: Painting): Archetype[][] => { const { tags } = CARDS[p.id]; return tags.length <= abilities ? [tags.slice()] : abilities === 1 ? tags.map((t) => [t]) : tags.flatMap((a, k) => tags.slice(k + 1).map((b) => [a, b])); };
+  const same = (a: Archetype[], b: Archetype[]) => a.length === b.length && a.every((t) => b.includes(t)), drawing = (use: Archetype[]) => use.filter((t) => DRAWS.includes(t));
+  // Abilities that make no difference here all count as one, and then a painting keeps what it uses now.
+  const few = (p: Painting) => { const all = uses(p).sort((a, b) => Number(same(b, p.use)) - Number(same(a, p.use))); return all.filter((a, k) => all.findIndex((b) => same(drawing(a), drawing(b))) === k); };
+  const ways = [...m.up.filter((p) => !!p), ...m.depot].map((p) => few(p).map((use): Hang => {
+    const up = m.up.includes(p), as = { ...p, use, since: up ? p.since : now };
+    return { p, use, as, fresh: p.hung ? undefined : { ...as, until: later } };
+  }));
+  const all = ways.flat(), echo = (x?: Hang | null) => !!x?.use.includes('Echo');
+  const trial = { ...m }, count = (w: Plan, away: boolean) => { trial.up = w.map((x, i) => x && (x.fresh && (echo(w[i - 1]) || echo(w[i + 1])) ? x.fresh : x.as)); return addUp(reckon(trial, now, away)); };
+  /** Between two walls that draw as many, the one that draws more while the game is closed is better, and then the one that changes less. */
+  const stays = (w: Plan) => w.reduce((n, x, i) => n + (x ? (m.up[i] === x.p ? 2 : 0) + (same(x.use, x.p.use) ? 1 : 0) : 0), 0);
+  const beats = (a: Plan, n: number, b: Plan, was: number) => {
+    const close = 1e-9 * Math.max(1, was);
+    if (Math.abs(n - was) > close) return n > was;
+    const dark = count(a, true) - count(b, true);
+    return Math.abs(dark) > close ? dark > 0 : stays(a) > stays(b);
+  };
+  /** Change one thing at a time for as long as that helps. */
+  function* climb(from: Plan): Generator<void, { w: Plan; n: number }> {
+    let w = from, n = count(w, false);
+    const tried = (next: Plan) => { const k = count(next, false); if (!beats(next, k, w, n)) return false; w = next; n = k; return true; };
+    const put = (i: number, x: Hang | null) => w.map((y, k) => (k === i ? x : y));
+    for (let on = true; on;) {
+      on = false;
+      for (let i = 0; i < size; i++) {
+        for (const x of [...all, null]) if (x !== w[i] && !w.some((y, k) => k !== i && y && y.p === x?.p) && tried(put(i, x))) on = true;
+        for (let k = 0; k < size; k++) {
+          if (k > i) { const next = w.slice(); [next[i], next[k]] = [next[k], next[i]]; if (tried(next)) on = true; }
+          if (Math.abs(k - i) > 1) { const next = w.slice(); next.splice(k, 0, ...next.splice(i, 1)); if (tried(next)) on = true; }
+        }
+        yield;
+      }
+    }
+    return { w, n };
+  }
+  // The same wall always gets the same answer, so this has dice of its own.
+  let seed = 7;
+  const rnd = (n: number) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  let best = yield* climb(m.up.map((p) => (p && all.find((x) => x.p === p && same(x.use, p.use))) ?? null));
+  if (!all.length) return best.w;
+  const alone = all.filter((x) => x.use.includes('Solitude')), pairs = m.city === 2 ? all.filter((x) => painterOf(x.p.id) && all.some((y) => y.p !== x.p && painterOf(y.p.id) === painterOf(x.p.id))) : [];
+  const put = (w: Plan, i: number, x: Hang | null) => { const at = x ? w.findIndex((y) => y?.p === x.p) : -1; if (at >= 0) w[at] = w[i]; w[i] = x; };
+  /** A Golden Ratio painting needs all the Power on the wall to add up to a multiple of 10. Any change spoils that, so another painting is changed along with it to make it right again. */
+  const ending = Array.from({ length: 10 }, (_, d) => all.filter((x) => x.p.power % 10 === d));
+  const even = (w: Plan, i: number) => {
+    if (!w.some((x) => x?.use.includes('Golden Ratio'))) return;
+    const rest = w.reduce((n, x, k) => n + (x && k !== i ? x.p.power : 0), 0), fits = ending[(10 - (rest % 10)) % 10].filter((x) => !w.some((y, k) => k !== i && y?.p === x.p));
+    if (fits.length) w[i] = fits[rnd(fits.length)];
+  };
+  for (let run = 0; run < SEARCH.runs; run++) {
+    let w = best.w, n = best.n, top = w, high = n;
+    const steps = SEARCH.steps * size;
+    for (let k = 0; k < steps; k++) {
+      const next = w.slice(), i = rnd(size), j = rnd(size), what = rnd(20);
+      if (what < 9) put(next, i, rnd(14) ? all[rnd(all.length)] : null);
+      else if (what < 13) { const x = next[i], mine = x && ways.find((y) => y[0].p === x.p)!; if (mine) next[i] = mine[rnd(mine.length)]; }
+      else if (what < 16) [next[i], next[j]] = [next[j], next[i]];
+      else if (what < 18) next.splice(j, 0, ...next.splice(i, 1));
+      else if (alone.length && (what === 18 || !pairs.length)) { put(next, i, alone[rnd(alone.length)]); if (i) next[i - 1] = null; if (i < size - 1) next[i + 1] = null; }
+      else if (pairs.length && i < size - 1) { const x = pairs[rnd(pairs.length)], ys = pairs.filter((y) => y.p !== x.p && painterOf(y.p.id) === painterOf(x.p.id)); put(next, i, x); put(next, i + 1, ys[rnd(ys.length)]); }
+      if (k % 2) even(next, rnd(size));
+      // A worse wall is fine in the beginning, and hardly ever at the end.
+      const c = count(next, false), worse = (n - c) / Math.max(1, n), heat = 0.12 * 0.01 ** (k / steps);
+      if (worse <= 0 || rnd(1e6) / 1e6 < Math.exp(-worse / heat)) { w = next; n = c; if (c > high) { top = next; high = c; } }
+      if (k % 400 === 399) yield;
+    }
+    const got = yield* climb(top);
+    if (beats(got.w, got.n, best.w, best.n)) best = got;
+  }
+  return best.w;
+}
+/**
+ * Hang whatever draws the most visitors an hour, where it does, and with the abilities that do it. What you can do by hand once a day stays yours to do. Returns how many more come and
+ * whether anything has changed, or nothing if you've changed the wall yourself in the meantime.
+ */
+export function* arrange(m: Museum, now = Date.now()): Generator<void, { more: number; changed: boolean } | null> {
+  const what = () => JSON.stringify([m.up, m.depot]), was = what(), before = addUp(reckon(m, now, false)), mine = new Map([...m.up, ...m.depot].flatMap((p) => (p ? [[p.id, p]] : [])));
+  const copy = <T extends Painting | null>(p: T): T => p && { ...p }, trial: Museum = { ...m, up: m.up.map(copy), depot: m.depot.map(copy) };
+  for (let on = true; on;) {
+    const plan = yield* bestWall(trial, now), old = trial.up;
+    trial.up = plan.map((x) => x?.p ?? null);
+    trial.depot = [...trial.depot, ...old.filter((p) => !!p)].filter((p) => !trial.up.includes(p));
+    const added = plan.flatMap((x) => (x && !old.includes(x.p) ? [x.p] : []));
+    for (const x of plan) if (x) x.p.use = x.use;
+    for (const p of added) p.since = now;
+    // A painting that draws double from its first day still does somewhere else, so there may be an even better wall now.
+    on = added.map((p) => firstSeen(trial, p, now)).some(Boolean);
+  }
+  const more = addUp(reckon(trial, now, false)) - before, real = <T extends Painting | null>(p: T): T => p && (Object.assign(mine.get(p.id)!, p) as T);
+  if (what() !== was) return null;
+  if (JSON.stringify([trial.up, trial.depot]) === was) return { more: 0, changed: false };
+  m.up = trial.up.map(real); m.depot = trial.depot.map(real);
+  return { more, changed: true };
+}
+
 /** What the next restoration of a painting costs, or nothing if this city can't do any more. */
 export const mendCost = (m: Museum, p: Painting) => (p.fixed >= cityOf(m).mends ? 0 : Math.ceil(MEND_COST[p.fixed] * (1 - Math.min(MOST_OFF, sumOf(m, 'Blight')) / 100)));
 /** Restore a painting: its crowd doubles, and its card gets a new look. Returns which one, and the florins Commission paintings pay. */
@@ -408,22 +550,31 @@ export function cheer(m: Museum, raised: boolean, foe = '', now = Date.now()): C
 export const nextCity = (m: Museum): City | undefined => CITIES[m.city + 1];
 /** Enough people have seen this museum, and you've beaten enough rivals. */
 export const cityDone = (m: Museum) => m.visitors >= cityOf(m).visitors && m.beaten.length >= cityOf(m).rivals;
+/** Every soldo you'd leave behind, with the ones in the collection box. */
+export const allSoldi = (m: Museum, now = Date.now()) => m.soldi + inBox(m, now).paid;
+/** How many soldi one second of that costs when you leave this city. A city where you earn 15 times as much as in Berlin, going by the visitors it takes to move on, asks for 15 times as many. */
+export const perSecond = (city: City) => Math.round((PER_SECOND * city.visitors) / CITIES[0].visitors);
+/** How long more people come after a move that leaves this many soldi behind in this city. */
+export const welcome = (left: number, from: City) => Math.floor(left / perSecond(from)) * 1000;
+/** What your other paintings bring when you move with this one, from the wall and from the storeroom: half the price of each, the same as when you sell them yourself. */
+export const clearance = (m: Museum, take: Painting) => { const all = [...m.up, ...m.depot].filter((p): p is Painting => !!p && p !== take); return { n: all.length, florins: all.reduce((n, p) => n + worth(p), 0) }; };
 /**
- * Move to the next city. What hangs stays there for good, except for one painting. The storeroom comes along, but only the painting you take keeps its restorations,
- * or everything worth having would travel in the storeroom. Looks, the guest book and florins are yours. Soldi stay behind.
+ * Move to the next city. One painting comes along, with its restorations. All the others are sold, from the wall and from the storeroom. Every soldo stays behind, also the ones in the box.
+ * For the soldi, more people come to see the new museum for a while. Looks, the guest book and florins are yours. Returns the florins the paintings bring, or nothing if you can't go yet.
  */
-export function travel(m: Museum, take: Painting, now = Date.now()): boolean {
-  if (!nextCity(m) || !cityDone(m)) return false;
+export function travel(m: Museum, take: Painting, now = Date.now()): { florins: number } | null {
+  if (!nextCity(m) || !cityDone(m)) return null;
+  const { florins } = clearance(m, take);
+  const triple = now + welcome(allSoldi(m, now), cityOf(m));
   m.past.push({ city: m.city, ids: m.up.filter((p): p is Painting => !!p && p !== take).map((p) => p.id) });
-  m.depot = m.depot.filter((p) => p !== take);
+  m.depot = [];
   m.city++;
   if (!m.prizes.includes(`hall-${m.city}`)) m.prizes.push(`hall-${m.city}`);
   m.table.hall = '';
-  for (const p of m.depot) p.fixed = 0;
-  for (const p of [take, ...m.depot]) { delete p.fame; delete p.until; p.use = [...new Set([...p.use, ...CARDS[p.id].tags])].slice(0, cityOf(m).abilities); }
+  delete take.fame; delete take.until; take.use = [...new Set([...take.use, ...CARDS[take.id].tags])].slice(0, cityOf(m).abilities);
   m.up = [take]; take.since = now;
-  Object.assign(m, { soldi: 0, box: 0, visitors: 0, emptied: now, at: now, boosts: [], double: 0 });
-  return true;
+  Object.assign(m, { soldi: 0, box: 0, visitors: 0, emptied: now, at: now, boosts: [], double: 0, triple });
+  return { florins };
 }
 
 // ---- numbers in words -----------------------------------------------------------------------------------------

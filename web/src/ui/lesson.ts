@@ -15,7 +15,7 @@ export interface Beat { says: string; at: Spot[]; task?: { play: string; room: n
 export const SETUP: Setup = {
   seed: 5, stacked: true, rooms: ['smoking-summit', 'titans-goblet', 'quiet-town'],
   decks: [
-    ['wild-strawberries', 'laughing-cavalier', 'lacemaker', 'drinking-horn', 'old-shoes', 'mother-bear', 'great-bouquet', 'rhinoceros', 'philtre-maker', 'sunflowers', 'goose-girl', 'fifer'],
+    ['wild-strawberries', 'laughing-cavalier', 'lacemaker', 'drinking-horn', 'old-shoes', 'mother-bear', 'great-bouquet', 'wounded-angel', 'philtre-maker', 'sunflowers', 'goose-girl', 'fifer'],
     ['young-hare', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'monarch-of-the-glen', 'golden-helmet', 'chained-goldfinch', 'lamp-keeper', 'reverend-on-ice', 'pearl', 'old-shoes', 'narcissus'],
   ],
 };
@@ -57,11 +57,11 @@ export const beats = (hour: number): Beat[] => ([
   [
     { says: tr('They’ve taken the second room back and are winning the third as well, so the lantern is theirs. This hour they turn their card over before you do.'), at: ['lantern', 'score 1', 'score 2'] },
     { says: tr('But you’ve kept something. {card} costs 5, and in {room} such cards have 3 more Power. Hang it there.', { card: card('drinking-horn'), room: room('titans-goblet') }), at: ['card drinking-horn', 'room 1'], task: { play: 'drinking-horn', room: 1 } },
-    { says: tr('The coins are the stake, which the winner gets from the loser. If you like your chances, raise it: press the coins, and it doubles from the next hour. There’s no real money on the table tonight.'), at: ['stake'], task: 'raise' },
-    { says: tr('When a match looks lost, you can leave through the door. You then lose the stake as it stands, and not what it would have become. You don’t need that now, so end the hour.'), at: ['door', 'watch'], task: 'end' },
+    { says: tr('The coins are the stake, which the winner gets from the loser. If you like your chances, raise it: press the coins, and it doubles as soon as the hour ends. There’s no real money on the table tonight.'), at: ['stake'], task: 'raise' },
+    { says: tr('When a match looks lost, you can leave through the door. You then lose the stake as it stands, and not what it would have become. Only in an hour you raised in do you have to stay, unless they raise after you. So end the hour.'), at: ['door', 'watch'], task: 'end' },
   ],
   [
-    { says: tr('The last hour. The stake doubles once more, and then every room is counted. If you’ve each won as many rooms, total Power decides.'), at: ['rooms'] },
+    { says: tr('The last hour. As soon as it ends the stake doubles once more. Then the cards are revealed, and every room is counted. If you’ve each won as many rooms, total Power decides.'), at: ['rooms'] },
     { says: tr('These last 6 candles are yours to spend. Play what you like, where you like, and press the watch when you’re done.'), at: ['hand', 'candles', 'watch', 'rooms'], task: 'free' },
   ],
 ] satisfies Beat[][])[hour - 1] ?? [];

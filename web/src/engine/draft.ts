@@ -159,8 +159,13 @@ export const boostOf = (given: Given | undefined, id: string): { cost: number; p
   plain(given?.[id]).reduce<ReturnType<typeof boostOf>>((b, x) => { const e = ENHANCEMENTS[x]; return e.sets ? { cost: 0, power: 0, sets: e.sets } : { ...b, cost: b.cost + e.cost, power: b.power + e.power }; }, { cost: 0, power: 0 });
 /** The Cost and Power a card has in this draft. */
 export const numbersIn = (given: Given | undefined, id: string): [cost: number, power: number] => { const { cost, power, sets: [c, p] = [CARDS[id].cost, CARDS[id].power] } = boostOf(given, id); return [c + cost, p + power]; };
+/** The Power that came of each enhancement, in order. One that leaves the Power as it is isn't in it. */
+export const partsIn = (given: Given | undefined, id: string): { by: string; n: number }[] => {
+  const all = plain(given?.[id]), after = (n: number) => numbersIn({ [id]: all.slice(0, n) }, id)[1];
+  return all.map((by, i) => ({ by, n: after(i + 1) - after(i) })).filter((x) => x.n);
+};
 /** The same for a whole deck, for the match. */
-export const boostsOf = (given: Given | undefined): Boosts => Object.fromEntries(Object.keys(given ?? {}).map((id) => { const extra = augmentOf(given, id); return [id, { ...boostOf(given, id), ...(extra ? { extra } : {}) }]; }));
+export const boostsOf = (given: Given | undefined): Boosts => Object.fromEntries(Object.keys(given ?? {}).map((id) => { const extra = augmentOf(given, id); return [id, { ...boostOf(given, id), ...(extra ? { extra } : {}), parts: partsIn(given, id) }]; }));
 /** Can this card take this enhancement, or this augment? A Sketch has no Power to change. */
 export function takes(given: Given | undefined, id: string, what: string): boolean {
   if (AUGMENTS[what]) return !augmentOf(given, id) && AUGMENTS[what].fits(CARDS[id]);

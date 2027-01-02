@@ -94,9 +94,6 @@ describe('the new cards', () => {
   it('the Witch of Endor raises their strongest lost card for you', () => {
     const g = lab(), [small, big] = [lose(g, 1, 'pig'), lose(g, 1, 'great-bouquet')]; lose(g, 0, 'sun-chariot'); play(g, 0, 'witch-of-endor', 1); expect([big.owner, big.room, big.risen, small.room]).toEqual([0, 1, true, -1]);
   });
-  it('Umibōzu needs an hour of rest first', () => {
-    const g = lab(); play(g, 0, 'pig'); const c = hold(g, 0, 'umibozu'); g.player(0).candles = 40; expect(g.whyNotPlay(0, c, 0)).toMatch(/last hour/); hour(g); g.player(0).candles = 40; expect(g.whyNotPlay(0, c, 0)).toBeNull(); expect(play(g, 0, c).room).toBe(0);
-  });
   it('Prudence shares out your Power, the same whole number in every room', () => {
     const g = lab(); put(g, 0, 'pig', 0, 6); put(g, 0, 'prudence', 1); put(g, 1, 'pig', 2, 5); expect([0, 1, 2].map((r) => g.total(r, 0))).toEqual([4, 4, 4]); expect([0, 1, 2].map((r) => g.total(r, 1))).toEqual([0, 0, 5]);
     const f = lab(); put(f, 0, 'pig', 0, -10); put(f, 0, 'prudence', 1); expect([0, 1, 2].map((r) => f.total(r, 0))).toEqual([-1, -1, -1]);
@@ -121,9 +118,9 @@ describe('the new cards', () => {
     }
   });
   it('the Cherry Spirit helps your weakest other card, anywhere', () => { const g = lab(), s = put(g, 0, 'cherry-spirit'), a = put(g, 0, 'pig', 2, 4), b = put(g, 0, 'pig', 0, 6); hour(g); expect([s, a, b].map((x) => g.raw(x))).toEqual([0, 5, 6]); });
-  it('Tomomori’s Ghost changes sides when he loses, and haunts everyone he fought', () => {
-    const g = lab(), [a, b] = [put(g, 1, 'pig', 0, 2), put(g, 1, 'pig', 0, 9)], t = play(g, 0, 'tomomori'); expect([t.owner, g.raw(a), g.raw(b)]).toEqual([1, 1, 8]); const late = put(g, 1, 'pig', 0, 5); hour(g); expect([a, b, late].map((x) => g.raw(x))).toEqual([0, 7, 5]);
-    const f = lab(), c = put(f, 1, 'pig', 0, 1), w = play(f, 0, 'tomomori'); hour(f); expect([w.owner, f.raw(c)]).toEqual([0, 1]);
+  it('Tomomori’s Ghost changes sides with his Power turned round when he loses, and stays when he wins', () => {
+    const g = lab(), a = put(g, 1, 'pig', 0, 9), t = play(g, 0, 'tomomori'); expect([t.owner, g.raw(t), g.raw(a)]).toEqual([1, -P('tomomori'), 9]); hour(g); expect([t.owner, g.raw(t)]).toEqual([1, -P('tomomori')]);
+    const f = lab(), c = put(f, 1, 'pig', 0, 1), w = play(f, 0, 'tomomori'); hour(f); expect([w.owner, f.raw(w), f.raw(c)]).toEqual([0, P('tomomori'), 1]);
   });
   it('the Woman on His Back takes your weakest card next door and turns it into a Lamp Demon', () => {
     const g = lab(), [a, b] = [put(g, 0, 'pig', 0, 2), put(g, 0, 'pig', 0, 9)], c = play(g, 0, 'woman-on-his-back'); expect([c.room, a.room, a.def, b.room]).toEqual([1, 1, 'lamp-demon', 0]);
@@ -144,9 +141,6 @@ describe('the new cards', () => {
   });
   it('a dark room keeps its own hour when it’s traded', () => {
     const g = lab('quiet-town', 1); g.s.rooms[1].open = g.s.rooms[2].open = false; const [, x, y] = g.s.rooms.map((r) => r.def); play(g, 0, 'izanami-izanagi'); expect([g.s.hour, g.s.rooms[2].open, g.s.rooms[2].def, g.s.rooms[1].open]).toEqual([2, true, x, false]); hour(g); expect([g.s.rooms[1].open, g.s.rooms[1].def]).toEqual([true, y]);
-  });
-  it('Amaterasu passes her Power on, once she has 5', () => {
-    const g = lab(), c = put(g, 0, 'amaterasu'), [a, b, e] = [put(g, 0, 'pig', 1), put(g, 0, 'pig', 2), put(g, 1, 'pig', 1)]; hour(g); expect(c.done).toBe(false); g.buff(c, 4); hour(g); expect([a, b, e].map((x) => g.raw(x))).toEqual([P('pig') + 6, P('pig') + 6, P('pig')]); hour(g); expect(g.raw(a)).toBe(P('pig') + 6);
   });
   it('the Giant Centipede hides nine more in your deck and pulls them all together', () => {
     const deck = ['giant-centipede', ...blank.slice(0, 11)], g = Game.create({ seed: 5, decks: [deck, blank] }), all = [...g.player(0).hand, ...g.player(0).deck].filter((c) => c.def === 'giant-centipede'); expect(all).toHaveLength(10); expect(problems(g.s)).toEqual([]);

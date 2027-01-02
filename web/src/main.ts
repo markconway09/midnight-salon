@@ -11,16 +11,15 @@ import { LocalTable, type Table } from './net/table';
 import { stepBack } from './ui/back';
 import { hideTip, watchRightClicks } from './ui/card';
 import { watchKeywords } from './ui/keywords';
-import { compendiumScreen } from './ui/compendium';
 import { editScreen } from './ui/decks';
-import { applyCalm, h, toast } from './ui/dom';
+import { applyCalm, h, toast, whenQuiet } from './ui/dom';
 import { fontReady } from './ui/fit';
 import { GOAL } from './engine/draft';
 import { closeDraft, draftScreen, lives, wins } from './ui/draft';
 import { matchScreen } from './ui/match';
 import { offerReturn, onMeeting, toLobby, wander } from './ui/online';
 import { takeUpBrush } from './ui/brush';
-import { menuScreen, playScreen } from './ui/menu';
+import { galleryScreen, type Part, PARTS, stepTo } from './ui/gallery';
 import { facing, rivalFrom } from './ui/guests';
 import { pass } from './ui/idle';
 import { applyTable, cameWhileAway, museumScreen } from './ui/museum';
@@ -29,14 +28,12 @@ import { onNewTexts } from './ui/options';
 import { hallOf, wallOf } from './ui/prizes';
 import { introduce, pathAfter } from './ui/onboard';
 import { meetDrafter, meetRival } from './ui/rivals';
-import { leaveShelf, shelvesScreen } from './ui/shelves';
-import { studioScreen } from './ui/studio';
 import { listenToControls } from './ui/noises';
 import { music, sound } from './ui/sound';
 import { dealDeck, RANDOM, save, store } from './ui/store';
 import { fetchDeep } from './ui/deep';
 import { warm } from './ui/live';
-import { tutor, tutorialDeck, tutorialTable } from './ui/tutorial';
+import { replay, tutor, tutorialDeck, tutorialTable } from './ui/tutorial';
 import { readyDrapes } from './ui/drape';
 import { curtainTo, walkTo, watchSteps } from './ui/walk';
 import { startWindow } from './ui/window';
@@ -55,6 +52,12 @@ function show(build: () => HTMLElement): void {
   tidyUp(); walkTo(app, build);
 }
 
+/** The main menu, all of it or close up to one part. From one part to another you stay in it. */
+function gallery(part: Part | null): void {
+  if (!redrawing && stepTo(part)) { tidyUp(); return; }
+  show(() => galleryScreen(part));
+}
+
 function startMatch(): void {
   table?.close();
   const mine = dealDeck(), foe = meetRival(mine.id);
@@ -69,8 +72,8 @@ function startMatch(): void {
 
 /** A match against somebody who came to your museum. Whoever isn't beaten stays at the door for another try. */
 function startRivalMatch(): void {
-  const foe = store.museum.door.includes(facing.rival) ? rivalFrom(facing.rival) : null, home = () => { location.hash = '#museum'; };
-  if (!foe) { location.replace('#museum'); return; }
+  const foe = store.museum.door.includes(facing.rival) ? rivalFrom(facing.rival) : null, home = () => { location.hash = facing.back; };
+  if (!foe) { location.replace(facing.back); return; }
   table?.close();
   const mine = dealDeck();
   tidyUp();
@@ -79,7 +82,7 @@ function startRivalMatch(): void {
     log(`p0 plays "${mine.name}" against "${foe.deck.name}", who came to the museum`);
     if (store.deck === RANDOM) toast(tr('Your deck tonight: {mine}', { mine: mine.name }));
     let beaten = false;
-    return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, rival: foe.deck.id, home: tr('Back to your museum'), ready: ready.then(() => introduce(mine)), leave: home, again: () => (beaten ? home() : startRivalMatch()),
+    return matchScreen(t, mine.cards, { deckName: mine.name, face: foe.face, fullName: foe.name, rival: foe.deck.id, home: facing.back === '#museum' ? tr('Back to your museum') : tr('Main menu'), ready: ready.then(() => introduce(mine)), leave: home, again: () => (beaten ? home() : startRivalMatch()),
       finished: (won) => { beaten = !!won; const path = pathAfter(mine, beaten); return { ...path, last: true, next: beaten ? tr('Visit the auction') : path?.next ?? tr('Play again') }; } });
   });
 }
@@ -88,16 +91,17 @@ function startRivalMatch(): void {
 function startTesting(): void {
   table?.close();
   tidyUp();
-  const back = () => { location.hash = '#decks'; };
-  void curtainTo(app, (ready) => matchScreen(table = new Bench(), [], { deckName: tr('Testing room'), home: tr('Back to your decks'), ready, leave: back, again: back }));
+  const back = () => { location.hash = '#play'; };
+  void curtainTo(app, (ready) => matchScreen(table = new Bench(), [], { deckName: tr('Testing room'), home: tr('Back to Play'), ready, leave: back, again: back }));
 }
 
-/** The first match of a new player. It leads to the menu, and never comes back. */
+/** The first match of a new player. It leads to the menu, and only comes back when you ask for it in How to play. */
 function startTutorial(): void {
-  if (!store.onboarding?.tutorial) { location.replace('#menu'); return; }
+  if (!store.onboarding?.tutorial && !replay.on) { location.replace('#menu'); return; }
+  replay.on = false;
   table?.close();
   tidyUp();
-  void curtainTo(app, (ready) => matchScreen(table = tutorialTable(), tutorialDeck, { deckName: tr('The tutorial deck'), face: 'reverend-on-ice', fullName: 'Henry Raeburn', home: tr('Main menu'), ready, leave: () => { location.hash = '#menu'; }, again: startTutorial, coach: tutor() }));
+  void curtainTo(app, (ready) => matchScreen(table = tutorialTable(), tutorialDeck, { deckName: tr('The tutorial deck'), face: 'reverend-on-ice', fullName: 'Henry Raeburn', home: tr('Main menu'), ready, leave: () => { location.hash = '#menu'; }, again: () => { location.hash = '#menu'; }, coach: tutor() }));
 }
 
 /** The next match of a draft, against a bot that drafted its own deck. */
@@ -143,10 +147,10 @@ onMeeting((t, mine) => {
 });
 
 const routes: Record<string, () => void> = {
-  '#menu': () => show(() => menuScreen()),
-  '#play': () => show(() => playScreen()),
-  '#regular': () => show(() => shelvesScreen('regular')),
-  '#online': () => show(() => shelvesScreen('online')),
+  '#menu': () => gallery(null),
+  ...Object.fromEntries(Object.entries(PARTS).map(([part, { href }]) => [href, () => gallery(part as Part)])),
+  // Your own decks come last for a new player.
+  '#build': () => (store.onboarding ? location.replace('#decks') : gallery('build')),
   // A match can't be opened by its address. If you closed the game during one, the menu offers to go back to it.
   '#online-match': () => { history.replaceState(null, '', at = '#menu'); routes['#menu'](); },
   '#draft': () => show(() => draftScreen()),
@@ -155,17 +159,13 @@ const routes: Record<string, () => void> = {
   '#rival-match': startRivalMatch,
   '#test-match': () => (store.onboarding ? location.replace('#menu') : startTesting()),
   '#tutorial-match': startTutorial,
-  '#decks': () => (store.onboarding ? location.replace('#menu') : show(() => shelvesScreen('decks'))),
   '#edit': () => (store.onboarding ? location.replace('#menu') : show(() => editScreen(location.hash.split('=')[1] ?? 'new'))),
   '#museum': () => show(() => museumScreen()),
-  '#studio': () => show(() => studioScreen()),
-  '#compendium': () => show(() => compendiumScreen()),
 };
 
 let at = '';
 function route(): void {
   wander(location.hash, at);
-  if (!/^#(decks|edit|regular|online|test-match)\b(?!-)/.test(location.hash)) leaveShelf();
   at = location.hash;
   if (!location.hash.endsWith('match')) { table?.close(); table = null; music.scene('menu'); }
   (routes[location.hash.split('=')[0]] ?? routes['#menu'])();
@@ -175,10 +175,10 @@ setLanguage(store.lang);
 applyCalm();
 onNewTexts(() => {
   if (location.hash.endsWith('match')) return;
-  const y = scrollY, top = app.querySelector('.shelves')?.scrollTop ?? 0;
+  const y = scrollY;
   redrawing = true;
   try { (routes[location.hash.split('=')[0]] ?? routes['#menu'])(); } finally { redrawing = false; }
-  scrollTo(0, y); app.querySelector('.shelves')?.scrollTo(0, top);
+  scrollTo(0, y);
 });
 applyTable();
 // The museum went on while the game was closed, and it goes on now, whatever screen you're on.
@@ -188,15 +188,18 @@ const goOn = () => { pass(store.museum); save(); };
 setInterval(goOn, 60_000);
 addEventListener('pagehide', goOn);
 takeUpBrush();
-fetchDeep(Object.values(store.looks).map((l) => l.border));
-warm([...Object.values(store.looks).map((l) => l.border), Object.values(store.looks).some((l) => l.plate) || store.museum.lots.some((x) => x.unique) ? 'plate' : undefined]);
 startWindow();
 watchSteps();
 // Only cards are carried, and they have a way of their own. The browser would drag links and pictures about.
 document.addEventListener('dragstart', (e) => e.preventDefault());
-// The rooms behind the menus and the wall of your matches are fetched while you look at the first one, so the next is there when you walk in.
+// The rooms behind the menus, the wall of your matches and what your cards wear are fetched while you look at the first screen, so they're there when you need them.
 const rooms: HTMLImageElement[] = [];
-setTimeout(() => { void readyDrapes(); for (const n of ['play', 'library', 'draft', 'studio', 'compendium'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum), wallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); } }, 500);
+function getReady(): void {
+  const worn = Object.values(store.looks);
+  fetchDeep(worn.map((l) => l.border)); warm([...worn.map((l) => l.border), worn.some((l) => l.plate) || store.museum.lots.some((x) => x.unique) ? 'plate' : undefined]);
+  void readyDrapes();
+  for (const n of ['library', 'draft'].map((n) => `/ui/rooms/${n}.webp`).concat(hallOf(store.museum), wallOf(store.museum))) { const i = new Image(); i.src = n; i.decode().catch(() => {}); rooms.push(i); }
+}
 watchRightClicks(stepBack);
 watchKeywords();
 listenToControls();
@@ -204,7 +207,9 @@ addEventListener('keydown', (e) => {
   // An open window closes by itself.
   if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || document.querySelector('dialog[open]')) return;
   const at = document.activeElement;
-  if (at instanceof HTMLElement && at.matches('input:not([type=checkbox], [type=range]), textarea')) { at.blur(); return; }
+  // A search box is emptied first, which the browser does by itself.
+  if (at instanceof HTMLInputElement && at.type === 'search') { if (at.value) return; }
+  else if (at instanceof HTMLElement && at.matches('input:not([type=checkbox], [type=range]), textarea')) { at.blur(); return; }
   // Without this, the same key press would close the options again.
   if (stepBack()) e.preventDefault();
 });
@@ -213,4 +218,5 @@ await fontReady();
 // The very first time, the game begins with a match in which everything is explained.
 if (store.onboarding?.tutorial) history.replaceState(null, '', '#tutorial-match');
 route();
+whenQuiet(getReady);
 offerReturn();

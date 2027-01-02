@@ -37,9 +37,10 @@ export interface Museum {
   /** The last time visitors were counted, and how many have come to this city. */
   at: number;
   visitors: number;
-  /** Move paintings that have been moved today, and until when your crowd is doubled. */
+  /** Move paintings that have been moved today, until when your crowd is doubled after a win, and until when it's three times as big after a move. */
   boosts: { by: number; until: number }[];
   double: number;
+  triple: number;
   /** Restorations done so far, and the paintings that came back today. */
   fixes: number;
   raised: { day: string; n: number };
@@ -55,7 +56,7 @@ export interface Museum {
   table: Record<Place, string>;
 }
 export const newMuseum = (): Museum => ({
-  name: 'My museum', city: 0, up: [null], depot: [], had: [], plates: [], lots: [], from: '', sold: '', fresh: false, soldi: 0, box: 0, emptied: 0, at: 0, visitors: 0, boosts: [], double: 0, fixes: 0, raised: { day: '', n: 0 },
+  name: 'My museum', city: 0, up: [null], depot: [], had: [], plates: [], lots: [], from: '', sold: '', fresh: false, soldi: 0, box: 0, emptied: 0, at: 0, visitors: 0, boosts: [], double: 0, triple: 0, fixes: 0, raised: { day: '', n: 0 },
   door: [], knock: KNOCK, beaten: [], past: [], requests: [], prizes: [], table: { candle: '', watch: '', cloth: '', wall: '', hall: '', back: '', pointer: '' },
 });
 
@@ -151,7 +152,7 @@ export interface Payday {
   /** What a win did for your museum. */
   cheer: Cheer | null;
 }
-/** Who you played: their name, what they played, and the name of their deck if they're one of the rivals in the guest book. */
+/** Who you played: their name, what's for sale after it, and the name of their deck if they're one of the rivals in the guest book. */
 export interface Foe { name: string; lots: Lot[]; rival?: string }
 
 /** Work out what a finished match pays in florins and mastery, hold a new auction, and say how. The purse never drops below zero. */

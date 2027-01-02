@@ -10,8 +10,8 @@ export const TURN = 60_000;
 /** How often the game says it's still there. The server answers without waking up. */
 export const BEAT = 5_000;
 
-/** Go up by one when the messages change in a way an older game or server can't live with. One it doesn't know is ignored. */
-const PROTOCOL = 2;
+/** Go up by one when the messages or the rules about stakes change in a way an older game or server can't live with. One it doesn't know is ignored. */
+const PROTOCOL = 3;
 /** Two games can only play each other by the same rules. This changes with any card, room or number, so the server has to be put online again too. */
 export const RULES = (() => {
   let n = 2166136261;

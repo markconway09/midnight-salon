@@ -2,12 +2,11 @@ import { tr, trn } from '../lang';
 import { CARDS } from '../engine/cards';
 import { artUrl, describe, face, gloss, infoFor, redress } from './card';
 import { deep, deepView, isDeep } from './deep';
-import { fadeIn, fill, h, joined, modal, onArrival } from './dom';
+import { fill, h, joined, modal } from './dom';
 import { filters } from './filters';
 import { icon } from './icons';
 import { CLOSE_UP, creature, isLive, sheen, type View } from './live';
-import { buyLook, type Choice, CHOICES, isOpen, isPaid, isSlim, isUnique, kin, kinds, LEVELS, type Look, levelOf, MENDS, MOVING_COST, opens, STILL_COST, type Part, PARTS, type Promotion, TRIO, wardrobe } from './looks';
-import { signs } from './menu';
+import { buyLook, type Choice, isOpen, isPaid, isSlim, isUnique, kin, kinds, LEVELS, type Look, levelOf, opens, type Part, PARTS, type Promotion, TRIO, wardrobe } from './looks';
 import { florins } from './meta';
 import { sound } from './sound';
 import { save, store } from './store';
@@ -110,26 +109,14 @@ export function sample(tag: 'button' | 'span', part: Part, c: Choice | null, art
   return el;
 }
 
-/** What a level opens. */
-function samples(level: number, art: string): HTMLElement {
-  return h('span.samples', { role: 'img', 'aria-label': tr('Opens {things}', { things: opened(level) }) }, ...PARTS.flatMap(([part]) => CHOICES[part].filter((c) => !c.mend && c.level === level).map((c) => sample('span', part, c, art, { title: c.price ? `${tr(c.name)}, ${florins(c.price)}` : tr(c.name) }))));
-}
-
-/** Every card and how far it has got, the most practised first. */
-export function studioScreen(): HTMLElement {
-  const grid = h('div.grid.masters'), best = Object.keys(store.wins).filter((id) => CARDS[id]).sort((a, b) => store.wins[b] - store.wins[a])[0] ?? 'milkmaid';
+/** Every card and how far it has got, the most practised first. Press one to choose how it looks. */
+export function studioPanel(): HTMLElement {
+  const grid = h('div.grid.masters');
   const portrait = (def: (typeof CARDS)[string]) => {
     const n = store.wins[def.id] ?? 0, b = h('button.card', { 'aria-label': `${describe(def)} ${levelTitle(levelOf(n))}, ${points(n)}.`, onclick: () => customise(def.id) }, face(def, undefined, true));
     infoFor(b, () => ({ def, open: () => customise(def.id) }));
     return h('div.mastered', null, b, h('b', null, levelTitle(levelOf(n))), h('small', null, n ? points(n) : tr('No points yet')));
   };
-  const key = h('ol.levels-key', null, ...LEVELS.slice(1).map((l, i) => h('li', null, h('b', null, tr(l.name)), h('small', null, points(l.at)), samples(i + 1, best))),
-    h('li', null, h('b', null, tr('Restorations')), h('small', null, tr('In your museum, in this order')), h('span.samples', { role: 'img', 'aria-label': tr('Opens {things}', { things: MENDS.map((x) => tr(x.choice.name)).join(', ') }) }, ...MENDS.map((x) => sample('span', x.part, x.choice, best, { title: tr(x.choice.name) })))),
-    h('li', null, h('b', null, tr('Unique')), h('small', null, tr('From the auction. A Sketch needs {n} from its archetypes.', { n: TRIO })), h('span.samples', { role: 'img', 'aria-label': tr('Opens {things}', { things: tr('Name plate') }) }, sample('span', 'plate', CHOICES.plate[0], best, { title: tr('Unique') })))), shown = key.querySelectorAll<HTMLElement>('.samples');
-  for (const x of shown) x.style.visibility = 'hidden';
-  onArrival(() => { for (const x of shown) { x.style.visibility = ''; fadeIn(x); } });
-  return h('main.studio-room', null, signs(tr('Studio'), '#menu'), h('div.tab-body', null,
-    h('p.lead', null, tr('Every match you win gives each card in your deck 1 mastery point, which opens borders and effects. Filters and finishes open when you restore the card’s painting in your museum, and the unique name plate when you buy a unique painting. It only changes how the card looks. Some of the borders an Old Master opens also cost florins for each card you want them on: {n} if they move, and {m} if they don’t.', { n: MOVING_COST, m: STILL_COST })),
-    key,
-    ...filters((list) => fill(grid, list.slice().sort((a, b) => (store.wins[b.id] ?? 0) - (store.wins[a.id] ?? 0)), portrait, Math.ceil(innerWidth / 140) * Math.max(2, Math.ceil((innerHeight - 480) / 250))), false), grid));
+  const [bar, note] = filters((list) => { fill(grid, list.slice().sort((a, b) => (store.wins[b.id] ?? 0) - (store.wins[a.id] ?? 0)), portrait, '.scroller', Math.ceil(innerWidth / 150) * Math.max(2, Math.ceil((innerHeight - 260) / 230))); scroller.scrollTop = 0; }, false), scroller = h('div.scroller', null, note, grid);
+  return h('div.hold.studio-board', null, h('header', null, h('h2', null, tr('Studio')), h('p.hint', null, tr('Press a card to choose its border and effects. Every match you win gives the cards in your deck 1 mastery point, which opens more of them.'))), bar, scroller);
 }

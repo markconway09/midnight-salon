@@ -70,6 +70,6 @@ describe('draft prizes', () => {
     for (const [place] of PLACES) for (const t of thingsFor(place)) expect(existsSync(`public${pictureOf(place, t.id)}`), pictureOf(place, t.id)).toBe(true);
     for (const { id } of thingsFor('wall')) { const m = newMuseum(); m.table.wall = id; expect(existsSync(`public${wallOf(m)}`), wallOf(m)).toBe(true); }
     for (const r of Object.values(HOUSE)) expect(existsSync(`public/art/${r.art}.webp`), r.art).toBe(true);
-    for (const f of ['gallery', 'far-wall', 'curtain-big', 'florin', 'oak', 'velvet', 'frame-plain', 'flame', 'live/fire-sparks', ...['play', 'library', 'draft', 'studio', 'compendium', ...thingsFor('hall').map((t) => t.id || 'hall-0')].map((n) => `rooms/${n}`)]) expect(existsSync(`public/ui/${f}.webp`), f).toBe(true);
+    for (const f of ['gallery', 'far-wall', 'curtain-big', 'florin', 'oak', 'velvet', 'frame-plain', 'flame', 'live/fire-sparks', ...['library', 'draft', ...thingsFor('hall').map((t) => t.id || 'hall-0')].map((n) => `rooms/${n}`)]) expect(existsSync(`public/ui/${f}.webp`), f).toBe(true);
   });
 });

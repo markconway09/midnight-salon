@@ -74,4 +74,7 @@ export const ROOMS_ES: Record<string, readonly [name: string, text: string]> = {
   'windy-road': ['El camino del viento', 'Cada carta jugada aquí tiene un 25% de probabilidad de moverse a otra sala al azar.'],
   'firefly-river': ['El río de las luciérnagas', 'Al principio de cada hora, tienes +1 vela si no tienes cartas aquí.'],
   arena: ['La arena', 'Al final de cada hora, todas las cartas de aquí se baten en **duelo**. Las que pierden se destruyen.'],
+  'beech-grove': ['El hayedo', 'Las cartas de aquí tienen +2 de Poder mientras otra carta de su lado en esta sala tenga el mismo Coste.'],
+  'still-lake': ['El lago en calma', 'Aquí ninguna carta cuenta por más de 6 de Poder.'],
+  venice: ['Procesión en Venecia', 'Aquí solo puedes jugar una carta si su Coste es el número de la hora.'],
 };

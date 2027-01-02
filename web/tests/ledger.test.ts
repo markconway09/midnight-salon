@@ -8,8 +8,10 @@ import { playOut } from './play';
 const SIDES: Side[] = [0, 1];
 /** Play matches between starter decks and hand every hour's events to the ledger, the way the match screen does. */
 function watch(matches: number, step: (ledger: Ledger, events: GameEvent[], from: number, to: number) => void) {
-  for (let k = 0; k < matches; k++) {
-    const decks: [string[], string[]] = [STARTER_DECKS[k % STARTER_DECKS.length].cards, STARTER_DECKS[(k * 7 + 3) % STARTER_DECKS.length].cards];
+  // Few decks hold Prudence, and her sharing has steps of its own, so each of those plays some extra matches.
+  const evens = STARTER_DECKS.filter((d) => d.cards.includes('prudence'));
+  for (let k = 0; k < matches + 12; k++) {
+    const decks: [string[], string[]] = [(k < matches ? STARTER_DECKS[k % STARTER_DECKS.length] : evens[k % evens.length]).cards, STARTER_DECKS[(k * 7 + 3) % STARTER_DECKS.length].cards];
     const game = Game.create({ seed: 500 + k, decks }, true), ledger = new Ledger();
     const hour = (g: Game) => {
       const events = g.takeEvents();
@@ -22,7 +24,8 @@ function watch(matches: number, step: (ledger: Ledger, events: GameEvent[], from
 
 describe('what the screen shows of ongoing effects', () => {
   it('is right after every step, and no room total turns back on its way there', () => {
-    let steps = 0, shifts = 0;
+    let steps = 0, shifts = 0, evened = 0;
+    const level = [false, false];
     watch(STARTER_DECKS.length, (ledger, events, from, to) => {
       const end = new Game(events[to].snap), seen = [ledger.totals.map((t) => [...t])];
       ledger.head(end); steps++;
@@ -32,12 +35,14 @@ describe('what the screen shows of ongoing effects', () => {
       seen.push(ledger.count(end).map((t) => [...t]));
       for (const c of end.table()) if (ledger.power(end, c) !== end.power(c)) throw new Error(`${c.def} shows ${ledger.power(end, c)}, not ${end.power(c)}`);
       expect(ledger.totals).toEqual(end.totals());
+      // When Prudence starts or stops sharing, every room first shows what it has by itself and then evens out, so it may turn once.
+      const turns = SIDES.map((s) => { const now = !!end.leveller(s), was = level[s]; level[s] = now; if (now !== was) evened++; return now !== was; });
       for (let r = 0; r < 3; r++) for (const s of SIDES) {
         const way = seen.slice(1).map((t, i) => Math.sign(t[r][s] - seen[i][r][s])).filter(Boolean);
-        expect(new Set(way).size, `room ${r + 1} after ${events[from].t}`).toBeLessThan(2);
+        expect(new Set(way).size, `room ${r + 1} after ${events[from].t}`).toBeLessThan(turns[s] ? 3 : 2);
       }
     });
-    expect(steps).toBeGreaterThan(2000); expect(shifts).toBeGreaterThan(300);
+    expect(evened).toBeGreaterThan(0); expect(steps).toBeGreaterThan(2000); expect(shifts).toBeGreaterThan(300);
   }, 60_000);
 
   /** A room with these cards face up on the first side. */

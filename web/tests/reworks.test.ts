@@ -50,7 +50,6 @@ describe('the Prophecy of Fire', () => {
     const g = lit(), v = new Game(g.viewFor(1)); expect([kinds2(v, 1, 'milkmaid'), kinds2(v, 1, 'milkmaid', 1), kinds2(v, 0, 'milkmaid'), kinds2(v, 1, 'piece-of-turf')]).toEqual([['doom'], [], [], []]);
     expect(v.clashes(v.make(1, 'milkmaid'), 0)[0].text).toContain('Prophecy of Fire');
     const a = g.give(1, 'milkmaid')!, b = g.give(1, 'milkmaid')!; expect(g.stage(1, { type: 'play', uid: a.uid, room: 0 })).toBe(true); expect([g.clashes(a, 0).length, g.clashes(b, 0).length]).toEqual([1, 0]);
-    for (const id of Object.values(CARDS).filter((c) => c.steady).map((c) => c.id)) expect(kinds2(v, 1, id), id).toEqual([]);
   });
   it('is stopped by whatever keeps cards from being destroyed, and spent on that one', () => {
     const g = lit(); put(g, 1, 'saint-florian'); expect(kinds2(g, 1, 'milkmaid')).toEqual([]); const [a] = next(g, 1, ['milkmaid', 0]); expect(a.room).toBe(0); expect(g.s.rooms[0].snares).toEqual([]);
@@ -166,9 +165,9 @@ describe('the Conjurer', () => {
 });
 
 describe('copies', () => {
-  it('the Ape Forger makes a 1/1 of the dearest card in their deck', () => {
-    const g = lab(); g.player(1).deck = ['old-shoes', 'milkmaid', 'great-bouquet', 'medusa'].map((id) => g.make(1, id)); play(g, 0, ['ape-forger']);
-    const [c] = g.player(0).hand; expect([c.def, g.costOf(c), g.raw(c), c.home]).toEqual(['great-bouquet', 1, 1, null]); g.buff(c, 2); expect(g.raw(c)).toBe(3); expect(g.player(1).deck).toHaveLength(3);
+  it('the Ape Forger makes a 1/1 of a card their deck started with, wherever it is now', () => {
+    const g = lab(); g.player(1).deck = ['old-shoes', 'milkmaid', 'medusa'].map((id) => g.make(1, id)); g.player(1).list = ['great-bouquet']; play(g, 0, ['ape-forger']);
+    const [c] = g.player(0).hand; expect([c.def, g.costOf(c), g.raw(c), c.home]).toEqual(['great-bouquet', 1, 1, null]); g.buff(c, 2); expect(g.raw(c)).toBe(3);
     g.distort(c); expect([g.costOf(c), g.raw(c)]).toEqual([3, 1]);
   });
   it('the Copyist copies the last other card you played, wherever it is now, and no Sketch', () => {

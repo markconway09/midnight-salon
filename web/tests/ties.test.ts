@@ -27,7 +27,7 @@ function play(g: Game, side: Side, id: string, room = 0): Card {
 const where = (cs: Card[]) => cs.map((c) => c.room), powers = (g: Game, cs: Card[]) => cs.map((c) => g.raw(c));
 
 /** The only cards that hit every card that ties. All the others pick one of them, and rooms always hit them all. */
-const ALL = ['second-thoughts', 'watching-eye', 'upside-down', 'lute-player', 'banner-stitcher', 'alchemist', 'poor-poet', 'three-riders', 'pact'];
+const ALL = ['second-thoughts', 'watching-eye', 'upside-down', 'lute-player', 'banner-stitcher', 'alchemist', 'poor-poet', 'three-riders', 'pact', 'ferryman'];
 
 describe('Ace up the Sleeve', () => {
   it('wins level rooms and level duels for its owner, and two of them cancel out', () => {
@@ -119,7 +119,7 @@ describe('a card that says “card(s)” hits every one that ties', () => {
 
 describe('the words say so', () => {
   const SINGLE = /\b(weakest|strongest|lowest-Cost|highest-Cost)( other| enemy| discarded or destroyed)*( [^.,]*?)?\bcards?\b(?!\(s\))/;
-  it('“card(s)” on the nine cards that hit them all, and on no other', () => {
+  it('“card(s)” on the ten cards that hit them all, and on no other', () => {
     expect(Object.values(CARDS).filter((c) => c.text.includes('card(s)')).map((c) => c.id).sort()).toEqual(ALL.slice().sort());
     expect(Object.values(ARCANA).filter((a) => a.text.includes('card(s)'))).toEqual([]);
     expect(ALL.filter((id) => SINGLE.test(CARDS[id].text))).toEqual([]);

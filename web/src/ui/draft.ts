@@ -18,7 +18,7 @@ import { labels, tagName } from './tags';
 
 const inWins = (n: number) => trn(n, '{n} win', '{n} wins');
 
-/** One line about where a draft has got to, for the Play menu. */
+/** One line about where a draft has got to. */
 export function draftNote(d: Draft | null): string {
   if (d?.due) return tr('You won! Your prize is waiting to be opened.');
   if (!d || d.over) return tr('Build a deck one pick at a time. Win {goal} matches and you win a prize. Costs {draftfee}.', { goal: GOAL, draftfee: florins(DRAFT_FEE) });
@@ -64,12 +64,46 @@ export function closeDraft(d: Draft): void {
   save();
 }
 
+/** The way in: what a draft is, what it costs and what there is to win. */
+function entrance(shelf: HTMLElement, then: () => void, again = false): HTMLElement[] {
+  const short = DRAFT_FEE - store.record.florins;
+  const enter = () => { if (store.record.florins < DRAFT_FEE) return; store.record.florins -= DRAFT_FEE; store.draft = newDraft(); save(); sound.stake(); then(); };
+  return [
+    h('div.draft-head', null, again ? null : h('h2', null, tr('Enter a draft')),
+      h('p', null, tr('Build a deck one card at a time. Win {goal} matches before you lose {lives}, and one of the prizes is yours.', { goal: GOAL, lives: LIVES }))),
+    h('div.row', null, h('button.primary.large.priced', { disabled: short > 0, onclick: enter }, tr('Enter'), icon('coin'), String(DRAFT_FEE)),
+      short > 0 ? h('p.hint', null, trn(short, 'You need {n} more florin. Every Regular match you play to dawn fills your purse a little.', 'You need {n} more florins. Every Regular match you play to dawn fills your purse a little.')) : null),
+    shelf,
+  ];
+}
+/** How the last one went, and the way into another. */
+function closed(d: Draft, shelf: HTMLElement, then: () => void): HTMLElement[] {
+  const paid = d.wins * DRAFT_PAY, spare = d.wins >= GOAL && d.due === false && wonAll(store.museum);
+  return [
+    h('div.draft-head', null, h('div.standing', null, lives(d), h('div', null, h('h2', null, tr('Your last draft closed with {wins}', { wins: inWins(d.wins) })), wins(d),
+      h('p', null, [d.wins ? tr('It paid {paid} florins.', { paid }) : tr('No wins, so no florins that time.'), spare && tr('You own every prize, so a draft you win pays {spare} more instead.', { spare: SPARE }), store.bestDraft && tr('Your best draft is {wins}.', { wins: inWins(store.bestDraft) })].filter(Boolean).join(' '))))),
+    ...entrance(shelf, then, true),
+  ];
+}
+/** One from before there were prizes may have won enough already. */
+const settle = () => { if (store.draft && !store.draft.over && drafted(store.draft) && spent(store.draft)) closeDraft(store.draft); };
+
+/** The draft as it opens in the gallery: the way in, or how the one you're in stands. Picking cards has a room of its own. */
+export function draftPanel(): HTMLElement {
+  settle();
+  const d = store.draft, go = () => { location.hash = '#draft'; }, shelf = prizeShelf(tempting(), tr('See every prize'));
+  const now = !d ? entrance(shelf, go) : d.over && !d.due ? closed(d, shelf, go) : [
+    h('div.draft-head', null, h('div.standing', null, lives(d), h('div', null, h('h2', null, d.due ? tr('You won the draft') : drafted(d) ? tr('{wins} of {goal} wins', { wins: d.wins, goal: GOAL }) : tr('Your draft')), wins(d), h('p', null, draftNote(d))))),
+    ruleSign(d), d.picks.length && !d.due ? tray(d.picks, undefined, (id) => numbersOf(d, id), (id) => inDraft(d.boosts, id)) : null,
+    h('div.row', null, h('button.primary.large', { onclick: go }, d.due ? tr('Open your prize') : tr('Carry on'))), d.due ? shelf : null];
+  return h('div.hold.drafts', null, h('div.your-purse', null, purse()), ...now);
+}
+
 const byCost = (ids: string[]) => ids.slice().sort((a, b) => CARDS[a].cost - CARDS[b].cost);
 
 export function draftScreen(): HTMLElement {
   const root = h('main.setup.draft');
-  // One from before there were prizes may have won enough already.
-  if (store.draft && !store.draft.over && drafted(store.draft) && spent(store.draft)) closeDraft(store.draft);
+  settle();
   let busy = false;
 
   const prizes = tempting(), shelf = () => prizeShelf(prizes, tr('See every prize'));
@@ -103,23 +137,6 @@ export function draftScreen(): HTMLElement {
     root.querySelector(`.deck-cards [data-id='${id}']`)?.classList.add('fresh');
     await sleep(420);
     busy = false;
-  }
-
-  function enter(): void {
-    if (store.record.florins < DRAFT_FEE) return;
-    store.record.florins -= DRAFT_FEE;
-    store.draft = newDraft(); save(); sound.stake(); draw(true);
-  }
-  /** The way in: what a draft is, what it costs and what there is to win. */
-  function entrance(again = false): HTMLElement[] {
-    const short = DRAFT_FEE - store.record.florins;
-    return [
-      h('div.draft-head', null, again ? null : h('h2', null, store.draft ? tr('Enter another draft') : tr('Enter a draft')),
-        h('p', null, tr('Build a deck one card at a time. Win {goal} matches before you lose {lives}, and one of the prizes is yours.', { goal: GOAL, lives: LIVES }))),
-      h('div.row', null, h('button.primary.large.priced', { disabled: short > 0, onclick: enter }, tr('Enter'), icon('coin'), String(DRAFT_FEE)),
-        short > 0 ? h('p.hint', null, trn(short, 'You need {n} more florin. Every Regular match you play to dawn fills your purse a little.', 'You need {n} more florins. Every Regular match you play to dawn fills your purse a little.')) : null),
-      shelf(),
-    ];
   }
 
   async function rule(id: string, button: HTMLElement): Promise<void> {
@@ -211,15 +228,6 @@ export function draftScreen(): HTMLElement {
       shelf(),
     ];
   }
-  function closed(d: Draft): HTMLElement[] {
-    const paid = d.wins * DRAFT_PAY, spare = d.wins >= GOAL && d.due === false && wonAll(store.museum);
-    return [
-      h('div.draft-head', null, h('div.standing', null, lives(d), h('div', null, h('h2', null, tr('Your last draft closed with {wins}', { wins: inWins(d.wins) })), wins(d),
-        h('p', null, [d.wins ? tr('It paid {paid} florins.', { paid }) : tr('No wins, so no florins that time.'), spare && tr('You own every prize, so a draft you win pays {spare} more instead.', { spare: SPARE }), store.bestDraft && tr('Your best draft is {wins}.', { wins: inWins(store.bestDraft) })].filter(Boolean).join(' '))))),
-      ...entrance(true),
-    ];
-  }
-
   function stop(d: Draft): void {
     const ask = modal(h('div.placard.ask', null, h('h2', null, tr('Close this draft?')),
       h('p', null, d.wins ? tr('You’ll be paid {paid} florins for {wins}, and can start a new one.', { paid: d.wins * DRAFT_PAY, wins: inWins(d.wins) }) : tr('You haven’t won a match with it yet, so it pays nothing.')),
@@ -228,11 +236,11 @@ export function draftScreen(): HTMLElement {
 
   function draw(deal = false): void {
     const d = store.draft, picking = !!d && !d.over && !ruling(d) && !drafted(d);
-    const now = !d ? entrance() : d.due ? winner(d) : d.over ? closed(d) : ruling(d) ? rulings(d) : picking ? choosing(d, deal) : enhancing(d) ? gifts(d) : ready(d);
+    const now = !d ? entrance(shelf(), () => draw(true)) : d.due ? winner(d) : d.over ? closed(d, shelf(), () => draw(true)) : ruling(d) ? rulings(d) : picking ? choosing(d, deal) : enhancing(d) ? gifts(d) : ready(d);
     const body = h('div.draft-body', null, h('section', null, ...now.filter((x) => x !== null)), picking ? h('aside.deck-panel', null, ruleSign(d), h('h2', null, tr('Your deck')), strategies(d), slots(d)) : null);
     if (!picking) body.classList.add('done');
     if (!d || d.over) body.classList.add('way-in');
-    root.replaceChildren(signs(tr('Draft'), '#play', purse()), body);
+    root.replaceChildren(signs(tr('Draft'), '#drafts', purse()), body);
   }
   draw(true);
   return root;

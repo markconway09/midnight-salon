@@ -1,7 +1,7 @@
 import { bend, between, dice, ease, high, type Pic, round, shadows, wide, within } from './scraps';
 import { h } from './dom';
 import { plain, type Sky, sky, skyReady, type View } from './live';
-import { type Actor, type Brush, enter, forget, headStart, type Layer, layer, load, madeToSize, place } from './stage';
+import { type Actor, bitByBit, type Brush, enter, forget, headStart, type Layer, layer, load, madeToSize, place } from './stage';
 
 // Borders that also reach behind the card: rain that falls behind it, wings, a wave, a garland. One canvas lies under the painting and one lies round it.
 // Nothing here ever covers the painting: whatever would, is painted on the canvas below. The pieces are cut from paintings by tools/borders.mjs.
@@ -394,4 +394,7 @@ export function deep(id: Deep, whose = '', zoom = false): { under: HTMLElement |
   return { under, over };
 }
 /** Get the pieces of these borders before the first card that wears one is on screen. */
-export function fetchDeep(ids: Iterable<string | undefined>): void { for (const id of new Set(ids)) if (isDeep(id)) { const b = BORDERS[id]; b.pics.forEach(ready); if (b.sky) skyReady(b.sky); } }
+export function fetchDeep(ids: Iterable<string | undefined>): void {
+  const some = [...new Set(ids)].filter(isDeep).map((id) => BORDERS[id]);
+  bitByBit(some.flatMap((b) => b.pics), ready); bitByBit(some.flatMap((b) => b.sky ?? []), skyReady);
+}

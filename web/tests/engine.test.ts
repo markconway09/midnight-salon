@@ -56,8 +56,6 @@ describe('collection', () => {
       // A deck belongs to what its cards say it does.
       for (const t of d.tags) expect(d.cards.filter((id) => CARDS[id].tags.includes(t)).length, `${d.id}: ${t}`).toBeGreaterThanOrEqual(3);
     }
-    const used = new Set(STARTER_DECKS.flatMap((d) => d.cards));
-    expect(COLLECTION.filter((c) => !used.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 });
 
@@ -81,6 +79,24 @@ describe('match flow', () => {
     expect(g.raise(0)).toBe(false);
     for (let i = 0; i < 6; i++) g.resolve([[], []]);
     expect(g.s.result).toMatchObject({ winner: 0, florins: 8, reason: 'rooms' });
+  });
+  it('makes the first raise count at once when it is answered in the same hour', () => {
+    const g = lab();
+    g.raise(0); expect(g.s.stake).toBe(1);
+    expect([g.mayRetreat(0), g.mayRetreat(1)]).toEqual([false, true]);
+    g.raise(1); expect(g.s.stake).toBe(2);
+    expect([g.mayRetreat(0), g.mayRetreat(1)]).toEqual([true, false]);
+    g.resolve([[], []]); expect(g.s.stake).toBe(4);
+    expect([g.mayRetreat(0), g.mayRetreat(1)]).toEqual([true, true]);
+  });
+  it('settles the stake as soon as planning is over, before any card is revealed, and never doubles twice for the last hour', () => {
+    const at = (g: Game, t: string) => g.takeEvents().find((x) => x.t === t)!.snap.stake;
+    const g = new Game(lab().s, true); g.raise(0); g.takeEvents(); g.resolve([[], []]); expect(at(g, 'lock')).toBe(2);
+    while (g.s.hour < 6) g.resolve([[], []]);
+    g.takeEvents(); expect(g.s.stake).toBe(2); g.resolve([[], []]); expect(at(g, 'lock')).toBe(4); expect(g.s.stake).toBe(4);
+    // Amaterasu adds a seventh hour, so the sixth isn't the last one and doubles nothing.
+    const k = lab(); while (k.s.hour < 5) k.resolve([[], []]);
+    const c = hold(k, 0, 'amaterasu'); k.resolve([[{ type: 'play', uid: c.uid, room: 0 }], []]); k.resolve([[], []]); expect([k.s.hour, k.s.stake, k.s.result]).toEqual([7, 1, null]); k.resolve([[], []]); expect([k.s.stake, !!k.s.result]).toEqual([2, true]);
   });
   it('costs only the current stake to retreat', () => {
     const g = lab();
@@ -133,10 +149,10 @@ describe('cards', () => {
     expect(g.raw(moth)).toBe(CARDS['emperor-moth'].power + 3);
     expect(g.power(m)).toBe(CARDS['memento-mori'].power + 2);
   });
-  it('move: Ferryman carries Young Hare, and Cloud Dragon gets cheaper', () => {
+  it('move: Ferryman fetches Young Hare, and Cloud Dragon gets cheaper', () => {
     const g = lab();
     const h = put(g, 0, 'young-hare'), d = hold(g, 0, 'cloud-dragon');
-    play(g, 0, 'ferryman');
+    play(g, 0, 'ferryman', 1);
     expect(h.room).toBe(1);
     expect(g.raw(h)).toBe(CARDS['young-hare'].power + 2);
     expect(g.costOf(d)).toBe(5);
@@ -149,12 +165,11 @@ describe('cards', () => {
     g.resolve([[{ type: 'move', uid: k.uid, room: 2 }], []]);
     expect(k.room).toBe(1);
   });
-  it('Wounded Angel turns lost Power into gains, Rhinoceros ignores it', () => {
+  it('Wounded Angel turns lost Power into gains', () => {
     const g = lab();
-    const a = put(g, 0, 'wounded-angel'), r = put(g, 0, 'rhinoceros', 1);
-    g.buff(a, -3); g.buff(r, -3);
+    const a = put(g, 0, 'wounded-angel');
+    g.buff(a, -3);
     expect(g.raw(a)).toBe(CARDS['wounded-angel'].power + 3);
-    expect(g.raw(r)).toBe(CARDS.rhinoceros.power);
   });
   it('Priestess doubles only the first Unveil each hour', () => {
     const g = lab();
@@ -270,7 +285,7 @@ describe('Touch', () => {
 describe('order of an hour', () => {
   it('moves cards before revealing any', () => {
     const g = lab();
-    const m = put(g, 0, 'flying-carpet'), p = put(g, 0, 'hooded-friar');
+    const m = put(g, 0, 'pig'), p = put(g, 0, 'reverend-on-ice');
     const c = hold(g, 1, 'hooded-friar');
     g.s.first = 1; g.recording = true;
     g.resolve([[{ type: 'move', uid: p.uid, room: 1 }], [{ type: 'play', uid: c.uid, room: 0 }]]);

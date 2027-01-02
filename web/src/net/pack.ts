@@ -12,7 +12,7 @@ type Change = [unknown?] | { [part: string]: Change };
 type Parts = Record<string, unknown>;
 export interface Packed { first: Parts; events: (Omit<GameEvent, 'snap'> & { now?: Change })[] }
 
-const ZONES = ['deck', 'hand', 'discard', 'destroyed', 'banished'] as const;
+const ZONES = ['deck', 'hand', 'discard', 'destroyed', 'banished', 'cradle'] as const;
 
 /** Cards on their own, and only their numbers where they lie. A card that moves is then one number that moves. */
 function apart(s: State): Parts {

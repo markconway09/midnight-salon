@@ -59,11 +59,11 @@ export const OUTSIDE = {
  * a creaking floor (518), and shoes on parquet (376) and boards (1515) and heels (2628). The numbers are the recordings' own on BigSoundBank.
  */
 export const HALL = { talk: 8, whisper: 5, 'cough-man': 4, 'cough-lady': 3, 'cough-child': 2, sneeze: 0, creak: 6, parquet: 6, boards: 6, heels: 6 };
-type Clip = keyof typeof CLIPS | keyof typeof STUDIO | keyof typeof OUTSIDE | keyof typeof HALL;
+export type Clip = keyof typeof CLIPS | keyof typeof STUDIO | keyof typeof OUTSIDE | keyof typeof HALL;
 const TAKES: Record<Clip, number> = { ...CLIPS, ...STUDIO, ...HALL, ...Object.fromEntries(Object.keys(OUTSIDE).map((k) => [k, 0])) as Record<keyof typeof OUTSIDE, number> };
 /** What a visitor has on their feet. */
 export type Shoes = 'step' | 'parquet' | 'boards' | 'heels';
-interface Take { buffer: AudioBuffer; start: number; gain: number }
+export interface Take { buffer: AudioBuffer; start: number; gain: number }
 const takes = new Map<string, Take>();
 
 /** Clips come from several packs, so level them out and skip any silence at the front. */
@@ -78,28 +78,49 @@ function measure(buffer: AudioBuffer): Take {
   }
   return { buffer, start: Math.max(0, first / buffer.sampleRate - 0.005), gain: Math.min(5, 0.17 / (top || 1)) };
 }
+/** Sounds that are still to be fetched, the ones needed first in front. */
+const queue: [string, string][] = [];
+/** Fetch them a few at a time, so neither the disk nor the game is held up by two hundred of them at once. */
 async function preload(): Promise<void> {
-  const names = Object.entries(TAKES).flatMap(([c, n]) => (n ? Array.from({ length: n }, (_, i) => `${c}-${i + 1}`) : [c]).map((name) => [name, c in OUTSIDE ? `rooms/${name}.ogg` : c in HALL ? `hall/${name}.ogg` : `sfx/${name}.${c in STUDIO ? 'wav' : 'ogg'}`]));
-  await Promise.all(names.map(async ([name, file]) => {
-    try {
-      const r = await fetch(`./audio/${file}`);
-      takes.set(name, measure(await ctx!.decodeAudioData(await r.arrayBuffer())));
-    } catch { /* Missing clip: that sound just stays silent. */ }
-  }));
+  queue.push(...Object.entries(TAKES).flatMap(([c, n]) => (n ? Array.from({ length: n }, (_, i) => `${c}-${i + 1}`) : [c]).map((name): [string, string] => [name, c in OUTSIDE ? `rooms/${name}.ogg` : c in HALL ? `hall/${name}.ogg` : `sfx/${name}.${c in STUDIO ? 'wav' : 'ogg'}`])));
+  await Promise.all([1, 2, 3].map(async () => { for (let x = queue.shift(); x; x = queue.shift()) await bring(...x); }));
+}
+async function bring(name: string, file: string): Promise<void> {
+  try {
+    const r = await fetch(`./audio/${file}`);
+    takes.set(name, measure(await ctx!.decodeAudioData(await r.arrayBuffer())));
+  } catch { /* Missing clip: that sound just stays silent. */ }
 }
 
 const ready = (what: 'effects' | 'visitors' = 'effects') => { const a = audio(); return a && a.state === 'running' && store.volume[what] > 0 ? a : null; };
 
 const lastTake = new Map<Clip, number>();
+/** One of the takes of a sound, and never the same twice in a row. If it hasn't been fetched yet, this kind of sound is next. */
+export function takeOf(name: Clip): Take | undefined {
+  const n = TAKES[name], k = n && ((lastTake.get(name) ?? Math.floor(Math.random() * n)) + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  lastTake.set(name, k);
+  const which = n ? `${name}-${k + 1}` : name, take = takes.get(which);
+  if (!take) { const kin = queue.filter(([x]) => x === which || x.startsWith(`${name}-`)); if (kin.length) queue.unshift(...kin.map((x) => queue.splice(queue.indexOf(x), 1)[0])); }
+  return take;
+}
+/** Whether the game has this sound itself. */
+export const isClip = (name: string): name is Clip => name in TAKES;
+/** A piece of a longer recording: the file, where it starts, and how long it is. */
+export type Stretch = [file: string, at: number, long: number];
+let stageBus: DynamicsCompressorNode | undefined;
+/** Where the animations play their sounds, as long as there's anything to hear. Several of them can make a lot of noise at once, so nothing gets louder than it should. */
+export function stageDoor(): { a: AudioContext; to: AudioNode } | null {
+  const a = ready(); if (!a) return null;
+  if (!stageBus) { stageBus = a.createDynamicsCompressor(); stageBus.threshold.value = -5; stageBus.knee.value = 2; stageBus.ratio.value = 18; stageBus.attack.value = 0.001; stageBus.release.value = 0.09; stageBus.connect(fxBus); }
+  return { a, to: stageBus };
+}
+/** Read a recording that isn't one of the game's own clips. */
+export async function decoded(file: string): Promise<AudioBuffer> { const r = await fetch(`./audio/${file}.ogg`); if (!r.ok) throw new Error(file); return ctx!.decodeAudioData(await r.arrayBuffer()); }
+
 /** `length` cuts a long recording short, with a quick fade. With `side`, it's one of the visitors in your museum, from −1 on the left to 1 on the right. */
 function clip(name: Clip, gain = 1, delay = 0, rate = 1, length = 0, side?: number): void {
-  const a = ready(side === undefined ? 'effects' : 'visitors'), n = TAKES[name];
-  if (!a) return;
-  // Never the same take twice in a row.
-  const k = n && ((lastTake.get(name) ?? Math.floor(Math.random() * n)) + 1 + Math.floor(Math.random() * (n - 1))) % n;
-  lastTake.set(name, k);
-  const take = takes.get(n ? `${name}-${k + 1}` : name);
-  if (!take) return;
+  const a = ready(side === undefined ? 'effects' : 'visitors'), take = a && takeOf(name);
+  if (!a || !take) return;
   const s = a.createBufferSource(), g = a.createGain();
   s.buffer = take.buffer; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = take.gain * gain;
   if (side === undefined) s.connect(g).connect(fxBus); else { const from = a.createStereoPanner(); from.pan.value = side; s.connect(g).connect(from).connect(crowdBus); }
@@ -206,6 +227,12 @@ export const VOICES: Record<string, (k: number) => void> = {
   'white-church': (k) => clip('organ', 0.5 * k),
   // Somebody is digging, a little way off.
   'old-cemetery': (k) => { clip('spade', 0.6 * k, 0.2, 0.9); clip('breeze', 0.4 * k, 0, 0.8); },
+  // Old leaves underfoot, and a bird somewhere among all those trunks.
+  'beech-grove': (k) => { clip('leaf', 0.55 * k, 0, 0.85); clip('leaf', 0.5 * k, 0.55, 0.95); clip('breeze', 0.3 * k, 0.1, 0.9); clip('blackbird', 0.26 * k, 0.9, 0.95); },
+  // Hardly a ripple.
+  'still-lake': (k) => { clip('stream', 0.22 * k, 0, 0.6); clip('breeze', 0.22 * k, 0.2, 0.7); clip('terns', 0.1 * k, 1.1, 0.85); },
+  // A procession crosses the square.
+  venice: (k) => { clip('organ', 0.3 * k); for (const t of [0.1, 0.55, 1, 1.45]) clip('step', 0.5 * k, t, 0.88); clip('market', 0.2 * k, 0.2, 0.9); },
   whitby: (k) => clip('harbour', 0.7 * k),
   'architects-dream': (k) => { clip('pencil', 0.9 * k); clip('pencil', 0.8 * k, 0.28, 0.9); clip('page', 0.6 * k, 0.75); },
 };
@@ -285,6 +312,8 @@ export const sound = {
   /** Two blades drawn, and a third stroke that settles it. */
   duel: () => { clip('slice', 0.55, 0, 1.25); clip('slice', 0.6, 0.13, 0.95); clip('knock', 0.5, 0.2, 1.5); },
   veil: () => { clip('sheet', 0.9, 0, 0.7); clip('sheet', 0.5, 0.22, 0.9); },
+  /** A Trap snaps shut. */
+  trap: () => { clip('latch', 1, 0, 0.9); clip('shut', 0.6, 0.05, 1.35); clip('chain', 0.16, 0.1, 1.3); },
   /** Two dull knocks on wood. */
   blocked: () => { clip('knock', 0.9, 0, 0.62); clip('knock', 0.7, 0.13, 0.55); },
   snuff: () => clip('puff', 0.5),
@@ -329,6 +358,8 @@ export const sound = {
   steps: () => { clip('step', 0.45); clip('step', 0.4, 0.3); },
   walkIn: () => { clip('door', 0.45, 0, 1, 0.7); clip('step', 0.4, 0.45); clip('step', 0.33, 0.76); },
   shutDoor: () => { clip('step', 0.35); clip('doorshut', 0.45, 0.24); },
+  /** The door won't open. */
+  stay: () => { clip('lock', 0.55); },
   unlock: () => { clip('key', 0.5); clip('door', 0.5, 0.34, 0.92); clip('step', 0.4, 0.85); },
   retreat: () => { clip('step', 0.5); clip('step', 0.45, 0.24); clip('doorshut', 0.6, 0.5); clip('lock', 0.5, 0.95); },
   /** Somebody walks past behind you, or comes in. */

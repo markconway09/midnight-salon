@@ -62,6 +62,10 @@ export class LocalTable implements Table {
   private thinking: Promise<BotReply> = Promise.resolve({ intents: [], raise: false, retreat: false });
   private closed = false;
   private trace = new Tracer(this.side);
+  /** The bot wants to raise this hour, and the screen has finished showing the last one. Only then does it raise, like somebody who was watching too. */
+  private bold = false;
+  private shown = false;
+  private raising = 0;
 
   constructor(deck: string[], botDeck: string[], private level: Level, seed: number, house = '', name = '', boosts?: [Boosts, Boosts]) {
     this.opponent = name || tr('Your opponent');
@@ -80,6 +84,8 @@ export class LocalTable implements Table {
   async begin(): Promise<GameEvent[]> { this.think(); return this.flush(); }
 
   async submit(turn: Turn): Promise<GameEvent[]> {
+    // Too late to raise now: you couldn't answer it any more. It may think of it again next hour.
+    clearTimeout(this.raising); this.shown = false;
     const reply = await this.thinking;
     if (this.game.s.result) return this.flush();
     log(`---- end of planning, hour ${this.game.s.hour}`);
@@ -93,8 +99,20 @@ export class LocalTable implements Table {
   }
   async raise(): Promise<GameEvent[]> { this.act({ raise: this.side }); this.game.raise(this.side); return this.flush(); }
   async retreat(): Promise<GameEvent[]> { this.act({ retreat: this.side }); this.game.retreat(this.side); return this.flush(); }
+  seen(): void { this.shown = true; this.consider(); }
+  private consider(): void {
+    if (!this.bold || !this.shown || this.closed) return;
+    this.bold = false;
+    this.raising = window.setTimeout(() => {
+      const foe = other(this.side);
+      if (this.closed || this.game.s.result || this.game.player(foe).raised) return;
+      this.act({ raise: foe });
+      if (this.game.raise(foe)) this.onAside?.(this.flush());
+    }, 1300 + Math.random() * 1700);
+  }
   close(): void {
     if (this.closed) return;
+    clearTimeout(this.raising);
     if (!this.game.s.result) log('The player left before the end.');
     this.closed = true; this.worker.terminate(); sessionLog();
   }
@@ -109,6 +127,7 @@ export class LocalTable implements Table {
 
   private think(): void {
     const hour = this.game.s.hour;
+    this.bold = false;
     const foe = other(this.side);
     const ask: { view: State; side: Side; level: Level; seed: number } = {
       view: this.game.viewFor(foe), side: foe, level: this.level, seed: (Math.random() * 2 ** 32) >>> 0,
@@ -119,12 +138,7 @@ export class LocalTable implements Table {
       this.worker.onmessage = (e: MessageEvent<BotReply>) => {
         log(`p1 decided hour ${hour} in ${Math.round(performance.now() - t0)} ms (bot seed ${ask.seed})${e.data.raise ? ', wants to raise' : ''}${e.data.retreat ? ', wants to retreat' : ''}`);
         resolve(e.data);
-        if (!e.data.raise) return;
-        setTimeout(() => {
-          if (this.closed || this.game.s.result || this.game.s.hour !== hour) return;
-          this.act({ raise: foe });
-          if (this.game.raise(foe)) this.onAside?.(this.flush());
-        }, 1400);
+        this.bold = e.data.raise; this.consider();
       };
       this.worker.postMessage(ask);
     });

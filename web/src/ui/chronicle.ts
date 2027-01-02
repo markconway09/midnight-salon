@@ -18,7 +18,7 @@ const stopped = (what = 'unveil') => (what === 'unveil' ? tr('its Unveil doesn�
 /** "You get 2 more candles next hour." */
 export function candleNote(e: GameEvent, mine: boolean): string {
   const by = e.n ?? 1, n = Math.abs(by);
-  if (e.when === 'stolen') return tr(mine ? 'You steal a candle' : 'They steal a candle');
+  if (e.when === 'stolen') return tr(mine ? 'You steal {what}' : 'They steal {what}', { what: trn(n || 1, '{n} candle', '{n} candles') });
   if (e.when === 'now') {
     const what = trn(n, '{n} candle', '{n} candles');
     return by < 0 ? tr(mine ? 'You use up {what}' : 'They use up {what}', { what }) : tr(mine ? 'You get {what} now' : 'They get {what} now', { what });
@@ -106,7 +106,8 @@ export function chronicle(me: Side, opponent: string) {
         case 'first': add(false, 'lantern', mine ? tr('You reveal first this hour') : tr('{opponent} reveals first this hour', { opponent })); break;
         case 'draw': if (mine) say(sub, null, 'You draw {card}', { card: it }); break;
         case 'give': say(sub, null, mine ? 'You get {card}' : 'They get {card}', { card: it }); break;
-        case 'reveal': say(false, null, '{card} is played in {room}', { card: it, room: place(s, e.room!) }); break;
+        // A Trap was played when it was laid. Now it only turns over.
+        case 'reveal': say(false, null, c && g.def(c).trap ? '{card} turns over in {room}' : '{card} is played in {room}', { card: it, room: place(s, e.room!) }); break;
         case 'unveil': say(sub, 'unveil', '{card}: Unveil', { card: it }); break;
         case 'tick': say(sub, 'hour', '{card}: Hour’s end', { card: it }); break;
         case 'start': say(sub, 'start', '{card}: Hour’s start', { card: it }); break;
@@ -118,7 +119,8 @@ export function chronicle(me: Side, opponent: string) {
           break;
         }
         case 'full': add(false, 'lantern', mine ? trn(e.n!, 'You’ve spent every candle, for {n} hour now', 'You’ve spent every candle, for {n} hours now') : trn(e.n!, 'They’ve spent every candle, for {n} hour now', 'They’ve spent every candle, for {n} hours now')); break;
-        case 'veil': say(false, 'veil', by ? '{card} stays face down in {room} because of {by}' : '{card} stays face down in {room}', { card: card(c, tr('A card')), room: place(s, e.room!), by: by ?? '' }); break;
+        case 'veil': if (e.src === e.uid) say(true, null, '{card} lies face down again', { card: it }); else say(false, null, by ? '{card} stays face down in {room} because of {by}' : '{card} stays face down in {room}', { card: card(c, tr('A card')), room: place(s, e.room!), by: by ?? '' }); break;
+        case 'trap': say(true, 'trap', '{card}: Trap', { card: it }); break;
         case 'sketch':
           if (e.def) say(true, 'sketch', '{card} repeats {other}', { card: it, other: strong(CARDS[e.def].name) });
           else if (by && e.src !== e.uid) say(true, 'sketch', '{card} is used again by {by}', { card: it, by });
@@ -150,12 +152,14 @@ export function chronicle(me: Side, opponent: string) {
         case 'steal': say(sub, null, '{card} changes sides', { card: it }); break;
         case 'snuff': say(sub, null, '{card} is put out', { card: it }); break;
         case 'assist': if (e.what === 'tie') say(true, 'duel', '{by} wins the tie for {card}', { by: by!, card: it }); else if (e.what === 'duel') say(true, 'duel', '{by} stands in for {card}', { by: by!, card: it }); else say(true, 'coin', '{by} counts as raising the stakes for {card}', { by: by!, card: it }); break;
+        case 'seventh': say(sub, 'sun', '{card} makes the night an hour longer', { card: it }); break;
         case 'still': say(sub, 'sun', '{card} makes the sun stand still', { card: it }); break;
         case 'trade': say(sub, null, '{room} and {other} trade places', { room: room(), other: strong(place(s, e.n!)) }); break;
-        case 'merge': add(sub, null, ...woven(trn(e.n!, '{n} copy goes into {card}', '{n} copies go into {card}'), { card: it })); break;
+        case 'cradle': say(sub, null, '{card} goes into the care of {by}', { card: card(c, tr('A card')), by: by ?? '' }); break;
+        case 'merge': if (e.of !== undefined) { say(sub, null, '{other} and {card} become one', { other: card(then?.find(e.of)), card: it }); break; } add(sub, null, ...woven(trn(e.n!, '{n} copy goes into {card}', '{n} copies go into {card}'), { card: it })); break;
         case 'wish': say(true, 'unveil', '{card} grants a wish: {wish}', { card: it, wish: strong(WISHES[e.def!].name) }); break;
         case 'frost': say(true, 'frozen', by ? '{card} is frozen by {by}' : '{card} is frozen', { card: it, by: by ?? '' }); break;
-        case 'dream': if (c?.def === 'hidden' && e.src === e.uid) break; say(sub, 'dream', e.src === e.uid ? '{card} learns from {other}' : '{card} dreams it’s {other}', { card: it, other: c && c.dream ? strong(CARDS[c.dream].name) : tr('another card') }); break;
+        case 'dream': if (c?.def === 'hidden' && e.src === e.uid) break; say(sub, c?.fused ? 'touch' : 'dream', e.src === e.uid ? '{card} learns from {other}' : '{card} dreams it’s {other}', { card: it, other: c && c.dream ? strong(CARDS[c.dream].name) : tr('another card') }); break;
         case 'omen': if (c && c.def !== 'hidden') say(sub, 'tarot', '{card} turns up {omen}', { card: it, omen: strong(ARCANA[c.omens.split(' ')[0]].name) }); break;
         case 'fate': say(true, 'tarot', '{omen} comes true for {card}', { omen: strong(ARCANA[e.def!].name), card: it }); break;
         case 'promise':

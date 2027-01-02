@@ -395,7 +395,6 @@ postman|Van Gogh - Bildnis Josepf Roulin, an einem Tisch sitzend.jpeg|Portrait o
 blind-leading|Pieter Bruegel the Elder (1568) The Blind Leading the Blind.jpg|The Blind Leading the Blind|Pieter Bruegel the Elder|1568|0.36,0,0.42,1920
 derby|Jean Louis Théodore Géricault 001.jpg|The Derby at Epsom|Théodore Géricault|1821|0.15,0.12,0.45
 magi|Gozzoli magi.jpg|Journey of the Magi|Benozzo Gozzoli|1459|0.42,0.29,0.42
-venice|Accademia - Procession in piazza San Marco by Gentile Bellini.jpg|Procession in Saint Mark’s Square|Gentile Bellini|1496|0.33,0.1,0.33,1920
 pacioli|Pacioli.jpg|Portrait of Luca Pacioli|Attributed to Jacopo de’ Barbari|c. 1495–1500|0.18,0,0.63
 newton|Newton-WilliamBlake.jpg|Newton|William Blake|1795–c. 1805|0.3,0.03,0.55
 pythagoreans|Bronnikov gimnpifagoreizev.jpg|Pythagoreans Celebrate the Sunrise|Fyodor Bronnikov|1869|0.22,0,0.47
@@ -531,3 +530,38 @@ yoshitsune|Dan-no-ura o-kassen do zu (BM 2008,3037.20513).jpg|The Great Battle o
 wish.freedom|A young woman setting a bird free from a cage at an open window.png|A Young Woman Setting a Bird Free from a Cage|Martin Drolling|c. 1800|0,0,1
 wish.might|Atlas holding up the celestial globe - Guercino (1646).jpg|Atlas Holding up the Celestial Globe|Guercino|1646|0,0,1,960
 wish.fortune|Salvator Rosa (Italian) - Allegory of Fortune - Google Art Project.jpg|Allegory of Fortune|Salvator Rosa|c. 1658–59|0,0,1
+artemis|Mengs, Diana als Personifikation der Nacht.jpg|Diana as Personification of the Night|Anton Raphael Mengs|c. 1765|.1,0,.8
+demeter|Evelyn de Morgan - Demeter Mourning for Persephone, 1906.jpg|Demeter Mourning for Persephone|Evelyn De Morgan|1906|.2,0,.8
+hecate|William Blake 006.jpg|The Night of Enitharmon’s Joy|William Blake|c. 1795|.42,.09,.5
+selene|Morgan Evelyn de - Luna - 1885.jpg|Luna|Evelyn De Morgan|1885|0,0,1
+night|Edward Robert Hughes - Night with her Train of Stars - Google Art Project.jpg|Night with Her Train of Stars|Edward Robert Hughes|1912|.4,.03,.42
+loki|Loke and Sigyn (Mårten Winge) - Nationalmuseum - 18041.tif|Loki and Sigyn|Mårten Eskil Winge|1863|.03,0,.94
+world-serpent|Johann Heinrich Fussli-Tor and Jormundgandr.jpg|Thor Battering the Midgard Serpent|Henry Fuseli|1790|0,0,1
+room.venice|Accademia - Procession in piazza San Marco by Gentile Bellini.jpg|Procession in Saint Mark’s Square|Gentile Bellini|1496|.19,.0,.68,1920
+hagglers|Bargaining for a Horse 1835 William Sidney Mount.jpg|Bargaining for a Horse|William Sidney Mount|1835|.2,0,.6
+guide-of-souls|Adolf Hirémy-Hirschl - Die Seelen am Acheron - 942 - Österreichische Galerie Belvedere.jpg|The Souls of Acheron|Adolf Hirémy-Hirschl|1898|.5,0,.44
+great-comet|Trouvelot - The great comet of 1881 - 1881.jpg|The Great Comet of 1881|Étienne Léopold Trouvelot|1881|.13,.135,.72
+garden-of-death|Hugo Simberg Garden of Death.jpg|The Garden of Death|Hugo Simberg|1896|.33,0,.6
+bird-trap|Bruegel, Pieter (I) - Winterlandschap met schaatsers en vogelknip, 1565.jpg|Winter Landscape with Skaters and a Bird Trap|Pieter Bruegel the Elder|1565|.6,.42,.28,3840
+boy-in-the-frame|Flucht vor der Kritik, Pere Borrell del Caso - 9626.jpg|Escaping Criticism|Pere Borrell del Caso|1874|.1,.05,.8
+cutpurse|Pieter Bruegel d. Ä. 035-2.jpg|The Misanthrope|Pieter Bruegel the Elder|1568|.21,.15,.55
+wreckers|George Morland (1763-1804) - The Wreckers - 1305 - Southampton City Art Gallery.jpg|The Wreckers|George Morland|1791|.16,.2,.45
+pickpockets|Georges de La Tour 016.jpg|The Fortune-Teller|Georges de La Tour|1630s|.1,0,.6
+money-changers|El Greco 016.jpg|Christ Driving the Money Changers from the Temple|El Greco|c. 1600|.29,.1,.45,1920
+lazarus|Rembrandt Harmensz. van Rijn - The Raising of Lazarus - Google Art Project.jpg|The Raising of Lazarus|Rembrandt|c. 1630–32|.15,.05,.83
+delilah|Gerrit van Honthorst - Samson and Delilah - 1968.23 - Cleveland Museum of Art.tiff|Samson and Delilah|Gerrit van Honthorst|c. 1616|.1,.04,.85
+gamblers-quarrel|Jan Steen (1625-26 - 1679) - Streit beim Kartenspiel - 795B - Gemäldegalerie.jpg|Argument over a Card Game|Jan Steen|17th century|.52,.12,.45
+listener|The Listener Nyhs S-62.jpeg|The Listener|Johann Georg Meyer von Bremen|1867|.1,.065,.82
+winnower|Jean-François Millet, The Winnower (London).jpg|The Winnower|Jean-François Millet|c. 1847–48|.02,.03,.94
+cleopatra|Jan de Bray - Cleopatra puts the pearl in the wine - Royal Collection - 1652 - RCIN 404756.jpg|The Banquet of Cleopatra|Jan de Bray|1652|.35,.24,.5
+the-kiss|The Kiss - Gustav Klimt - Google Cultural Institute.jpg|The Kiss|Gustav Klimt|1907–08|.2,0,.62
+lady-in-gold|Gustav Klimt 046.jpg|Portrait of Adele Bloch-Bauer I|Gustav Klimt|1907|.42,0,.42,1920
+hygieia|Klimt Hygieia.jpg|Hygieia, detail of Medicine (burned in 1945)|Gustav Klimt|1900–07|.1,0,.85
+death-and-life|Gustav Klimt - Death and Life - Google Art Project.jpg|Death and Life|Gustav Klimt|1910–15|.0275,.006,.645,1920
+tree-of-life|Gustav Klimt 032.jpg|The Tree of Life, Stoclet Frieze|Gustav Klimt|1905–09|0,.18,1
+dancer-in-waiting|Gustav Klimt 030.jpg|Expectation, Stoclet Frieze|Gustav Klimt|1905–09|0,0,.92
+mother-to-be|Gustav Klimt - Hope, II - Google Art Project.jpg|Hope, II|Gustav Klimt|1907–08|.25,0,.52,1920
+lyre-player|Gustav Klimt 026.jpg|Music I|Gustav Klimt|1895|0,0,.57,1920
+defiant-girl|Gustav Klimt 050.jpg|Portrait of Mäda Primavesi|Gustav Klimt|1912|.05,0,.9
+room.beech-grove|Gustav Klimt - Beech Grove I - Google Art Project.jpg|Beech Grove I|Gustav Klimt|1902|0,.2,1
+room.still-lake|Gustav Klimt - Attersee - Google Art Project.jpg|Attersee|Gustav Klimt|1900|0,.05,1

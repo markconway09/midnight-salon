@@ -14,7 +14,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Chance of winning at least two of three rooms, judged from the table as it stands. */
 export function winChance(g: Game, side: Side): number {
-  const left = g.dawn - g.s.hour + Number(g.s.still === 'next');
+  const left = Math.max(0, g.dawn - g.s.hour + Number(g.s.still === 'next'));
   const spread = g.s.result ? 0.4 : 1.6 + left * 1.5;
   const totals = g.totals(), ace = g.trump();
   // Cards that stay face down until the end count for what they'll be worth then. Nobody knows what the other side is hiding.
@@ -49,15 +49,17 @@ function score(g: Game, side: Side): number {
   if (me.hand.some((c) => c.def === 'prima-ballerina')) v += 0.015 * me.stats.returned;
   for (const c of g.table(side)) if (g.def(c).start) v += 0.012 * left;
   if (foe.taxHour === g.turn) v += 0.03;
-  if (left > 0) for (const w of me.vows) if (w.what !== 'stone' && w.what !== 'burn') v += 0.004 * (Number(w.what) || 3);
+  if (left > 0) for (const w of me.vows) if (w.what === 'three') v += me.hand.some((c) => g.isSketch(c)) ? 0.03 : 0; else if (w.what !== 'stone' && w.what !== 'burn') v += 0.004 * (Number(w.what) || 3);
   for (const c of g.table(side)) {
     const d = g.def(c);
     if (['puck', 'proteus', 'fifth-seal', 'ground-spider', 'benkei', 'scheherazade'].includes(c.def)) v += 0.01 * left;
     if (d.touch && !c.touched) v += 0.001 * left;
     if (d.commission && !c.done) v += 0.004 * left + (0.04 * c.progress) / d.commission.goal;
   }
-  // Playing nothing for an hour is what a card like this waits for.
-  if (left > 0 && !me.playedBefore && me.hand.some((c) => g.def(c).needsRest)) v += 0.02 + (me.candles >= 5 ? 0.05 : 0);
+  // A card in somebody's care is on its way to the table for nothing.
+  if (left > 1) for (const c of me.cradle) v += 0.012 * Math.max(0, g.raw(c));
+  // A card that has just moved is what one like this waits for.
+  if (left > 0 && g.s.wake?.before && me.hand.some((c) => g.def(c).needsWake)) v += 0.02 + (me.candles >= 5 ? 0.05 : 0);
   // Twice the florins are only worth something to whoever is likely to win them.
   if (me.fortune) v += 0.05 * chance;
   // A good card in the lost pile is worth something while there's still a way to Exhume it.
@@ -66,6 +68,8 @@ function score(g: Game, side: Side): number {
   // The Senses are played for the sake of one card, so they're worth more the more of them there are, as long as that card can still be played.
   const lady = [...me.hand, ...me.deck].find((c) => c.def === 'desire');
   if (lady && left > 0) v += 0.025 * me.senses.length + (me.hand.includes(lady) ? 0.03 + 0.02 * me.senses.length : 0);
+  // A Trap that's been laid may still go off, and then it's worth more than its Power.
+  if (left > 0) for (const { c } of g.traps()) if (c.owner === side) v += 0.03 + 0.004 * left;
   v += 0.008 * me.calls.filter((x) => x.hour >= g.turn).length;
   for (const room of g.s.rooms) if (room.lock[other(side)] === g.turn) v += 0.03;
   if (left > 0) for (const room of g.s.rooms) if (room.snares.some((x) => x.side !== side)) v += 0.03;
@@ -86,6 +90,10 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
   root.shuffle([0]);
   root.s.players[side].deck = root.shuffle(root.s.players[side].deck);
 
+  // Any card that lies face down on the other side since an earlier hour may be a Trap, so walking into that room has to be worth a little more. The Veiled Lady explains some of them.
+  const shady = [0, 1, 2].map((r) => root.s.held.filter((x) => { const c = root.find(x.uid); return !!c?.veiled && c.owner === other(side) && c.room === r; }).length * (root.at(r, other(side)).some((c) => root.def(c).display?.veils) ? 0.005 : 0.012));
+  const wary = (plan: Intent[]) => (level === 'visitor' ? 0 : plan.reduce((n, i) => n + (i.type === 'play' ? shady[i.room] : 0), 0));
+
   const judge = (plan: Intent[]): number => {
     let sum = 0;
     for (let k = 0; k < samples; k++) {
@@ -94,13 +102,13 @@ export function decide(view: State, side: Side, level: Level, seed: number): Dec
       g.resolve(side === 0 ? [plan, []] : [[], plan]);
       sum += score(g, side);
     }
-    return sum / samples + (noise ? (root.rnd() - 0.5) * noise : 0);
+    return sum / samples - wary(plan) + (noise ? (root.rnd() - 0.5) * noise : 0);
   };
 
   const start: Option = { plan: [], state: root, value: judge([]) };
   let best = start;
   // What some cards do depends on which cards come before or after them, so for those the order of the plan matters.
-  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).pledges || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils)
+  const ordered = root.s.players[side].hand.some((c) => root.def(c).hushes || root.def(c).pledges || root.def(c).triples || root.def(c).tarot || root.def(c).outlook || root.def(c).display?.veils)
     || root.table(side).some((c) => (root.def(c).pledges || root.def(c).burns) && !root.whyNotTouch(c));
   let frontier = [start];
   for (let d = 0; d < depth && frontier.length; d++) {

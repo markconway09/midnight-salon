@@ -17,6 +17,9 @@ export const tutorialDeck = SETUP.decks[0];
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag: string, a: Record<string, string>, ...inside: Element[]) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); e.append(...inside); return e; };
 
+/** Somebody asked for the tutorial once more, from How to play. */
+export const replay = { on: false };
+
 /** The Librarian at your side, who keeps the table dark except for what they're talking about, and says what comes next. */
 export function tutor(): Coach {
   const words = h('p.rules'), next = h('button.primary', { onclick: () => { read.add(at()); show(); } }, tr('Next'));
@@ -111,12 +114,16 @@ export function tutor(): Coach {
     over() {
       box.remove(); dark.remove(); scene = null;
       const o = store.onboarding;
-      if (!o) return;
+      // Whoever came back for it only goes back to the menu.
+      if (!o?.tutorial) {
+        const again = modal(h('div.placard.ask.result', null, h('h2', null, tr('That was the tutorial')), h('div.row', null, h('button.primary', { onclick: () => { again.close(); location.hash = '#compendium'; } }, tr('Back to How to play')), h('button.quiet', { onclick: () => { again.close(); location.hash = '#menu'; } }, tr('Main menu')))));
+        return;
+      }
       o.tutorial = false; store.deck = leadOf(o).id; save();
       const d = modal(h('div.placard.ask.result', null, h('h2', null, tr('The salon is yours')),
         h('p', null, tr('You’ve won your first night. In a real match that pays florins, and they buy paintings for your museum.')),
         h('p', null, tr('Now for a match without me, with the one deck you have.'), ' ', goal()), h('p.hint', null, progress()),
-        h('div.row', null, h('button.primary', { onclick: () => { d.close(); location.hash = '#regular'; } }, tr('Take your deck')), h('button.quiet', { onclick: () => { d.close(); location.hash = '#menu'; } }, tr('Main menu')))));
+        h('div.row', null, h('button.primary', { onclick: () => { d.close(); location.hash = '#play'; } }, tr('Take your deck')), h('button.quiet', { onclick: () => { d.close(); location.hash = '#menu'; } }, tr('Main menu')))));
     },
   };
 }

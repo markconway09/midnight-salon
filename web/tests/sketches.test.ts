@@ -205,28 +205,27 @@ describe('the Wild Hunt', () => {
     play(g, 0, 'erlking');
     expect(g.table(0).filter((c) => c.def === 'wild-hunt').map((c) => g.canMoveAtAll(c))).toEqual([true, true]);
   });
-  it('gathers from riders, wolves, the dead and the headless', () => {
+  it('gathers from riders, wolves and the headless', () => {
     const g = lab();
-    put(g, 0, 'wolf-rider'); put(g, 0, 'danse-macabre', 1); put(g, 1, 'golden-helmet', 2);
+    put(g, 0, 'wolf-rider'); put(g, 1, 'golden-helmet', 2);
     play(g, 0, 'goose-girl'); expect(g.raw(hunt(g)[0])).toBe(2);
-    g.destroy(put(g, 0, 'milkmaid', 1)); expect(g.raw(hunt(g)[0])).toBe(4);
     const losing = [0, 1, 2].filter((r) => g.total(r, 0) < g.total(r, 1)).length;
-    play(g, 0, 'headless-horseman', 1); expect(g.raw(hunt(g)[0])).toBeGreaterThanOrEqual(4 + 2 * (losing - 1));
+    play(g, 0, 'headless-horseman', 1); expect(g.raw(hunt(g)[0])).toBeGreaterThanOrEqual(2 + 2 * (losing - 1));
   });
 });
 
 describe('Candlelight', () => {
-  it('keeps unspent candles and pays the Firebird', () => {
+  it('gives a candle for the ones left alight and pays the Firebird', () => {
     const g = lab();
     put(g, 0, 'night-vigil'); const f = put(g, 0, 'firebird');
     g.player(0).candles = 2;
     g.resolve([[], []]);
-    expect(g.player(0).candles).toBe(4 + 2);
-    expect(g.raw(f)).toBe(CARDS.firebird.power + 2);
+    expect(g.player(0).candles).toBe(4 + 1);
+    expect(g.raw(f)).toBe(CARDS.firebird.power + 1);
     g.player(0).candles = 0;
     g.resolve([[], []]);
     expect(g.player(0).candles).toBe(5);
-    expect(g.raw(f)).toBe(CARDS.firebird.power + 2);
+    expect(g.raw(f)).toBe(CARDS.firebird.power + 1);
   });
   it('gives both sides candles with the Fire Thief, and burns the rest with Mammon', () => {
     const g = lab();
@@ -301,14 +300,13 @@ describe('new abilities', () => {
     g.destroy(heads[0]); expect(g.table(0).filter((c) => c.def === 'hydra').length).toBe(3);
     expect(problems(g.s)).toEqual([]);
   });
-  it('the Minotaur, the Unicorn, the Dutchman and Penelope act at the end of the hour', () => {
-    const g = lab(), m = put(g, 0, 'minotaur'), lamb = put(g, 0, 'milkmaid'), u = put(g, 0, 'unicorn', 1), p = put(g, 1, 'penelope', 1);
+  it('the Minotaur, the Unicorn and the Dutchman act at the end of the hour', () => {
+    const g = lab(), m = put(g, 0, 'minotaur'), lamb = put(g, 0, 'milkmaid'), u = put(g, 0, 'unicorn', 1);
     const d = put(g, 0, 'flying-dutchman', 1); put(g, 1, 'red-dragon', 2); put(g, 1, 'red-dragon', 2);
     g.resolve([[], []]);
     expect(lamb.room).toBe(-1); expect(m.room).toBe(0); expect(d.room).toBe(2);
     g.resolve([[], []]); g.resolve([[], []]);
     expect(g.raw(u)).toBeGreaterThanOrEqual(CARDS.unicorn.power + 4);
-    expect(g.raw(p)).toBe(CARDS.penelope.power + 7);
   });
   it('Typhoeus gets cheaper with every big card', () => {
     const g = lab(), t = g.give(0, 'typhoeus')!;
@@ -388,21 +386,6 @@ describe('cards that used to draw', () => {
     const g = lab(), egg = put(g, 0, 'rocs-egg', 1);
     play(g, 0, 'mad-meg'); expect(egg.def).toBe('rocs-egg');
     play(g, 0, 'three-riders'); expect([egg.def, g.raw(egg), egg.room]).toEqual(['roc', 14, 1]); // The Three Riders had given the egg 4.
-  });
-  it('Ace up the Sleeve counts as raised stakes, says so, and only for its owner', () => {
-    const g = lab(), mine = put(g, 0, 'insolent-letter', 1), sharp = put(g, 0, 'cardsharp', 2), theirs = put(g, 1, 'insolent-letter', 1), sharper = put(g, 1, 'cardsharp', 2);
-    const extra = (c: Card) => g.power(c) - g.raw(c);
-    expect([mine, sharp, theirs, sharper].map(extra)).toEqual([0, 0, 0, 0]);
-    const ace = put(g, 0, 'ace-up-sleeve');
-    expect([mine, sharp, theirs, sharper].map(extra)).toEqual([5, 4, 0, 0]);
-    expect(g.parts(mine)).toEqual([{ n: 5, from: ace }]);
-    const c = put(g, 0, 'card-players', 1);
-    g.recording = true;
-    g.resolve([[{ type: 'touch', uid: c.uid }], []]);
-    expect(g.raw(c)).toBe(CARDS['card-players'].power + 6);
-    expect(g.events.some((e) => e.t === 'assist' && e.src === ace.uid && e.uid === c.uid)).toBe(true);
-    g.player(0).raised = true;
-    expect(g.parts(mine)).toEqual([{ n: 5, from: mine }]);
   });
   it('the Runes', () => {
     const g = lab(), w = put(g, 0, 'rune-wanderer', 1), a = put(g, 0, 'milkmaid'), b = put(g, 0, 'red-dragon'), was = g.raw(w);

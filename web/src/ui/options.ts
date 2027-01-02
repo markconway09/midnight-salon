@@ -10,7 +10,7 @@ import { type Pace, save, store } from './store';
 import { isFull, onFull, setFull } from './window';
 
 const paces = (): [Pace, string][] => [['relaxed', tr('Relaxed')], ['normal', tr('Normal')], ['quick', tr('Quick')]];
-const levels = (): [Level, string][] => [['visitor', tr('Easy')], ['critic', tr('Normal')], ['curator', tr('Hard')]];
+export const levels = (): [Level, string][] => [['visitor', tr('Easy')], ['critic', tr('Normal')], ['curator', tr('Hard')]];
 /** Each language in its own words, so you can find yours in any of them. */
 const LANGUAGES: [Lang, string][] = [['en', 'English'], ['es', 'Español']];
 export const levelName = (level: Level): string => levels().find(([l]) => l === level)![1];
@@ -20,7 +20,7 @@ let redrawn: () => void = () => {};
 export function onNewTexts(then: () => void): void { redrawn = then; }
 
 /** A row of buttons of which one is down. */
-function choice<T extends string>(label: string, list: [T, string][], now: T, pick: (id: T) => void, disabled = false): HTMLElement {
+export function choice<T extends string>(label: string, list: [T, string][], now: T, pick: (id: T) => void, disabled = false): HTMLElement {
   const buttons = list.map(([id, name]) => h('button', {
     role: 'radio', 'aria-checked': String(id === now), disabled, onclick: () => { if (id === now) return; now = id; buttons.forEach((b, i) => b.setAttribute('aria-checked', String(list[i][0] === id))); pick(id); },
   }, name));

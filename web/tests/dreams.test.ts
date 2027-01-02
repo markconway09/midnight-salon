@@ -226,7 +226,7 @@ describe('a card brought by another card', () => {
 describe('cards that discard and destroy on purpose', () => {
   it('discard', () => {
     const g = lab('quiet-town'), p = g.player(0);
-    g.give(0, 'milkmaid'); play(g, 0, ['broken-pitcher']);
+    g.give(0, 'milkmaid'); play(g, 0, ['desperate-man']);
     expect(p.discard.map((c) => c.def)).toEqual(['milkmaid']);
     g.give(0, 'old-shoes'); g.give(0, 'red-dragon'); play(g, 0, ['ragpicker']);
     expect(p.discard.at(-1)!.def).toBe('old-shoes');

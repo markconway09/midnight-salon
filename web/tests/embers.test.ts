@@ -33,9 +33,9 @@ describe('choosing what burns', () => {
     expect(g.raw(lion)).toBe(P('hungry-lion') + P('milkmaid') + 2 + P('medusa'));
   });
   it('and gains nothing from what won’t die, or from what comes out of the ashes', () => {
-    const g = lab(), rhino = put(g, 0, 'rhinoceros'), h = put(g, 0, 'hydra');
+    const g = lab(), whale = put(g, 0, 'leviathan'), h = put(g, 0, 'hydra');
     const lion = play(g, 0, 'hungry-lion');
-    expect([rhino.room, h.room]).toEqual([0, -1]); expect(g.raw(lion)).toBe(P('hungry-lion') + P('hydra'));
+    expect([whale.room, h.room]).toEqual([0, -1]); expect(g.raw(lion)).toBe(P('hungry-lion') + P('hydra'));
     expect(g.table(0).filter((c) => c.def === 'hydra').length).toBe(2);
   });
   it('David takes the highest Cost, not the lowest Power, and keeps its Power', () => {

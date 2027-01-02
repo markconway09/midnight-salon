@@ -2,8 +2,8 @@ import { tr, trn } from '../lang';
 import { type CardDef, CARDS, saying } from '../engine/cards';
 import type { Card, Side, State } from '../engine/types';
 import { describe, face, showCard } from './card';
-import type { Origin } from './looks';
 import { h, modal } from './dom';
+import { reasons } from './why';
 
 /** A stack of cards you can open: the deck, everything that's been lost, or the Sketches you've used up. */
 export function pile(kind: 'deck' | 'lost' | 'banished', label: string, onclick: () => void): { el: HTMLButtonElement; set(n: number, top?: HTMLElement | null): void } {
@@ -26,10 +26,10 @@ export function pile(kind: 'deck' | 'lost' | 'banished', label: string, onclick:
 }
 
 export type Fate = 'deck' | 'discard' | 'destroyed' | 'banished';
-function shelf(fate: Fate, cards: { id: string; def?: CardDef; note?: string; faded?: boolean; power?: number; made?: Origin }[], mine: boolean, empty: string): HTMLElement {
+function shelf(fate: Fate, cards: { id: string; def?: CardDef; note?: string; faded?: boolean; power?: number; made?: Card }[], mine: boolean, empty: string): HTMLElement {
   if (!cards.length) return h('p.nothing', null, empty);
   const box = h('div.shelf', null, ...cards.map((c) => {
-    const d = c.def ?? CARDS[c.id], n = { power: c.power ?? d.power, printed: d.power, cost: d.cost, printedCost: d.cost, made: c.made };
+    const d = c.def ?? CARDS[c.id], n = { power: c.power ?? d.power, printed: d.power, cost: d.cost, printedCost: d.cost, made: c.made, ...(c.made && { why: () => reasons(c.made!) }) };
     const b = h('button.card', { 'aria-label': `${describe(d, n)}${c.note ? ` ${c.note}.` : ''}`, onclick: () => showCard(d, n) }, face(d, n, false, mine));
     const cell = h('div.shelved', null, b, c.note ? h('small', null, c.note) : null);
     if (fate === 'deck') cell.classList.add(c.faded ? 'gone' : 'lit');

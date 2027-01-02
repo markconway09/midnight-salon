@@ -46,6 +46,8 @@ const draw = () => { if (lobby?.el.isConnected) lobby.draw(); showWayBack(); };
 
 /** You've played somebody who hasn't gone yet, so the two of you can play again. */
 export const inLobby = (): boolean => !!link && !link.dead && !!table?.over;
+/** Your code is out there, and your friend hasn't typed it in yet. */
+export const awaited = (): boolean => !!link && !link.dead && !table;
 /** They were ready the last time we heard. */
 let foeReady = false;
 /** Wherever else you are in the menus, the way back to the lobby hangs at the bottom of the screen. */

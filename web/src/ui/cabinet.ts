@@ -2,7 +2,7 @@ import { tr } from '../lang';
 import type { CardDef } from '../engine/cards';
 import { ROOM_LIST } from '../engine/rooms';
 import { artUrl, describe, face, showCard, tipFor } from './card';
-import { h, modal } from './dom';
+import { fill, h, modal } from './dom';
 import { bare, filters } from './filters';
 import { mentions } from './keywords';
 import { sound } from './sound';
@@ -10,11 +10,11 @@ import { sound } from './sound';
 /** Every card there is that `fits`, with the search bar over it. `make` says what a card in it does. */
 function shelf(fits: (c: CardDef) => boolean, make: (def: CardDef) => HTMLElement): HTMLElement[] {
   const tiles = new Map<string, HTMLElement>(), grid = h('div.grid');
-  const [bar, note] = filters((cards) => grid.replaceChildren(...cards.map((def) => {
+  const [bar, note] = filters((cards) => fill(grid, cards, (def) => {
     let t = tiles.get(def.id);
     if (!t) { t = make(def); tipFor(t, () => ({ def })); tiles.set(def.id, t); }
     return t;
-  })), true, fits);
+  }, '.browse'), true, fits);
   return [bar, note, h('div.browse', null, grid)];
 }
 

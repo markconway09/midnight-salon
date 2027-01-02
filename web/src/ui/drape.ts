@@ -1,4 +1,5 @@
 import { h, sleep } from './dom';
+import { built, program } from './stage';
 
 // Curtains. The rings are pulled along a rail, and the cloth hangs from them like a chain: the hem comes along later, swings past and settles.
 // The less room the cloth has, the deeper its folds. It's the painted silk of the rooms (or a sheet of it for the big curtain), only folded and lit.
@@ -47,20 +48,24 @@ void main() {
 }`;
 
 interface Loom { sheet: HTMLCanvasElement; gl: WebGL2RenderingContext; at: Record<string, WebGLUniformLocation | null>; prints: Map<Cloth, WebGLTexture> }
-let loom: Loom | null | undefined;
-/** The hidden sheet the folds are worked out on. Null if this computer can't: then the cloth is only pushed together. */
-function open(): Loom | null {
-  if (loom !== undefined) return loom;
+let loom: Loom | null | undefined, strung: { sheet: HTMLCanvasElement; gl: WebGL2RenderingContext; prog: WebGLProgram } | null | undefined;
+/** Lay out the hidden sheet the folds are worked out on. Null if this computer can't: then the cloth is only pushed together. */
+function string() {
+  if (strung !== undefined) return strung;
   const sheet = h('canvas'), gl = sheet.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
-  if (!gl) return (loom = null);
-  const prog = gl.createProgram()!;
-  for (const [kind, text] of [[gl.VERTEX_SHADER, FLAT], [gl.FRAGMENT_SHADER, PAINT]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error('Curtains can’t be drawn:', gl.getProgramInfoLog(prog), ...gl.getAttachedShaders(prog)!.map((s) => gl.getShaderInfoLog(s))); return (loom = null); }
+  return (strung = gl && { sheet, gl, prog: program(gl, FLAT, PAINT) });
+}
+/** A curtain that has to move can't wait for it. With `soon` it gives undefined as long as it isn't ready. */
+function open(soon = false): Loom | null | undefined {
+  if (loom !== undefined) return loom;
+  const it = string(); if (!it) return (loom = null);
+  const { sheet, gl, prog } = it, works = built(gl, prog, 'Curtains', !soon);
+  if (works === undefined) return undefined;
+  if (!works) return (loom = null);
   gl.useProgram(prog);
   const at = Object.fromEntries(['pic', 'size', 'wall', 'stir', 'span', 'edge', 'folds', 'rail', 'bar', 't'].map((n) => [n, gl.getUniformLocation(prog, n)]));
   // The graphics card can be taken away, for instance when the computer wakes up. The next curtain starts on a new sheet.
-  sheet.addEventListener('webglcontextlost', () => { if (loom?.sheet === sheet) loom = undefined; });
+  sheet.addEventListener('webglcontextlost', () => { if (loom?.sheet === sheet) loom = strung = undefined; });
   return (loom = { sheet, gl, at, prints: new Map() });
 }
 const pictures = new Map<Cloth, HTMLImageElement>();
@@ -112,7 +117,12 @@ export function hang(c: Half, away: boolean, time: number): void {
 
 /** Has both cloths and the graphics card ready before the first curtain moves, so that one doesn't stutter either. */
 export async function readyDrapes(): Promise<void> {
-  for (const kind of Object.keys(CLOTHS) as Cloth[]) { await weave(kind); const l = open(); if (!l) return; print(l, kind); l.gl.viewport(0, 0, 1, 1); l.gl.drawArrays(l.gl.TRIANGLES, 0, 3); }
+  for (const kind of Object.keys(CLOTHS) as Cloth[]) {
+    await weave(kind);
+    let l = open(true); for (let i = 0; l === undefined && i < 100; i++) { await sleep(100); l = open(true); }
+    if (!l) return;
+    print(l, kind); l.gl.viewport(0, 0, 1, 1); l.gl.drawArrays(l.gl.TRIANGLES, 0, 3);
+  }
 }
 
 export interface Drape { draw(away: boolean, ms: number): Promise<void> }

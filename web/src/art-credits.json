@@ -111,6 +111,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Paolo_Veronese_-_Dialettica_-_Decorazione_del_soffitto_-_Sala_del_Collegio_-_Palazzo_Ducale_Venezia.jpg"
  },
+ "artemis": {
+  "title": "Diana as Personification of the Night",
+  "artist": "Anton Raphael Mengs",
+  "year": "c. 1765",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Mengs,_Diana_als_Personifikation_der_Nacht.jpg"
+ },
  "astronomer": {
   "title": "The Astronomer",
   "artist": "Johannes Vermeer",
@@ -173,6 +180,13 @@
   "year": "1798",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:El_hechizado_por_fuerza,_por_Goya.jpg"
+ },
+ "bird-trap": {
+  "title": "Winter Landscape with Skaters and a Bird Trap",
+  "artist": "Pieter Bruegel the Elder",
+  "year": "1565",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bruegel,_Pieter_(I)_-_Winterlandschap_met_schaatsers_en_vogelknip,_1565.jpg"
  },
  "birds-of-joy-and-sorrow": {
   "title": "The Bird of Paradise Sirin",
@@ -243,6 +257,13 @@
   "year": "1787–88",
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:Manuel_Osorio_Manrique_de_Zu%C3%B1iga_(1784%E2%80%931792)_MET_DP287624.jpg"
+ },
+ "boy-in-the-frame": {
+  "title": "Escaping Criticism",
+  "artist": "Pere Borrell del Caso",
+  "year": "1874",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Flucht_vor_der_Kritik,_Pere_Borrell_del_Caso_-_9626.jpg"
  },
  "broken-pitcher": {
   "title": "The Broken Pitcher",
@@ -412,6 +433,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:NDL-DC_1309667_Tsukioka_Yoshitoshi_%E5%B0%8F%E7%94%BA%E6%A1%9C%E3%81%AE%E6%83%85_crd.jpg"
  },
+ "cleopatra": {
+  "title": "The Banquet of Cleopatra",
+  "artist": "Jan de Bray",
+  "year": "1652",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jan_de_Bray_-_Cleopatra_puts_the_pearl_in_the_wine_-_Royal_Collection_-_1652_-_RCIN_404756.jpg"
+ },
  "cloud-dragon": {
   "title": "Nine Dragons (detail)",
   "artist": "Chen Rong",
@@ -510,6 +538,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Jane_Avril_by_Toulouse-Lautrec.jpeg"
  },
+ "cutpurse": {
+  "title": "The Misanthrope",
+  "artist": "Pieter Bruegel the Elder",
+  "year": "1568",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_d._%C3%84._035-2.jpg"
+ },
+ "dancer-in-waiting": {
+  "title": "Expectation, Stoclet Frieze",
+  "artist": "Gustav Klimt",
+  "year": "1905–09",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_030.jpg"
+ },
  "danse-macabre": {
   "title": "The Dance of Death",
   "artist": "Michael Wolgemut",
@@ -544,6 +586,34 @@
   "year": "1811",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:%27The_Dead_Man_Restored_to_Life_by_Touching_the_Bones_of_the_Prophet_Elisha%27_by_Washington_Allston.JPG"
+ },
+ "death-and-life": {
+  "title": "Death and Life",
+  "artist": "Gustav Klimt",
+  "year": "1910–15",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Death_and_Life_-_Google_Art_Project.jpg"
+ },
+ "defiant-girl": {
+  "title": "Portrait of Mäda Primavesi",
+  "artist": "Gustav Klimt",
+  "year": "1912",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_050.jpg"
+ },
+ "delilah": {
+  "title": "Samson and Delilah",
+  "artist": "Gerrit van Honthorst",
+  "year": "c. 1616",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gerrit_van_Honthorst_-_Samson_and_Delilah_-_1968.23_-_Cleveland_Museum_of_Art.tiff"
+ },
+ "demeter": {
+  "title": "Demeter Mourning for Persephone",
+  "artist": "Evelyn De Morgan",
+  "year": "1906",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Evelyn_de_Morgan_-_Demeter_Mourning_for_Persephone,_1906.jpg"
  },
  "derby": {
   "title": "The Derby at Epsom",
@@ -881,6 +951,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Boreas_(1903).jpg"
  },
+ "gamblers-quarrel": {
+  "title": "Argument over a Card Game",
+  "artist": "Jan Steen",
+  "year": "17th century",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jan_Steen_(1625-26_-_1679)_-_Streit_beim_Kartenspiel_-_795B_-_Gem%C3%A4ldegalerie.jpg"
+ },
+ "garden-of-death": {
+  "title": "The Garden of Death",
+  "artist": "Hugo Simberg",
+  "year": "1896",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Hugo_Simberg_Garden_of_Death.jpg"
+ },
  "gate-angel": {
   "title": "The Guardian of Paradise",
   "artist": "Franz von Stuck",
@@ -1014,6 +1098,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Rachel_Ruysch_-_Still_life_with_flowers_on_a_marble_tabletop.jpg"
  },
+ "great-comet": {
+  "title": "The Great Comet of 1881",
+  "artist": "Étienne Léopold Trouvelot",
+  "year": "1881",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Trouvelot_-_The_great_comet_of_1881_-_1881.jpg"
+ },
  "great-wave": {
   "title": "The Great Wave off Kanagawa",
   "artist": "Katsushika Hokusai",
@@ -1034,6 +1125,20 @@
   "year": "1892",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Yoshitoshi_The_Ground_Spider.jpg"
+ },
+ "guide-of-souls": {
+  "title": "The Souls of Acheron",
+  "artist": "Adolf Hirémy-Hirschl",
+  "year": "1898",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Adolf_Hir%C3%A9my-Hirschl_-_Die_Seelen_am_Acheron_-_942_-_%C3%96sterreichische_Galerie_Belvedere.jpg"
+ },
+ "hagglers": {
+  "title": "Bargaining for a Horse",
+  "artist": "William Sidney Mount",
+  "year": "1835",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bargaining_for_a_Horse_1835_William_Sidney_Mount.jpg"
  },
  "hanging-quince": {
   "title": "Quince, Cabbage, Melon and Cucumber",
@@ -1069,6 +1174,13 @@
   "year": "1892",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Omoi_tsuzura_LCCN2008660367.jpg"
+ },
+ "hecate": {
+  "title": "The Night of Enitharmon’s Joy",
+  "artist": "William Blake",
+  "year": "c. 1795",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:William_Blake_006.jpg"
  },
  "hell-courtesan": {
   "title": "Jigoku Dayū, the Hell Courtesan",
@@ -1146,6 +1258,13 @@
   "year": "c. 1876",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Gustave_Moreau_-_Hercules_and_the_Lernaean_Hydra_-_1964.231_-_Art_Institute_of_Chicago.jpg"
+ },
+ "hygieia": {
+  "title": "Hygieia, detail of Medicine (burned in 1945)",
+  "artist": "Gustav Klimt",
+  "year": "1900–07",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Klimt_Hygieia.jpg"
  },
  "ictu-oculi": {
   "title": "In Ictu Oculi",
@@ -1280,6 +1399,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg"
  },
+ "lady-in-gold": {
+  "title": "Portrait of Adele Bloch-Bauer I",
+  "artist": "Gustav Klimt",
+  "year": "1907",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_046.jpg"
+ },
  "lady-lilith": {
   "title": "Lady Lilith",
   "artist": "Dante Gabriel Rossetti",
@@ -1357,6 +1483,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Cavalier_soldier_Hals-1624x.jpg"
  },
+ "lazarus": {
+  "title": "The Raising of Lazarus",
+  "artist": "Rembrandt",
+  "year": "c. 1630–32",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_Harmensz._van_Rijn_-_The_Raising_of_Lazarus_-_Google_Art_Project.jpg"
+ },
  "lemons-and-rose": {
   "title": "Still Life with Lemons, Oranges and a Rose",
   "artist": "Francisco de Zurbarán",
@@ -1385,6 +1518,20 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Benjamin_West,_English_(born_America)_-_Benjamin_Franklin_Drawing_Electricity_from_the_Sky_-_Google_Art_Project.jpg"
  },
+ "listener": {
+  "title": "The Listener",
+  "artist": "Johann Georg Meyer von Bremen",
+  "year": "1867",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Listener_Nyhs_S-62.jpeg"
+ },
+ "loki": {
+  "title": "Loki and Sigyn",
+  "artist": "Mårten Eskil Winge",
+  "year": "1863",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Loke_and_Sigyn_(M%C3%A5rten_Winge)_-_Nationalmuseum_-_18041.tif"
+ },
  "lone-shell": {
   "title": "The Shell",
   "artist": "Rembrandt",
@@ -1405,6 +1552,13 @@
   "year": "c. 1596",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:The_Lute_Player-Caravaggio_(Metropolitan_Museum_of_Art).jpg"
+ },
+ "lyre-player": {
+  "title": "Music I",
+  "artist": "Gustav Klimt",
+  "year": "1895",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_026.jpg"
  },
  "mad-meg": {
   "title": "Dulle Griet",
@@ -1560,6 +1714,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:The_Monarch_of_the_Glen,_Edwin_Landseer,_1851.png"
  },
+ "money-changers": {
+  "title": "Christ Driving the Money Changers from the Temple",
+  "artist": "El Greco",
+  "year": "c. 1600",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:El_Greco_016.jpg"
+ },
  "moneylender": {
   "title": "The Moneylender and His Wife",
   "artist": "Quentin Matsys",
@@ -1594,6 +1755,13 @@
   "year": "1889",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Utro_v_sosnovom_lesu.jpg"
+ },
+ "mother-to-be": {
+  "title": "Hope, II",
+  "artist": "Gustav Klimt",
+  "year": "1907–08",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Hope,_II_-_Google_Art_Project.jpg"
  },
  "musashi": {
   "title": "Miyamoto Musashi Attacking the Giant Whale",
@@ -1643,6 +1811,13 @@
   "year": "1795–c. 1805",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Newton-WilliamBlake.jpg"
+ },
+ "night": {
+  "title": "Night with Her Train of Stars",
+  "artist": "Edward Robert Hughes",
+  "year": "1912",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edward_Robert_Hughes_-_Night_with_her_Train_of_Stars_-_Google_Art_Project.jpg"
  },
  "night-and-sleep": {
   "title": "Night and Sleep",
@@ -1895,6 +2070,13 @@
   "year": "1891",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:James_Ensor,_Skeletons_Fighting_Over_a_Pickled_Herring_-_Mus%C3%A9es_royaux_des_Beaux-Arts_de_Belgique,_Brussels.jpg"
+ },
+ "pickpockets": {
+  "title": "The Fortune-Teller",
+  "artist": "Georges de La Tour",
+  "year": "1630s",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_016.jpg"
  },
  "picture-dealer": {
   "title": "The Shop Sign of Gersaint",
@@ -2210,6 +2392,13 @@
   "year": "1876",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:James_Ensor_-_Badkoets_op_het_strand_-_2972_-_Royal_Museum_of_Fine_Arts_Antwerp.tiff"
+ },
+ "room.beech-grove": {
+  "title": "Beech Grove I",
+  "artist": "Gustav Klimt",
+  "year": "1902",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Beech_Grove_I_-_Google_Art_Project.jpg"
  },
  "room.cabinet-of-wonders": {
   "title": "Chamber of Art and Curiosities",
@@ -2624,6 +2813,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Rain_Steam_and_Speed_the_Great_Western_Railway.jpg"
  },
+ "room.still-lake": {
+  "title": "Attersee",
+  "artist": "Gustav Klimt",
+  "year": "1900",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Attersee_-_Google_Art_Project.jpg"
+ },
  "room.storm-city": {
   "title": "View of Toledo",
   "artist": "El Greco",
@@ -2658,6 +2854,13 @@
   "year": "c. 1563",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_(Vienna)_-_Google_Art_Project_-_edited.jpg"
+ },
+ "room.venice": {
+  "title": "Procession in Saint Mark’s Square",
+  "artist": "Gentile Bellini",
+  "year": "1496",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Accademia_-_Procession_in_piazza_San_Marco_by_Gentile_Bellini.jpg"
  },
  "room.waters-of-forgetting": {
   "title": "Sadak in Search of the Waters of Oblivion",
@@ -2875,6 +3078,13 @@
   "year": "1478–1481",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_-_1856,0621.1,_The_Virgin_and_Christ_Child_with_a_cat_(cropped).jpg"
+ },
+ "selene": {
+  "title": "Luna",
+  "artist": "Evelyn De Morgan",
+  "year": "1885",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Morgan_Evelyn_de_-_Luna_-_1885.jpg"
  },
  "sense-hearing": {
   "title": "Hearing, from The Lady and the Unicorn",
@@ -3289,6 +3499,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Diego_Rodriguez_de_Silva_y_Vel%C3%A1zquez_-_Infanta_Margarita_Teresa_in_a_Blue_Dress_-_Google_Art_Project.jpg"
  },
+ "the-kiss": {
+  "title": "The Kiss",
+  "artist": "Gustav Klimt",
+  "year": "1907–08",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg"
+ },
  "the-librarian": {
   "title": "The Librarian",
   "artist": "Giuseppe Arcimboldo",
@@ -3372,6 +3589,13 @@
   "year": "c. 1840",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Takarabune_by_Hiroshige.png"
+ },
+ "tree-of-life": {
+  "title": "The Tree of Life, Stoclet Frieze",
+  "artist": "Gustav Klimt",
+  "year": "1905–09",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_032.jpg"
  },
  "triumph-of-death": {
   "title": "The Triumph of Death",
@@ -3485,13 +3709,6 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Raffaello_Sanzio_-_La_Donna_Velata.jpg"
  },
- "venice": {
-  "title": "Procession in Saint Mark’s Square",
-  "artist": "Gentile Bellini",
-  "year": "1496",
-  "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Accademia_-_Procession_in_piazza_San_Marco_by_Gentile_Bellini.jpg"
- },
  "voivode": {
   "title": "Portrait of Vlad the Impaler",
   "artist": "Unknown painter",
@@ -3583,6 +3800,13 @@
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Jean-Baptiste_Sim%C3%A9on_Chardin_005.jpg"
  },
+ "winnower": {
+  "title": "The Winnower",
+  "artist": "Jean-François Millet",
+  "year": "c. 1847–48",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jean-Fran%C3%A7ois_Millet,_The_Winnower_(London).jpg"
+ },
  "winter-crow": {
   "title": "Crow and the Moon",
   "artist": "Kawanabe Kyōsai",
@@ -3646,12 +3870,26 @@
   "licence": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:Bartolom%C3%A9_Esteban_Murillo,_Two_Women_at_a_Window,_c._1655-1660,_NGA_1185.jpg"
  },
+ "world-serpent": {
+  "title": "Thor Battering the Midgard Serpent",
+  "artist": "Henry Fuseli",
+  "year": "1790",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Johann_Heinrich_Fussli-Tor_and_Jormundgandr.jpg"
+ },
  "wounded-angel": {
   "title": "The Wounded Angel",
   "artist": "Hugo Simberg",
   "year": "1903",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:The_Wounded_Angel_-_Hugo_Simberg.jpg"
+ },
+ "wreckers": {
+  "title": "The Wreckers",
+  "artist": "George Morland",
+  "year": "1791",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:George_Morland_(1763-1804)_-_The_Wreckers_-_1305_-_Southampton_City_Art_Gallery.jpg"
  },
  "wrestlers": {
   "title": "The Wrestlers",

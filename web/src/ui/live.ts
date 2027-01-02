@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { able, type Actor, type Brush, Easel, enter, headStart, layer, load, place, program, refresh, setUp, sourceOf, type Studio } from './stage';
+import { able, type Actor, bitByBit, type Brush, built, Easel, enter, headStart, layer, load, place, program, refresh, setUp, sourceOf, type Studio } from './stage';
 
 // Borders that move and don't keep to the card's rectangle. Each is a strip cut from a painting (tools/looks.mjs) and laid along a line around the card.
 // The graphics card bends them on a sheet in stage.ts. The name plate of a unique painting is painted there too, and so are the skies of the borders in deep.ts.
@@ -32,8 +32,8 @@ function spline(pts: P[]): P[] {
   return [...out, pts[pts.length - 1]];
 }
 interface Line { length: number; at(s: number): { p: P; n: P } }
-/** A line you can walk along: where you are after `s`, and which way is across. */
-function walk(p: P[]): Line {
+/** A line you can walk along: where you are after `s`, and which way is across. On one that's `closed`, the end runs on into the start, so both point the same way there. */
+function walk(p: P[], closed = false): Line {
   const far = [0];
   for (let i = 1; i < p.length; i++) far.push(far[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
   const length = far[far.length - 1], spot = (s: number): P => {
@@ -42,7 +42,8 @@ function walk(p: P[]): Line {
     const t = Math.max(0, Math.min(1, (s - far[lo]) / (far[hi] - far[lo] || 1)));
     return [p[lo][0] + (p[hi][0] - p[lo][0]) * t, p[lo][1] + (p[hi][1] - p[lo][1]) * t];
   };
-  return { length, at(s) { const [ax, ay] = spot(Math.max(0, s - 5)), [bx, by] = spot(Math.min(length, s + 5)), n = Math.hypot(bx - ax, by - ay) || 1; return { p: spot(s), n: [(ay - by) / n, (bx - ax) / n] }; } };
+  const near = (s: number) => spot(closed ? (s + length) % length : Math.max(0, Math.min(length, s)));
+  return { length, at(s) { const [ax, ay] = near(s - 5), [bx, by] = near(s + 5), n = Math.hypot(bx - ax, by - ay) || 1; return { p: spot(s), n: [(ay - by) / n, (bx - ax) / n] }; } };
 }
 
 // ---- shapes ---------------------------------------------------------------------------------------
@@ -124,7 +125,7 @@ function dragon(close: boolean): Model {
 }
 /** Silk with waves running round it. A whole number of them, and of pictures, so its ends meet. */
 function ripple(): Model {
-  const s = new Shape(), p = edge(-3, 24), a = walk([...p, p[0]]);
+  const s = new Shape(), p = edge(-3, 24), a = walk([...p, p[0]], true);
   s.strip(a, a, { part: 0, half: () => 13.5, reach: () => 8, u: (f) => f * 4 });
   return { shape: s, pics: ['ripple'], wave: (12 * 2 * Math.PI) / a.length, speed: 1.7, kind: 1, view: [-28, -28, W + 56, H + 64] };
 }
@@ -194,7 +195,13 @@ float along(vec2 p) {
   else s = 4. * a.x + 3. * c + 4. * a.y + r * atan(-q.y - a.y, -q.x - a.x);
   return s / (4. * (a.x + a.y) + 4. * c);
 }
-vec4 pic(float bias) { return part < .5 ? texture(one, uv, bias) : part < 1.5 ? texture(two, uv, bias) : texture(three, uv, bias); }
+vec4 pic() { return part < .5 ? texture(one, uv) : part < 1.5 ? texture(two, uv) : texture(three, uv); }
+/** The outline of a head or a claw, out of focus. On a small card it stays sharp enough to have a shape at all, and it's gone before the sheet it's on ends. */
+float blur(sampler2D from) {
+  vec2 px = vec2(textureSize(from, 0)), x = dFdx(uv) * px, y = dFdy(uv) * px, in01 = min(uv, 1. - uv);
+  float now = .5 * log2(max(dot(x, x), dot(y, y))), most = log2(max(px.x, px.y) / 40.);
+  return textureLod(from, uv, max(now, min(now + 4., most))).a * smoothstep(0., .09, in01.x) * smoothstep(0., .09, in01.y);
+}
 void main() {
   if (kind == 3) {
     // Arcimboldo's brushstrokes climb past in three sizes, and pull the flames apart into tongues.
@@ -255,10 +262,10 @@ void main() {
     ink = vec4(col * a + hue * mist * (1. - a) + star.rgb * glint * 1.25, clamp(max(a * .97, mist * .8) + glint * .7, 0., 1.));
     return;
   }
-  vec4 p = pic(0.);
+  vec4 p = pic();
   float body = 1. - smoothstep(1. - 1.6 * fwidth(side), 1., abs(side));
   bool cloth = part < .5;
-  if (shadow > .5) { float a = cloth ? smoothstep(1., .3, abs(side)) : pic(4.).a; ink = vec4(0., 0., 0., a * .5); return; }
+  if (shadow > .5) { float a = cloth ? smoothstep(1., .3, abs(side)) : part < 1.5 ? blur(two) : blur(three); ink = vec4(0., 0., 0., a * .5); return; }
   // The end of the neck fades into the body.
   float a = (cloth ? body : p.a) * (1. - smoothstep(.84, 1., neck));
   vec3 col = cloth ? p.rgb : p.rgb / max(p.a, .004);
@@ -275,18 +282,21 @@ void main() {
 interface Drawn { vao: WebGLVertexArrayObject; count: number }
 /** What a sheet needs to know for everything in here. */
 interface Kit { gl: WebGL2RenderingContext; prog: WebGLProgram; at: Record<string, WebGLUniformLocation | null>; meshes: Map<Model, Drawn>; prints: Map<string, WebGLTexture> }
-function kit({ gl, extras }: Studio): Kit | null {
-  let k = extras.get('live') as Kit | null | undefined;
-  if (k === undefined) {
-    const prog = program(gl, BEND, PAINT, ['a', 'b', 'c', 'd']); k = null;
-    if (prog) {
+/** Undefined as long as it isn't ready. */
+function kit({ gl, extras }: Studio): Kit | null | undefined {
+  let k = extras.get('live') as Kit | WebGLProgram | null | undefined;
+  if (k === undefined) extras.set('live', k = program(gl, BEND, PAINT, ['a', 'b', 'c', 'd']));
+  if (k instanceof WebGLProgram) {
+    const prog = k, works = built(gl, prog, 'Moving borders'); if (works === undefined) return undefined;
+    k = null;
+    if (works) {
       const at = Object.fromEntries(['view', 't', 'wave', 'speed', 'shadow', 'kind', 'size', 'one', 'two', 'three'].map((n) => [n, gl.getUniformLocation(prog, n)]));
       gl.useProgram(prog); gl.uniform1i(at.one, 0); gl.uniform1i(at.two, 1); gl.uniform1i(at.three, 2);
       k = { gl, prog, at, meshes: new Map(), prints: new Map() };
     }
     extras.set('live', k);
   }
-  return k;
+  return k as Kit | null;
 }
 const pictures = new Map<string, { img: HTMLImageElement; ready: boolean }>();
 /** Whether a picture is there. If it isn't, it's on its way from now on. */
@@ -320,6 +330,7 @@ function mesh({ gl, meshes }: Kit, m: Model): Drawn {
 /** Put one of these on the easel, seen through this `view`. Once its pictures are there it says yes. */
 function show(c: Brush, m: Model, view: View, t: number, { size = [W, H], wave = m.wave }: { size?: P; wave?: number } = {}): boolean {
   if (m.pics.map(here).includes(false)) return false;
+  if (c instanceof Easel && c.studio && kit(c.studio) === undefined) return false;
   if (c instanceof Easel) c.own((s) => {
     const k = kit(s); if (!k) return;
     const { gl, at } = k, d = mesh(k, m), prints = m.pics.map((n) => print(k, n));
@@ -368,6 +379,7 @@ export function still(el: Element): HTMLElement {
 /** Get the pictures and the graphics card ready before the first card that needs them is on screen: the names of borders, and `plate` for a unique painting. */
 export function warm(ids: Iterable<string | undefined>): void {
   const all = [...new Set(ids)], need = [...all.filter(isLive).map((id) => modelOf(id, true)), ...(all.includes('plate') ? [PLATE] : [])];
-  if (need.length && able()) for (const m of need) m.pics.forEach(here);
-  if (all.some((id) => id)) setUp();
+  if (!all.some((id) => id) || !able()) return;
+  setUp(kit);
+  bitByBit(need.flatMap((m) => m.pics), here);
 }

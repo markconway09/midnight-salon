@@ -126,7 +126,12 @@ export class Referee {
         for (const to of [0, 1] as Side[]) this.tell(to, { t: 'aside', events: pack(redact(events, to)) });
         return;
       }
-      case 'retreat': if (r.playing) this.play((g) => g.retreat(side)); return;
+      case 'retreat':
+        if (!r.playing) return;
+        if (new Game(r.state!, true).mayRetreat(side)) { this.play((g) => g.retreat(side)); return; }
+        // Their screen keeps the door shut after a raise, but this was on its way before they heard of it.
+        if (r.plans[side]) { r.spare[side] = r.plans[side]; r.plans[side] = null; }
+        this.tell(side, { t: 'back', n: r.turn }); return;
       case 'leave':
         if (r.playing) this.play((g) => g.retreat(side));
         // The match itself is kept, for a loser who only finds out later.

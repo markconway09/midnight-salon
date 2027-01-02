@@ -69,8 +69,8 @@ describe('Late arrivals', () => {
     for (const n of [2, 4, 8].map((x) => x * P('koschei'))) { g.destroy(k); expect([k.room, g.raw(k), g.player(0).hand.includes(k)]).toEqual([-1, n, true]); g.summon(0, k, 0); }
   });
   it('Polyphemus eats the room, except what can’t be destroyed', () => {
-    const g = lab(); put(g, 0, 'milkmaid'); put(g, 0, 'fifer'); put(g, 0, 'rhinoceros');
-    expect(g.raw(play(g, 0, 'polyphemus'))).toBe(P('polyphemus') + 4);
+    const g = lab(); put(g, 0, 'milkmaid'); put(g, 0, 'fifer'); const whale = put(g, 0, 'leviathan');
+    expect(g.raw(play(g, 0, 'polyphemus'))).toBe(P('polyphemus') + 4); expect(whale.room).toBe(0);
   });
   it('the Picture Dealer fills their hand', () => {
     const g = lab(); play(g, 0, 'picture-dealer');
@@ -124,10 +124,11 @@ describe('Late arrivals', () => {
     g.resolve([[], []]); expect([a, b].map((c) => g.costOf(c))).toEqual([1, CARDS['red-dragon'].cost]);
   });
   it('Anubis puts everyone back to their printed Power', () => {
-    const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'medusa'), r = put(g, 1, 'rhinoceros'), far = put(g, 1, 'medusa', 1);
-    g.buff(a, -3); for (const c of [e, r, far]) g.buff(c, 5);
+    const g = lab(), a = put(g, 0, 'milkmaid'), e = put(g, 1, 'medusa'), far = put(g, 1, 'medusa', 1);
+    g.buff(a, -3); for (const c of [e, far]) g.buff(c, 5);
     play(g, 0, 'anubis');
-    expect([a, e, r, far].map((c) => g.raw(c) - P(c.def))).toEqual([0, 0, 5, 5]); // the Rhinoceros can’t lose Power
+    expect([a, e, far].map((c) => g.raw(c) - P(c.def))).toEqual([0, 0, 5]);
+    const w = lab('white-church'), safe = put(w, 1, 'medusa'); w.buff(safe, 5); play(w, 0, 'anubis'); expect(w.raw(safe)).toBe(P('medusa') + 5); // nothing loses Power there
   });
   it('the Tanuki copies a card in their hand and uses it', () => {
     const g = lab(), ally = put(g, 0, 'milkmaid'); g.give(1, 'sorceress'); const e = put(g, 1, 'medusa');
@@ -203,8 +204,8 @@ describe('Late arrivals', () => {
   it('a copy a card makes of itself still doesn’t bring another', () => {
     const g = lab('quiet-town', 'field-of-crows', 'lily-pond'); play(g, 0, 'twin-ladies'); expect(g.table(0).filter((c) => c.def === 'twin-ladies')).toHaveLength(2); expect(g.player(0).stats.unveils).toBe(1);
   });
-  it('play whole matches without breaking anything', () => {
+  it.each([0, 1, 2])('play whole matches without breaking anything, part %i', (part) => {
     const fresh = STARTER_DECKS.slice(46, 61); expect(fresh.length).toBe(15);
-    fresh.forEach((a, i) => fresh.forEach((b, k) => playOut(500 + i * 10 + k, [a.cards, b.cards], 'visitor', { check: (g) => expect(problems(g.s), `${a.id} ${b.id}`).toEqual([]) })));
+    fresh.forEach((a, i) => fresh.forEach((b, k) => k % 3 === part && playOut(500 + i * 10 + k, [a.cards, b.cards], 'visitor', { check: (g) => expect(problems(g.s), `${a.id} ${b.id}`).toEqual([]) })));
   }, 60_000);
 });

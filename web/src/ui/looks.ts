@@ -104,7 +104,7 @@ export function practise(wins: Wins, won: boolean, deck: string[], times = 1): P
 }
 
 /** What made a card, and whose look it wears because of that. */
-export type Origin = Pick<Card, 'maker' | 'wears'>;
+export type Origin = Pick<Card, 'maker' | 'wears' | 'fused'>;
 /** A card you made in a match wears the look of the card that made it, if you've given that one a look. Any other card wears its own. */
 export const worn = (looks: Record<string, Look>, id: string, from?: Origin): Look => looks[from?.wears.split(' ').find((x) => looks[x]) ?? id] ?? {};
 

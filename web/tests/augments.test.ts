@@ -49,7 +49,7 @@ describe('augments', () => {
   it('Opening Night is in the first hand, and the other side can’t see an augment it shouldn’t', () => {
     const cards = STARTER_DECKS[0].cards, id = cards.find((x) => AUGMENTS['opening-night'].fits(CARDS[x]))!;
     for (let seed = 1; seed < 30; seed++) {
-      const g = Game.create({ seed, decks: [cards, STARTER_DECKS[1].cards], boosts: [{ [id]: { cost: 0, power: 0, extra: 'opening-night' } }, {}] });
+      const g = Game.create({ seed, decks: [cards, STARTER_DECKS[1].cards], rooms: ['quiet-town', 'field-of-crows', 'lily-pond'], boosts: [{ [id]: { cost: 0, power: 0, extra: 'opening-night' } }, {}] });
       expect(g.player(0).hand.some((c) => c.def === id)).toBe(true); expect(JSON.stringify(g.viewFor(1))).not.toContain('opening-night');
     }
   });

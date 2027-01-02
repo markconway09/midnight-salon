@@ -38,7 +38,7 @@ export function pathAfter(d: DeckList, won: boolean): { news: HTMLElement; next:
   if (!got) return { news: h('p.opened', null, goal()), next: tr('Play again'), last: false };
   if (!got.next) {
     store.onboarding = null;
-    return { news: h('p.opened', null, h('b', null, tr('Every deck is open now.')), ' ', tr('You can also build your own, in Build decks.')), next: tr('Play again'), last: false };
+    return { news: h('p.opened', null, h('b', null, tr('Every deck is open now.')), ' ', tr('You can also build your own now, under Decks.')), next: tr('Play again'), last: false };
   }
   store.deck = got.next.deck.id;
   const names = joined([...got.decks, got.next.deck].map((x) => x.name));

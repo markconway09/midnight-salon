@@ -1,5 +1,6 @@
 import { tr, trn } from '../lang';
 import { CARDS, PAINTINGS } from '../engine/cards';
+import { STARTER_DECKS } from '../engine/decks';
 import type { Archetype } from '../engine/types';
 import { openJars } from './brush';
 import { credit, describe, face, infoFor, type Numbers, tipFor } from './card';
@@ -7,7 +8,7 @@ import { askFirst, h, modal, toast } from './dom';
 import { guestBook, openCities, openDoor, rivalFrom } from './guests';
 import { icon } from './icons';
 import { still } from './live';
-import { type Act, actsOf, addPlace, BASE, BEAT, big, boxHours, burn, buy, cityDone, cityOf, crowds, distorted, drawnBy, EACH, empty, fullAt, hangAt, isFull, lasting, type Lot, mend, mendCost, move, nextCity, owned, type Painting, pass, type Passing, placeCost, price, rehang, repaint, sell, soldi, takeDown, touch, TRAITS, traitText, usedToday, useTrait, WAITING, KNOCK, callRate, wants, worth, took } from './idle';
+import { type Act, actsOf, addPlace, arrange, BASE, BEAT, big, boxHours, burn, buy, cityDone, cityOf, crowds, distorted, drawnBy, EACH, empty, fullAt, hangAt, isFull, lasting, type Lot, mend, mendCost, move, nextCity, owned, type Painting, pass, type Passing, placeCost, price, rehang, repaint, sell, soldi, takeDown, touch, TRAITS, traitText, usedToday, useTrait, WAITING, KNOCK, callRate, wants, worth, took } from './idle';
 import { isUnique, MENDS, openLooks, SKETCHES } from './looks';
 import { requestRow } from './match';
 import { signs } from './menu';
@@ -81,9 +82,46 @@ export function prizeShelf(things: [Place, string][], label: string, changed?: (
 let report: Passing | null = null;
 export const cameWhileAway = (p: Passing): void => { if (p.visitors >= 10 || p.guests.length) report = p; };
 
+/** The same in words, or nothing. */
+export function awayNote(): string {
+  const names = report?.guests.map((id) => rivalFrom(id)!.name) ?? [];
+  return report ? [report.visitors >= 10 ? tr('While you were away, {n} visitors came.', { n: big(report.visitors) }) : '', names.length ? tr('At the door: {names}.', { names: names.join(', ') }) : ''].filter(Boolean).join(' ') : '';
+}
+
 type Tab = 'painting' | 'auction' | 'storeroom' | 'door' | 'patrons';
 const isLot = (x: Painting | Lot): x is Lot => !('use' in x);
-const asHung = (p: Painting | Lot): Numbers => ({ power: p.power, printed: CARDS[p.id].power, cost: CARDS[p.id].cost, printedCost: CARDS[p.id].cost, unique: isLot(p) ? !!p.unique : undefined });
+export const asHung = (p: Painting | Lot): Numbers => ({ power: p.power, printed: CARDS[p.id].power, cost: CARDS[p.id].cost, printedCost: CARDS[p.id].cost, unique: isLot(p) ? !!p.unique : undefined });
+
+const doubled = (p: Painting) => ((p.until ?? 0) > Date.now() ? tr('It draws double for {time}.', { time: lasting(p.until! - Date.now()) }) : '');
+/** Take the soldi out of the collection box. `kept` saves and draws again, and then the number by the coin counts up. */
+export function emptyBox(kept: () => void, soldo: () => Element | null): void {
+  const m = store.museum, { paid, extra } = empty(m);
+  if (!paid) return;
+  report = null;
+  sound.stake(); kept();
+  if (extra) toast(tr('The box was full: {n} of those soldi are extra.', { n: big(extra) }));
+  countUp(soldo(), m.soldi - paid, m.soldi);
+}
+/** Buy a painting at the auction, with every look that comes with it. Returns what there is to say about it and whether it hangs now, or nothing if it can't be bought. */
+export function buyPainting(lot: Lot): { text: string; hung: boolean } | null {
+  const m = store.museum, had = !!owned(m, lot.id), free = m.up.includes(null), shut = SKETCHES.filter((id) => !isUnique(id, m.plates)), cost = buy(m, lot, store.record.florins);
+  if (!cost) { sound.blocked(); return null; }
+  store.record.florins -= cost;
+  // The third unique painting that shares an archetype with a Sketch opens its unique look too. All of them are on until you switch them off.
+  const pages = lot.unique ? shut.filter((id) => isUnique(id, m.plates)) : [];
+  for (const id of lot.unique ? [lot.id, ...pages] : []) store.looks[id] = { ...store.looks[id], plate: 'unique' };
+  sound.buy(); save();
+  return { hung: free && !had, text: lot.unique ? `${tr('Unique: {card} keeps this name plate for good.', { card: CARDS[lot.id].name })}${pages.length ? ` ${trn(pages.length, '{cards} has its unique look now too.', '{n} Sketches have their unique look now too.', { cards: pages.map((id) => CARDS[id].name).join() })}` : ''}` : had ? tr('It takes the place of the one you had, with {n} Power.', { n: lot.power }) : free ? doubled(owned(m, lot.id)!) || tr('It hangs on your wall.') : tr('Your wall is full, so it waits in the storeroom.') };
+}
+
+/** What's for sale, in words. Unique paintings stay from one auction to the next, and your own strongest card is there too, so it isn't always what the last opponent played. */
+export function auctionNote(): string {
+  const m = store.museum, { lots, from: name } = m, now = lots.filter((x) => !x.kept);
+  if (!lots.length) return name ? tr('Neither of you played a single painting, so there’s nothing for sale. There’s a new auction after every match.') : tr('After a match, the paintings your opponent played are sold here, with the Power they ended with. So is the strongest one you played.');
+  const stay = lots.some((x) => x.unique && !took(m, x)) ? ` ${tr('Unique paintings stay here until you buy them.')}` : '';
+  return `${m.sold ? tr('You’ve bought {card}. There’s a new auction after your next match.', { card: CARDS[m.sold]?.name ?? '' }) : !now.length ? tr('Neither of you played a single painting.') : now.every((x) => x.own) ? tr('{name} didn’t play a single painting, but your own strongest one is for sale.', { name })
+    : now.some((x) => x.own) ? tr('Played by {name}, except for the strongest one you played yourself. You can buy one of these paintings.', { name }) : tr('Played by {name}. You can buy one of these paintings.', { name })}${stay}`;
+}
 
 /**
  * Your own museum: the hall with your wall and its visitors, and a shelf at the bottom. Its panel only opens when you want it, for the painting you're looking at,
@@ -96,7 +134,7 @@ export function museumScreen(): HTMLElement {
   let looking: Painting | Lot | null = (m.fresh && m.lots.find((x) => x.unique && !x.kept)) || null;
   // A new auction is the first thing you see after a match, and an empty museum says how it works.
   let open: Tab | null = m.fresh ? 'auction' : m.had.length || m.lots.length ? null : 'painting', opened: Tab | null = null;
-  let now = crowds(m), waiting = [...m.door], carrying = false, skip = false;
+  let now = crowds(m), waiting = [...m.door], carrying = false, skip = false, seeking = false;
   /** Each painting's crowd the last time it was drawn, so whatever has changed can be shown. */
   let before = new Map<Painting, number>();
   const amount = h('b'), room = h('small'), level = h('i.bar'), collect = h('button.primary.box', { onclick: () => collected() }, h('span', null, tr('Empty the box')), h('b', null, icon('soldo'), amount));
@@ -107,26 +145,13 @@ export function museumScreen(): HTMLElement {
   const turnTo = (to: Tab | null) => { open = to; draw(); };
   /** Look at a painting of yours, wherever it is. */
   const show = (p: Painting) => { looking = p; open = m.up.includes(p) ? 'painting' : 'storeroom'; };
-  function collected(): void {
-    const { paid, extra } = empty(m);
-    if (!paid) return;
-    report = null;
-    sound.stake(); kept();
-    if (extra) toast(tr('The box was full: {n} of those soldi are extra.', { n: big(extra) }));
-    countUp(root.querySelector('.soldi b'), m.soldi - paid, m.soldi);
-  }
+  const collected = () => emptyBox(kept, () => root.querySelector('.soldi b'));
   function buyLot(lot: Lot): void {
-    const had = !!owned(m, lot.id), free = m.up.includes(null), shut = SKETCHES.filter((id) => !isUnique(id, m.plates)), cost = buy(m, lot, store.record.florins);
-    if (!cost) { sound.blocked(); return; }
-    store.record.florins -= cost; show(owned(m, lot.id)!);
-    // The third unique painting that shares an archetype with a Sketch opens its unique look too. All of them are on until you switch them off.
-    const pages = lot.unique ? shut.filter((id) => isUnique(id, m.plates)) : [];
-    for (const id of lot.unique ? [lot.id, ...pages] : []) store.looks[id] = { ...store.looks[id], plate: 'unique' };
-    sound.buy(); kept();
-    toast(lot.unique ? `${tr('Unique: {card} keeps this name plate for good.', { card: CARDS[lot.id].name })}${pages.length ? ` ${trn(pages.length, '{cards} has its unique look now too.', '{n} Sketches have their unique look now too.', { cards: pages.map((id) => CARDS[id].name).join() })}` : ''}` : had ? tr('It takes the place of the one you had, with {n} Power.', { n: lot.power }) : free ? doubled(owned(m, lot.id)!) || tr('It hangs on your wall.') : tr('Your wall is full, so it waits in the storeroom.'));
-    if (free && !had) root.querySelector(`[data-id="${lot.id}"]`)?.classList.add('new');
+    const done = buyPainting(lot);
+    if (!done) return;
+    show(owned(m, lot.id)!); kept(); toast(done.text);
+    if (done.hung) root.querySelector(`[data-id="${lot.id}"]`)?.classList.add('new');
   }
-  const doubled = (p: Painting) => ((p.until ?? 0) > Date.now() ? tr('It draws double for {time}.', { time: lasting(p.until! - Date.now()) }) : '');
   function put(p: Painting, at: number): void {
     const from = m.up.indexOf(p);
     if (from === at) return;
@@ -160,6 +185,25 @@ export function museumScreen(): HTMLElement {
     openLooks(store.opened, p.id, p.fixed); store.record.florins += done.florins;
     sound.gild(); kept();
     toast([isNew ? tr('Restored. {look} is open for {card}.', { look: tr(done.look.choice.name), card: CARDS[p.id].name }) : tr('Restored: its crowd has doubled.'), done.florins ? tr('It also paid {m}.', { m: florins(done.florins) }) : ''].filter(Boolean).join(' '));
+  }
+
+  /** Hang it all so that the most visitors come. It's looked for a little at a time, so the hall goes on in the meantime. */
+  async function rearrange(): Promise<void> {
+    if (seeking) return;
+    seeking = true; draw();
+    const had = [...m.up], search = arrange(m);
+    let at = search.next();
+    while (!at.done) {
+      for (const from = performance.now(); !at.done && !carrying && performance.now() - from < 8;) at = search.next();
+      await new Promise(requestAnimationFrame);
+      if (!root.isConnected) { seeking = false; return; }
+    }
+    seeking = false;
+    const got = at.value;
+    if (!got?.changed) { draw(); if (got) toast(tr('Your wall already draws as many visitors as it can.')); return; }
+    sound.hang(); kept();
+    for (const p of m.up) if (p && !had.includes(p)) root.querySelector(`[data-id="${p.id}"]`)?.classList.add('new');
+    toast(got.more >= 1 ? trn(Math.floor(got.more), '{m} more visitor an hour.', '{m} more visitors an hour.', { m: big(got.more) }) : tr('As many visitors as before, and more while the game is closed.'));
   }
 
   /** Carry a painting with the mouse: to another place, or down to the shelf, which puts it in the storeroom. */
@@ -208,7 +252,8 @@ export function museumScreen(): HTMLElement {
       h('small', null, done && next ? tr('Ready to move to {city}', { city: tr(next.name) }) : tr('{n} of {goal} visitors, {won} of {rivals} rivals beaten', { n: big(Math.min(m.visitors, city.visitors)), goal: big(city.visitors), won: Math.min(m.beaten.length, city.rivals), rivals: city.rivals })));
     way.classList.toggle('done', done && !!next);
     return h('div.museum-head', null, h('div.where', null, name, h('button.quiet', { onclick: () => prizeCabinet(draw) }, tr('Prizes'), ' ', h('b', null, `${prizesWon(m)}/${PRIZES.length}`))), way,
-      h('div.hourly', null, h('b', null, big(now.all)), h('small', null, tr('visitors an hour'))),
+      h('div.hourly', null, h('div', null, h('b', null, big(now.all)), h('small', null, tr('visitors an hour'))),
+        m.up.some(Boolean) || m.depot.length ? h('button.quiet', { disabled: seeking, title: tr('Hangs your paintings so that the most visitors come. It chooses which ones, where they hang and which ability each one uses.'), onclick: () => void rearrange() }, seeking ? tr('Trying it out…') : tr('Best arrangement')) : null),
       h('div.till', null, collect, h('div', null, level, room)));
   }
   /** How the collection box is filling up. It's drawn again every second. */
@@ -233,9 +278,8 @@ export function museumScreen(): HTMLElement {
     return row;
   }
   function notes(): HTMLElement {
-    const names = report?.guests.map((id) => rivalFrom(id)!.name) ?? [];
-    return h('div.wall-notes', null, report ? h('p.while-away', null, [report.visitors >= 10 ? tr('While you were away, {n} visitors came.', { n: big(report.visitors) }) : '', names.length ? tr('At the door: {names}.', { names: names.join(', ') }) : ''].filter(Boolean).join(' ')) : null,
-      ...now.wall.map(([what, n]) => h('span', null, `${what} `, h('b', null, n))));
+    const away = awayNote();
+    return h('div.wall-notes', null, away ? h('p.while-away', null, away) : null, ...now.wall.map(([what, n]) => h('span', null, `${what} `, h('b', null, n))));
   }
 
   /** The painting the panel is about, if it's open at one: on the wall, in the auction or in the storeroom. */
@@ -247,7 +291,7 @@ export function museumScreen(): HTMLElement {
   /** The label of the painting you're looking at: what it does here, who comes, and what you can do with it. */
   function label(): HTMLElement {
     const x = seen();
-    if (!x) return h('section.label', null, h('h2', null, tr('An empty wall')), h('p', null, tr('After every match, the paintings your opponent played are sold at the auction. Buy one and it hangs here. Everybody who comes to see it leaves a soldo in the box, also while the game is closed.')),
+    if (!x) return h('section.label', null, h('h2', null, tr('An empty wall')), h('p', null, tr('After every match, the paintings your opponent played are sold at the auction, and the strongest one you played. Buy one and it hangs here. Everybody who comes to see it leaves a soldo in the box, also while the game is closed.')),
       h('p.hint', null, tr('Soldi pay for restorations and more places. Florins, from your matches, pay for paintings.')));
     const c = CARDS[x.id], at = isLot(x) ? -1 : m.up.indexOf(x), more = at >= 0 && distorted(m, at), two = cityOf(m).abilities > 1;
     const why: [string, number][] = at >= 0 ? now.each[at]!.why : [[tr('Any painting'), BASE], [tr('Its Power'), EACH * x.power], ...(x.beat ? [[tr('It won its room'), BEAT] as [string, number]] : [])];
@@ -299,13 +343,11 @@ export function museumScreen(): HTMLElement {
     return el;
   }
   function auction(): HTMLElement[] {
-    if (!m.lots.length) return [h('p.hint', null, m.from ? tr('{name} didn’t play a single painting, so there’s nothing for sale. There’s a new auction after every match.', { name: m.from }) : tr('After a match, the paintings your opponent played are sold here, with the Power they ended with.'))];
-    // Unique paintings stay from one auction to the next, so what's here isn't always what the last opponent played.
-    const stay = m.lots.some((x) => x.unique && !took(m, x)) ? ` ${tr('Unique paintings stay here until you buy them.')}` : '';
-    return [h('p.hint', null, `${m.sold ? tr('You’ve bought {card}. There’s a new auction after your next match.', { card: CARDS[m.sold]?.name ?? '' }) : m.lots.every((x) => x.kept) ? tr('{name} didn’t play a single painting.', { name: m.from }) : tr('Played by {name}. You can buy one of these paintings.', { name: m.from })}${stay}`), h('div.lots', null, ...m.lots.map((x) => {
+    if (!m.lots.length) return [h('p.hint', null, auctionNote())];
+    return [h('p.hint', null, auctionNote()), h('div.lots', null, ...m.lots.map((x) => {
       const cost = price(x.power), b = h('button.card', { 'aria-label': describe(CARDS[x.id], asHung(x)), 'aria-pressed': String(looking === x), onclick: () => { looking = looking === x ? null : x; sound.arrive(); draw(); } }, face(CARDS[x.id], asHung(x)));
       tipFor(b, () => ({ def: CARDS[x.id], n: asHung(x) }));
-      const el = h('div.lot', null, b, h('button.primary.priced', { disabled: !wants(m, x) || cost > store.record.florins, 'aria-label': tr('Buy {name} for {m}', { name: CARDS[x.id].name, m: florins(cost) }), onclick: () => buyLot(x) }, icon('coin'), String(cost)));
+      const el = h('div.lot', null, b, h('button.primary.priced', { disabled: !wants(m, x) || cost > store.record.florins, 'aria-label': tr('Buy {name} for {m}', { name: CARDS[x.id].name, m: florins(cost) }), onclick: () => buyLot(x) }, icon('coin'), String(cost)), x.own ? h('small', null, tr('Played by you')) : null);
       if (m.sold) el.classList.add(took(m, x) ? 'yours' : 'gone');
       return el;
     }))];
@@ -315,7 +357,7 @@ export function museumScreen(): HTMLElement {
       h('div.lots', null, ...m.depot.map((p) => h('div.lot', null, framed(p), h('small', null, p.fixed ? trn(p.fixed, '{n} restoration', '{n} restorations') : tagNames(CARDS[p.id].tags)))))];
   }
   function door(): HTMLElement[] {
-    const rate = callRate(m), book = h('button.quiet', { onclick: guestBook }, tr('Guest book'), ' ', h('b', null, tr('{n} of {all}', { n: m.beaten.length, all: 75 })));
+    const rate = callRate(m), book = h('button.quiet', { onclick: guestBook }, tr('Guest book'), ' ', h('b', null, tr('{n} of {all}', { n: m.beaten.length, all: STARTER_DECKS.length })));
     return [h('div.row', null, book, h('p.hint', null, m.door.length >= WAITING ? tr('Nobody else can wait until one of these has gone.') : rate ? tr('What hangs on your wall decides who comes. The next one is here in about {time}.', { time: lasting(((KNOCK - m.knock) / rate) * 3_600_000) }) : tr('Hang a painting and rivals come to see it.'))),
       ...m.door.map((id) => { const r = rivalFrom(id)!; return h('button.guest', { onclick: () => openDoor(id, draw) }, h('img', { src: `./ui/covers/${r.face}.webp`, alt: '' }), h('span', null, h('b', null, r.name), h('small', null, tagNames(r.deck.tags))), m.beaten.includes(id) ? icon('check') : null, h('span.brass', null, tr('Play'))); })];
   }
@@ -331,7 +373,7 @@ export function museumScreen(): HTMLElement {
     people.el.classList.toggle('faint', hallNow(m) === 'hall-0');
     // The visitors stay where they are while everything around them is drawn again.
     for (const x of [...root.children]) if (x !== people.el) x.remove();
-    root.append(signs(tr('Your museum'), '#menu', h('span.purse-tag.soldi', { title: soldi(m.soldi) }, icon('soldo'), h('b', null, big(m.soldi))), purse()),
+    root.append(signs(tr('Your museum'), '#wall', h('span.purse-tag.soldi', { title: soldi(m.soldi) }, icon('soldo'), h('b', null, big(m.soldi))), purse()),
       head(), wall(), notes(), h('div.museum-floor', null, panel()), shelf());
     till(); come(); opened = open;
     if (inside) root.querySelector<HTMLElement>('.panel .put-away')?.focus({ preventScroll: true });
@@ -355,14 +397,18 @@ export function museumScreen(): HTMLElement {
     pass(m);
     const came = m.door.filter((id) => !waiting.includes(id)), busy = carrying || document.activeElement?.matches('.museum-name') || !!document.querySelector('dialog[open]');
     if (came.length) { waiting = [...m.door]; save(); sound.knock(); toast(tr('{name} is at the door.', { name: rivalFrom(came.at(-1)!)!.name })); }
-    if (!busy && (came.length || root.querySelectorAll('.guest').length !== (open === 'door' ? m.door.length : 0) || Math.floor(crowds(m).all) !== Math.floor(now.all))) draw(); else { till(); come(); }
+    const next = crowds(m);
+    if (!busy && (came.length || root.querySelectorAll('.guest').length !== (open === 'door' ? m.door.length : 0) || Math.floor(next.all) !== Math.floor(now.all))) { draw(); return; }
+    // Whatever runs out counts down while you watch.
+    if (String(next.wall) !== String(now.wall)) { now.wall = next.wall; root.querySelector('.wall-notes')?.replaceWith(notes()); }
+    till(); come();
   }, 1000);
   return root;
 }
 
-const ACTS = (): Record<Act, string> => ({ touch: tr('Press it'), rehang: tr('Rehang it'), burn: tr('Burn it'), repaint: tr('Repaint it') });
+export const ACTS = (): Record<Act, string> => ({ touch: tr('Press it'), rehang: tr('Rehang it'), burn: tr('Burn it'), repaint: tr('Repaint it') });
 /** A number that runs up to what it's worth now. */
-function countUp(el: Element | null, from: number, to: number): void {
+export function countUp(el: Element | null, from: number, to: number): void {
   if (!el) return;
   const start = performance.now(), step = (t: number) => {
     const k = Math.min(1, (t - start) / 700);

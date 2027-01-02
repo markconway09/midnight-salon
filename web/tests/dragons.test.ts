@@ -33,9 +33,9 @@ describe('the Dragon tag', () => {
     g.petrify(d); put(g, 1, 'hydra', 2); expect(g.total(2, 0)).toBe(was + 3); g.destroy(d); g.destroy(w); expect(g.total(2, 0)).toBe(was);
   });
   it('gives the Dragon Slayer 5 Power when he destroys one', () => {
-    for (const [prey, more] of [['hydra', 5], ['rhinoceros', 0], ['ogre', 0]] as const) {
-      const g = lab(), c = put(g, 0, 'dragon-slayer'), foe = put(g, 1, prey, 0); c.progress = 2; g.resolve([[], []]);
-      expect(g.raw(c), prey).toBe(6 + more); expect(foe.room, prey).toBe(prey === 'rhinoceros' ? 0 : -1);
+    for (const [prey, more] of [['hydra', 5], ['leviathan', 0], ['ogre', 0]] as const) {
+      const g = lab(), c = put(g, 0, 'dragon-slayer'), foe = put(g, 1, prey, 0, 4); c.progress = 2; g.resolve([[], []]);
+      expect(g.raw(c), prey).toBe(6 + more); expect(foe.room, prey).toBe(prey === 'leviathan' ? 0 : -1);
     }
   });
 });

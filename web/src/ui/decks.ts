@@ -4,7 +4,7 @@ import { ARCHETYPES, type DeckList, MAX_TAGS, SHELVES, STARTER_DECKS } from '../
 import { leanings } from '../engine/draft';
 import { type Archetype, DECK_SIZE } from '../engine/types';
 import { describe, face, tipFor } from './card';
-import { h, modal, toast } from './dom';
+import { fill, h, modal, toast } from './dom';
 import { filters } from './filters';
 import { icon } from './icons';
 import { signs } from './menu';
@@ -56,22 +56,20 @@ export function editScreen(id: string): HTMLElement {
   };
 
   const [bar, note] = filters((cards) => {
-    grid.replaceChildren(...cards.map((def) => {
+    fill(grid, cards, (def) => {
       let t = tiles.get(def.id);
       if (!t) {
-        const b = h('button.card', { 'aria-label': describe(def), onclick: () => toggle(def.id) }, face(def, undefined, true));
-        tipFor(b, () => ({ def }));
-        t = b; tiles.set(def.id, t);
+        const b = h('button.card', { 'aria-label': describe(def), onclick: () => toggle(def.id) }, face(def, undefined, true, true, 'quiet'));
+        tipFor(b, () => ({ def, quiet: true }));
+        t = b; tiles.set(def.id, t); markOne(t, def.id);
       }
       return t;
-    }));
+    }, '.browse');
     // The list of the deck beside it is in the same order.
     draw();
   });
-  const mark = () => tiles.forEach((t, id) => {
-    const on = deck.cards.includes(id);
-    t.classList.toggle('picked', on); t.setAttribute('aria-pressed', String(on));
-  });
+  const markOne = (t: HTMLElement, id: string) => { const on = deck.cards.includes(id); t.classList.toggle('picked', on); t.setAttribute('aria-pressed', String(on)); };
+  const mark = () => tiles.forEach(markOne);
 
   function draw(): void {
     mark();
@@ -88,13 +86,13 @@ export function editScreen(id: string): HTMLElement {
       h('ol.deck-cards', null, ...cards.map((c) => {
         const b = h('button', { onclick: () => toggle(c.id), 'aria-label': tr('Remove {card}', { card: c.name }) }, h('i', null, String(c.cost)), h('span', null, c.name), h('b', null, c.sketch ? icon('sketch') : String(c.power)));
         b.style.backgroundImage = `linear-gradient(90deg, var(--ink) 34%, transparent), url("./art/${c.id}.webp")`;
-        tipFor(b, () => ({ def: c }));
+        tipFor(b, () => ({ def: c, quiet: true }));
         return h('li', null, b);
       })),
       h('div.row', null,
-        h('button.primary', { disabled: !!left, onclick: () => { keep(); store.deck = x.id; save(); location.hash = inLobby() ? '#online' : '#regular'; } }, inLobby() ? tr('Take it to the lobby') : tr('Play this deck')),
+        h('button.primary', { disabled: !!left, onclick: () => { keep(); store.deck = x.id; save(); location.hash = inLobby() ? '#online' : '#play'; } }, inLobby() ? tr('Take it to the lobby') : tr('Play this deck')),
         h('button.quiet', { disabled: !x.cards.length, onclick: () => void copyCode(x) }, tr('Copy code')),
-        isMine(x) ? h('button.quiet', { onclick: () => askDelete(x, () => { if (store.deck === x.id) { store.deck = STARTER_DECKS[0].id; save(); } location.hash = '#decks'; }) }, tr('Delete')) : null));
+        isMine(x) ? h('button.quiet', { onclick: () => askDelete(x, () => { location.hash = '#decks'; }) }, tr('Delete')) : null));
   }
   draw();
   return h('main.builder', null, signs(title, '#decks'), h('div.builder-body', null, h('section', null, bar, h('div.browse', null, note, grid)), panel));

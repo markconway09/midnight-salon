@@ -36,6 +36,8 @@ export class Easel implements Brush {
   /** Which part of the sheet of shadows is this canvas's. */
   private spot: [number, number, number, number] = [0, 0, 1, 1];
   get count(): number { return this.n; }
+  /** The sheet this goes on. */
+  studio: Studio | null = null;
 
   /** Everything written down so far has been drawn. */
   wipe(): void { this.n = 0; }
@@ -117,20 +119,37 @@ export interface Studio {
 }
 const studios: (Studio | null | undefined)[] = SHEETS.map(() => undefined);
 
-export function program(gl: WebGL2RenderingContext, vertex: string, paint: string, names: string[]): WebGLProgram | null {
+/** Hand a program to the graphics card. Working it out can take a second the first time, so that goes on beside everything else. */
+export function program(gl: WebGL2RenderingContext, vertex: string, paint: string, names: string[] = []): WebGLProgram {
   const prog = gl.createProgram()!;
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, paint]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
   names.forEach((n, i) => gl.bindAttribLocation(prog, i, n));
   gl.linkProgram(prog);
-  if (gl.getProgramParameter(prog, gl.LINK_STATUS)) return prog;
-  if (!gl.isContextLost()) console.error('Moving borders can’t be drawn:', gl.getProgramInfoLog(prog), ...gl.getAttachedShaders(prog)!.map((s) => gl.getShaderInfoLog(s)));
-  return null;
+  return prog;
 }
-/** One of the hidden sheets everything is drawn on. Null if this computer can't. */
-function open(i = 0): Studio | null {
+/** Whether a program works, or undefined as long as that isn't known. Asking for it any sooner would stop the whole game until it is, which `now` does. */
+export function built(gl: WebGL2RenderingContext, prog: WebGLProgram, what: string, now = false): boolean | undefined {
+  const ahead = gl.getExtension('KHR_parallel_shader_compile');
+  if (!now && ahead && !gl.isContextLost() && !gl.getProgramParameter(prog, ahead.COMPLETION_STATUS_KHR)) return undefined;
+  if (gl.getProgramParameter(prog, gl.LINK_STATUS)) return true;
+  if (!gl.isContextLost()) console.error(`${what} can’t be drawn:`, gl.getProgramInfoLog(prog), ...gl.getAttachedShaders(prog)!.map((s) => gl.getShaderInfoLog(s)));
+  return false;
+}
+const begun: ({ sheet: OffscreenCanvas; gl: WebGL2RenderingContext; lay: WebGLProgram } | null | undefined)[] = SHEETS.map(() => undefined);
+/** Lay out a hidden sheet. Null if this computer can't. */
+function begin(i: number) {
+  if (begun[i] !== undefined) return begun[i];
+  const sheet = new OffscreenCanvas(...SHEETS[i]), gl = sheet.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
+  return (begun[i] = gl && { sheet, gl, lay: program(gl, PLACE, LAY, ['axes', 'spot', 'from']) });
+}
+/** One of the hidden sheets everything is drawn on. Null if this computer can't, and undefined as long as it isn't ready. */
+function open(i = 0): Studio | null | undefined {
   const had = studios[i]; if (had !== undefined) return had;
-  const sheet = new OffscreenCanvas(...SHEETS[i]), gl = sheet.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true }), lay = gl && program(gl, PLACE, LAY, ['axes', 'spot', 'from']);
-  if (!gl || !lay) return (studios[i] = null);
+  const it = begin(i); if (!it) return (studios[i] = null);
+  const { sheet, gl, lay } = it, works = built(gl, lay, 'Moving borders');
+  if (works === undefined) return undefined;
+  if (!works && gl.isContextLost()) return (begun[i] = undefined);
+  if (!works) return (studios[i] = null);
   gl.useProgram(lay); gl.uniform1iv(gl.getUniformLocation(lay, 'pics'), Array.from({ length: HANDS }, (_, j) => j));
   gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0);
   const vao = gl.createVertexArray()!, pieces = gl.createBuffer()!, empty = (w: number, tall: number) => {
@@ -143,11 +162,11 @@ function open(i = 0): Studio | null {
   const print = empty(...SHEETS[i]), frame = gl.createFramebuffer()!;
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, print, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // The graphics card can be taken away, for instance when the computer wakes up. Then everything starts again on a new sheet.
-  sheet.addEventListener('webglcontextlost', () => { if (studios[i]?.sheet !== sheet) return; studios[i] = undefined; refresh(); });
+  sheet.addEventListener('webglcontextlost', () => { if (studios[i]?.sheet !== sheet) return; studios[i] = begun[i] = undefined; refresh(); });
   return (studios[i] = { sheet, gl, lay, size: gl.getUniformLocation(lay, 'size'), vao, pieces, prints: new Map(), blank: empty(1, 1), below: { frame, print }, extras: new Map() });
 }
 /** Whether there's a graphics card to draw with. */
-export const able = () => !!open();
+export const able = (): boolean => !!begin(0) && studios[0] !== null;
 
 /** Pictures that are unpacked already. Otherwise that happens the first time each one is drawn, and the game stops for a moment. */
 const unpacked = new WeakMap<Pic, ImageBitmap>();
@@ -157,8 +176,18 @@ export function load(src: string, then: () => void): HTMLImageElement {
   void img.decode().then(() => (able() ? createImageBitmap(img).then((b) => { unpacked.set(img, b); }, () => {}) : undefined)).then(then, () => {});
   return img;
 }
-/** Get the sheets ready while nothing else is going on. */
-export function setUp(i = 0): void { if (i < 3) requestIdleCallback(() => { if (open(i)) setUp(i + 1); }); }
+/** Get the sheets ready while nothing else is going on, with whatever else belongs on them. That gives undefined as long as it isn't ready either. */
+export function setUp(also: (s: Studio) => unknown): void {
+  let left = 100;
+  const go = () => { const all = [0, 1, 2].map((i) => { const s = open(i); return s ? also(s) : s; }); if (all.includes(undefined) && left--) setTimeout(go, 120); };
+  requestIdleCallback(go);
+}
+
+/** Do this for one thing after another, whenever there's nothing better to do. */
+export function bitByBit<T>(list: T[], what: (x: T) => unknown): void {
+  const go = () => { if (list.length) { what(list.shift()!); requestIdleCallback(go, { timeout: 400 }); } };
+  requestIdleCallback(go, { timeout: 400 });
+}
 
 /** Pictures that were made at the very size they're shown in, so smaller copies of them are never needed. */
 const exact = new WeakSet<Pic>();
@@ -203,7 +232,12 @@ export function render(list: Actor[], now: number): void {
     const t = clock(a, now) - a.lag; let done = true;
     for (const l of a.layers) {
       if (l.fixed && !a.stale) continue;
-      if (l.hand) { const jobs = easel.begin(l); if (l.paint(easel, t)) todo[l.sheet].push({ l, jobs }); else done = false; continue; }
+      if (l.hand) {
+        // Until its sheet is ready it stays on the list, and is asked about again with the next frame.
+        const s = open(l.sheet); if (s === undefined) { done = false; continue; }
+        easel.studio = s; const jobs = easel.begin(l); if (l.paint(easel, t)) todo[l.sheet].push({ l, jobs }); else done = false;
+        continue;
+      }
       const c = l.cv.getContext('2d')!;
       c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, l.w, l.h);
       done = l.paint(c, t) && done;

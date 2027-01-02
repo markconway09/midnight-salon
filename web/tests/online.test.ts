@@ -141,7 +141,7 @@ describe('a match between two people', () => {
     undo(1); expect(backs()).toBe(1); s.turn(0); undo(1); expect(s.room.plans[0]).toBeTruthy();
   });
   it('still counts a turn that was taken back when no new one arrives in time', () => {
-    const s = new Salon(); s.seen(0, 1);
+    const s = new Salon(); s.seen(0, 1); s.room.state!.players[0].candles = 6;
     const card = s.room.state!.players[0].hand.find((c) => new Game(s.room.state!).whyNotPlay(0, c, 0) === null)!;
     s.turn(0, [{ type: 'play', uid: card.uid, room: 0 }]); s.say(0, { t: 'undo', n: 1 });
     s.pass(TURN + GRACE); expect(s.room.turn).toBe(2); expect(s.room.spare).toEqual([null, null]);

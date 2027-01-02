@@ -300,12 +300,4 @@ describe('the two who came along', () => {
     rest(g); expect([c, odd, even, foe, away].map((x) => g.raw(x))).toEqual([was + 1, 6, 4, 5, 5]);
     g.setPower(odd, -3); rest(g); expect([g.raw(c), g.raw(odd)]).toEqual([was + 1, -2]);
   });
-  it('The Regatta Dog has +4 Power for each room with more cards than its own', () => {
-    const g = lab(3), dog = put(g, 0, 'regatta-dog');
-    expect(g.power(dog)).toBe(0);
-    put(g, 0, 'magpie', 1); expect(g.power(dog), 'as many isn’t more').toBe(0);
-    put(g, 1, 'magpie', 1); expect(g.power(dog)).toBe(4);
-    put(g, 1, 'magpie', 2); put(g, 1, 'fifer', 2); expect(g.power(dog)).toBe(8);
-    put(g, 1, 'magpie', 0); expect(g.power(dog)).toBe(0);
-  });
 });

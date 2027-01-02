@@ -44,8 +44,8 @@ describe('Distort', () => {
     g.distort(hex); expect(both(g, hex)).toEqual([0, 1]);
   });
   it('respects cards that can’t lose Power', () => {
-    const g = lab(), rhino = put(g, 1, 'rhinoceros'), angel = put(g, 1, 'wounded-angel'), foe = put(g, 0, 'milkmaid');
-    g.buff(rhino, 6); expect(g.distort(rhino, foe)).toBe(false); expect(g.raw(rhino)).toBe(P('rhinoceros') + 6);
+    const w = lab('white-church'), safe = put(w, 1, 'medusa'); w.buff(safe, 6); expect(w.distort(safe, put(w, 0, 'milkmaid'))).toBe(false); expect(w.raw(safe)).toBe(P('medusa') + 6);
+    const g = lab(), angel = put(g, 1, 'wounded-angel'), foe = put(g, 0, 'milkmaid');
     g.buff(angel, 5); g.distort(angel, foe); expect(g.raw(angel)).toBe(P('wounded-angel') + 5 + (P('wounded-angel') + 5 - C('wounded-angel')));
     const k = put(g, 1, 'sun-king'); expect(g.distort(k)).toBe(true); expect(g.raw(k)).toBe(5); // this one gains by it
   });

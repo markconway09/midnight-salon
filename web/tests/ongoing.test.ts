@@ -14,7 +14,7 @@ const mine: Rule = (s, t) => +(s.owner === t.owner), here: Rule = (s, t) => +(s.
 const acts = (c: Card) => c.dream || c.def;
 const isDisplay = (t: Card) => !t.stone && CARDS[acts(t)].text.includes('**On Display:**');
 const NO_ABILITIES = ['wild-strawberries', 'old-shoes', 'lemons-and-rose', 'hanging-quince', 'sunflowers', 'drinking-horn', 'great-bouquet', 'sun-chariot',
-  'goose', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon'];
+  'goose', 'reveller', 'pig', 'skeleton', 'shade', 'cub', 'stroller', 'figs-and-bread', 'roc', 'rubble', 'unsold-canvas', 'lamp-demon', 'wawel-dragon', 'rose'];
 const AURAS: Record<string, Rule> = {
   fifer: (s, t, g) => mine(s, t, g) * here(s, t, g) * +(printed(t) === 1),
   lacemaker: (s, t, g) => mine(s, t, g) * here(s, t, g),
@@ -22,7 +22,7 @@ const AURAS: Record<string, Rule> = {
   connoisseur: (s, t, g) => 2 * mine(s, t, g) * +(t.home !== t.owner),
   collector: (s, t, g) => 3 * mine(s, t, g) * +(printed(t) >= 5),
   'golden-helmet': (s, t, g) => mine(s, t, g) * (1 - here(s, t, g)),
-  pestilence: (s, t, g) => -2 * (1 - mine(s, t, g)) * here(s, t, g), 'sense-smell': (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
+  'sense-smell': (s, t, g) => -(1 - mine(s, t, g)) * here(s, t, g),
   'general-at-the-pass': (s, t, g) => 3 * mine(s, t, g) * +(t.moves > 0),
   second: (s, t, g) => mine(s, t, g) * t.fights,
   'the-infanta': (s, t, g) => 2 * mine(s, t, g) * +(printed(t) === 1),
@@ -49,7 +49,6 @@ function owed(g: Game, s: Card, t: Card): number {
 function once(g: Game, s: Card, t: Card, id: string): number {
   const n = AURAS[id](s, t, g);
   if (n >= 0) return n + 0;
-  if (CARDS[acts(t)].steady && !t.stone) return 0;
   if (g.s.rooms[t.room].open && g.s.rooms[t.room].def === 'white-church') return 0;
   return CARDS[acts(t)].defiant && !t.stone ? -n : n;
 }
@@ -157,10 +156,11 @@ describe('ongoing effects', () => {
     expect(given(g, con0, mineOnce)).toBe(0); // back with the player it started with
   });
 
-  it('holds at every step of matches between random decks', () => {
+  // A quarter of the matches each, so every part stays under the limit on a busy computer.
+  it.each([0, 1, 2, 3])('holds at every step of matches between random decks, part %i', (part) => {
     const pool = COLLECTION.map((d) => d.id), auras = [...Object.keys(AURAS), ...APES, 'grand-gallery', 'yuki-onna'], views: string[] = [];
     let events = 0, seen = 0;
-    for (let seed = 1; seed <= 140; seed++) {
+    for (let seed = 1 + part; seed <= 140; seed += 4) {
       const g0 = Game.create({ seed, decks: [blank, blank] });
       const deck = () => { const some = g0.shuffle(auras).slice(0, 5); return [...some, ...g0.shuffle(pool.filter((x) => !some.includes(x)))].slice(0, DECK_SIZE); };
       const g = Game.create({ seed, decks: [deck(), deck()], rooms: g0.shuffle(ROOM_LIST.map((r) => r.id)).slice(0, 3) }, true);
@@ -178,6 +178,6 @@ describe('ongoing effects', () => {
       } });
     }
     expect(views.slice(0, 5)).toEqual([]);
-    expect(events).toBeGreaterThan(3000); expect(seen).toBeGreaterThan(20000);
+    expect(events).toBeGreaterThan(750); expect(seen).toBeGreaterThan(5000);
   }, 60_000);
 });

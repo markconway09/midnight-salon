@@ -3,7 +3,7 @@ import { CARDS, PAINTINGS } from '../src/engine/cards';
 import { ARCHETYPES, STARTER_DECKS } from '../src/engine/decks';
 import { Game } from '../src/engine/game';
 import type { Archetype } from '../src/engine/types';
-import { actsOf, addPlace, appraise, BASE, BEAT, big, BOX, burn, buy, CHEER, cheer, CITIES, cityDone, crowds, drawnBy, EACH, empty, FAMOUS, hangAt, isFull, lasting, type Lot, mend, MEND_COST, mendCost, move, owned, type Painting, pass, PLACE_COST, placeCost, played, price, RARE, rehang, repaint, sell, takeDown, touch, TRAITS, traitText, travel, useTrait, WAITING, wants, worth, took } from '../src/ui/idle';
+import { actsOf, addPlace, appraise, arrange, BASE, BEAT, big, BOX, burn, buy, CHEER, cheer, CITIES, cityDone, crowds, drawnBy, EACH, empty, FAMOUS, hangAt, isFull, lasting, type Lot, mend, MEND_COST, mendCost, move, offered, owned, type Painting, pass, perSecond, PLACE_COST, placeCost, played, price, RARE, rehang, repaint, sell, takeDown, touch, TRAITS, traitText, travel, useTrait, WAITING, wants, worth, took } from '../src/ui/idle';
 import { MENDS } from '../src/ui/looks';
 import { type Museum, newMuseum } from '../src/ui/meta';
 
@@ -119,6 +119,11 @@ describe('the auction', () => {
     g.s.players[1].hand.shift(); g.s.rooms[0].line[1].push(c.uid); g.s.rooms[0].cards[1].push(c); c.room = 0;
     expect(played(g.s, 1).map((x) => x.id)).toEqual(id ? [id] : []); expect(played(g.s, 0)).toEqual([]);
   });
+  it('has the strongest painting you played too, once', () => {
+    const own = (id: string, power: number) => ({ ...lot(id, power), own: true });
+    expect(offered([lot(A, 3)], [lot(B, 2), lot(C, 9)])).toEqual([lot(A, 3), own(C, 9)]); expect(offered([lot(A, 3)], [])).toEqual([lot(A, 3)]); expect(offered([], [lot(B, 2)])).toEqual([own(B, 2)]);
+    expect(offered([lot(A, 3), lot(B, 1)], [lot(A, 5)])).toEqual([lot(B, 1), own(A, 5)]); expect(offered([lot(A, 7)], [lot(A, 5)])).toEqual([lot(A, 7)]);
+  });
 });
 
 describe('the wall', () => {
@@ -132,6 +137,15 @@ describe('the wall', () => {
     const a = hung(A, 0), b: Painting = { ...hung(B, 0), hung: false }, m = museum(a, hung(C, 0, 'Echo')); m.depot = [b];
     expect(hangAt(m, b, 0, NOW), 'new, beside an Unveil painting').toBe(8); expect(m.up[0]).toBe(b); expect(m.depot).toEqual([a]); expect(b.until).toBe(NOW + 8 * HOUR);
     takeDown(m, b); expect(hangAt(m, b, 0, NOW), 'not new any more').toBe(0);
+  });
+  it('finds the arrangement that draws the most, and nothing more the second time', () => {
+    const find = (m: Museum) => { const g = arrange(m, NOW); for (;;) { const x = g.next(); if (x.done) return x.value!; } }, by = (...tags: Archetype[]) => PAINTINGS.find((c) => c.tags.length === tags.length && tags.every((x) => c.tags.includes(x)))!.id;
+    // One that draws four times its crowd while nothing hangs beside it is worth two empty places.
+    const big = hung(by('Solitude'), 9, 'Solitude'), m = museum(hung(by('Blight'), 1, 'Blight'), big, hung(by('Embers'), 1, 'Embers')), was = crowds(m, NOW).all, got = find(m);
+    expect(got.changed).toBe(true); expect(crowds(m, NOW).all).toBeCloseTo(was + got.more); expect([m.up[0], m.up[2]]).toContain(big); expect(m.up[1]).toBeNull(); expect([...m.up, ...m.depot].filter(Boolean)).toHaveLength(3);
+    expect(find(m)).toEqual({ more: 0, changed: false });
+    // It doesn't touch a wall you've changed in the meantime.
+    const k = museum(null); k.depot = [hung(A, 5)]; const g = arrange(k, NOW); g.next(); hangAt(k, k.depot[0], 0, NOW); let x = g.next(); while (!x.done) x = g.next(); expect(x.value).toBeNull();
   });
   it('lets you choose one ability, and two in Rome', () => {
     const c = PAINTINGS.find((x) => x.tags.length > 1)!, p = hung(c.id, 0, c.tags[0]), m = museum(p); useTrait(m, p, c.tags[1]); expect(p.use).toEqual([c.tags[1]]);
@@ -149,9 +163,12 @@ describe('rivals and cities', () => {
     const m = museum(hung(A, 0)); m.door = ['echo']; expect(cheer(m, false, 'echo', NOW)).toEqual({ minutes: CHEER, gathered: 0, beaten: 'echo' }); expect(m.door).toEqual([]);
     expect(cheer(m, false, 'echo', NOW).beaten).toBe(''); expect(m.beaten).toEqual(['echo']); expect(each(m)[0]).toBeCloseTo(10 * (1 + FAMOUS / 100) * 2);
   });
-  it('moves with one painting, and leaves the rest of the wall and the soldi behind', () => {
-    const a = hung(A, 5, undefined, { fixed: 3, fame: 20 }), b = hung(B, 5), c = hung(C, 5, undefined, { fixed: 2 }), m = museum(a, b); m.depot = [c]; m.soldi = 99; expect(travel(m, a, NOW)).toBe(false);
-    m.visitors = CITIES[0].visitors; m.beaten = STARTER_DECKS.slice(0, CITIES[0].rivals).map((d) => d.id); expect(cityDone(m)).toBe(true); expect(travel(m, a, NOW)).toBe(true);
-    expect(m).toMatchObject({ city: 1, soldi: 0, visitors: 0, past: [{ city: 0, ids: [B] }] }); expect(m.up).toEqual([a]); expect(a).toMatchObject({ fixed: 3 }); expect(a.fame).toBeUndefined(); expect(m.depot).toEqual([c]); expect(c.fixed).toBe(0); expect(m.beaten).toHaveLength(CITIES[0].rivals);
+  it('moves with one painting, sells all the others, and leaves the soldi behind', () => {
+    const a = hung(A, 5, undefined, { fixed: 3, fame: 20 }), b = hung(B, 5), c = hung(C, 5, undefined, { fixed: 2 }), m = museum(a, b); m.depot = [c]; m.soldi = 99; expect(travel(m, a, NOW)).toBeNull();
+    m.visitors = CITIES[0].visitors; m.beaten = STARTER_DECKS.slice(0, CITIES[0].rivals).map((d) => d.id); expect(cityDone(m)).toBe(true); expect(travel(m, a, NOW)).toEqual({ florins: worth(b) + worth(c) });
+    // 99 soldi are good for 9 seconds in Berlin. Later cities ask for more, as much as more people come there.
+    expect(CITIES.slice(0, -1).map(perSecond)).toEqual([10, 150, 1_200, 10_000, 70_000]);
+    expect(m.triple).toBe(NOW + 9_000); expect(crowds(m, NOW).all).toBeCloseTo(3 * crowds(m, NOW + 9_000).all);
+    expect(m).toMatchObject({ city: 1, soldi: 0, visitors: 0, past: [{ city: 0, ids: [B] }] }); expect(m.up).toEqual([a]); expect(a).toMatchObject({ fixed: 3 }); expect(a.fame).toBeUndefined(); expect(m.depot).toEqual([]); expect(m.beaten).toHaveLength(CITIES[0].rivals);
   });
 });

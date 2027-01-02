@@ -38,6 +38,8 @@ export interface RoomDef {
   freezes?: boolean;
   /** Cards that cost this much or more can't be played here. */
   bars?: number;
+  /** Only cards that cost as much as the number of the hour can be played here. */
+  marches?: boolean;
   /** Cards each side may play here in one hour. */
   limit?: number;
   /** No card can be played here in this hour. Both players hear of it when the hour before starts. */
@@ -57,6 +59,8 @@ export interface RoomDef {
   /** The Power each side has here counts in the other rooms too. */
   lends?: boolean;
   spaces?: number;
+  /** No card here counts for more Power than this. */
+  caps?: number;
 }
 
 const list: RoomDef[] = [];
@@ -95,7 +99,7 @@ room('starry-village', 'The Starry Village', 'At the start of each hour, whoever
   onStart: (g, r) => { const w = g.winning(r); if (w !== null) g.light(w, 1); },
 });
 room('isle-of-the-dead', 'Isle of the Dead', 'When your card is discarded or destroyed, a Shade with its Power arrives on your side here. A lost Shade brings no other.', {
-  onLost: (g, r, c) => { if (c.def === 'shade') return; const x = g.make(c.owner, 'shade'); x.mod = g.raw(c); g.arrive(c.owner, x, r); },
+  onLost: (g, r, c) => { if (c.def === 'shade') return; const x = g.make(c.owner, 'shade'); g.imbue(x, g.raw(c)); g.arrive(c.owner, x, r); },
 });
 room('erupting-mountain', 'The Erupting Mountain', 'At the end of hour 3, every card here is destroyed.', {
   due: 3, onHour: (g, r) => {
@@ -140,7 +144,7 @@ room('mirror-bar', 'The Mirror Bar', 'At the end of hour 5, copies of the strong
   due: 5, onHour: (g, r) => { for (const s of sides) for (const c of g.strongest(g.at(r, s))) g.arrive(s, g.copyOf(c, s), r); },
 });
 room('playground', 'The Playground', 'When this room opens, both players get two random 1-Cost cards.', {
-  onOpen: (g) => { for (const s of sides) for (let i = 0; i < 2; i++) g.give(s, g.pick(g.oneCosts())!); },
+  onOpen: (g) => { for (const s of sides) for (let i = 0; i < 2; i++) g.give(s, g.pick(g.ofCost(1))!); },
 });
 room('sea-of-ice', 'The Sea of Ice', 'Whoever has fewer cards here has +4 Power.', {
   side: (g, r, s) => (g.count(r, s) < g.count(r, other(s)) ? 4 : 0),
@@ -262,6 +266,12 @@ room('arena', 'The Arena', 'At the end of each hour, all cards here **duel**. Th
     for (const c of lost) if (c.room === r) g.destroy(c);
   },
 });
+
+room('beech-grove', 'The Beech Grove', 'Cards here have +2 Power while another card on their side here has the same Cost.', {
+  power: (g, r, c) => (g.at(r, c.owner).some((x) => x.uid !== c.uid && g.price(x) === g.price(c)) ? 2 : 0),
+});
+room('still-lake', 'The Still Lake', 'No card here counts for more than 6 Power.', { caps: 6 });
+room('venice', 'Procession in Venice', 'You can only play a card here if its Cost is the number of the hour.', { marches: true });
 
 export const ROOM_LIST: RoomDef[] = list;
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(list.map((r) => [r.id, r]));

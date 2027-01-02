@@ -9,6 +9,7 @@ export const KEYWORDS: Record<string, { mark?: IconName; says: string }> = {
   'Hour’s start': { mark: 'start', says: 'Happens at the start of every hour while the card is on the table.' },
   'Hour’s end': { mark: 'hour', says: 'Happens at the end of every hour while the card is on the table.' },
   Touch: { mark: 'touch', says: 'From the hour after you play this card, select it and press Touch. It works once per match.' },
+  Trap: { mark: 'trap', says: 'The card stays face down when you play it. From the next hour it turns over and does this, once, when your opponent does what it waits for. If that never happens, it turns over after the last hour and only counts its Power. If another effect puts it on the table face up, it still works.' },
   Commission: { mark: 'commission', says: 'A goal that counts up while the card is on the table. Finish it to get the reward.' },
   Reward: { mark: 'coin', says: 'What you get at the end of the hour in which the Commission is finished, if the card is still on the table.' },
   Gather: { mark: 'gather', says: 'The Wild Hunt joins your hand with that much Power. If you already have one, every copy gains that much instead and can move next hour.' },
@@ -23,19 +24,19 @@ export const KEYWORDS: Record<string, { mark?: IconName; says: string }> = {
   Bury: { mark: 'bury', says: 'The top card of your deck goes to your lost pile. It counts as discarded.' },
   Exhume: { mark: 'exhume', says: 'A lost card comes back to the table and uses its Unveil again. It keeps any Power it gained or lost.' },
   Drink: { mark: 'drink', says: 'The card takes that much Power from the strongest enemy card in its room, or from the cards its text names, and keeps it.' },
-  'Face down': { mark: 'veil', says: 'The card has no Power and does nothing yet, and only its owner knows what it is. It still counts as a card in its room. It’s turned over when the last hour is done, in the order the cards were played.' },
+  'Face down': { mark: 'veil', says: 'Only its owner knows what the card is. It has no Power yet, and nothing can destroy, move or change it, but it counts as a card in its room. It’s turned over at the end of the last hour.' },
   'Raise the stakes': { mark: 'coin', says: 'Press the coins during a match to double what it’s worth. You can do it once.' },
 };
 /** The same words in the middle of a sentence. */
 const PLAIN: [RegExp, string][] = [
-  [/Unveils?/, 'Unveil'], [/On Display/, 'On Display'], [/Hour’s start/, 'Hour’s start'], [/Hour’s end/, 'Hour’s end'], [/Touch/, 'Touch'], [/Commissions?/, 'Commission'], [/Gather/, 'Gather'],
+  [/Unveils?/, 'Unveil'], [/On Display/, 'On Display'], [/Hour’s start/, 'Hour’s start'], [/Hour’s end/, 'Hour’s end'], [/Touch/, 'Touch'], [/(?<!Bird )Traps?/, 'Trap'], [/Commissions?/, 'Commission'], [/Gather/, 'Gather'],
   [/Sketch(?:es)?/, 'Sketches'], [/[Bb]anished/, 'Banished'], [/(?:with|have) no abilities/, 'No abilities'], [/to stone/, 'Stone'], [/[Rr]epaint(?:s|ed)?/, 'Repaint'], [/[Dd]istorted/, 'Distorted'], [/[Dd]istorts?/, 'Distort'],
-  [/raised the stakes/, 'Raise the stakes'], [/[Dd]uel(?:s|led)?/, 'Duel'], [/[Bb]ur(?:y|ies|ied)/, 'Bury'], [/[Ee]xhumed?/, 'Exhume'], [/[Dd]rinks?/, 'Drink'], [/face down/, 'Face down'],
+  [/raised the stakes/, 'Raise the stakes'], [/[Dd]uel(?:s|led)?/, 'Duel'], [/[Bb]ur(?:y|ies|ied)/, 'Bury'], [/[Ee]xhum(?:ed?|ing)/, 'Exhume'], [/[Dd]rinks?/, 'Drink'], [/face down/, 'Face down'],
 ];
 /** And in Spanish, where a verb can have its object stuck to it. */
 const PLAIN_ES: [RegExp, string][] = [
-  [/Desvelos?/, 'Unveil'], [/[Ee]n exposición/, 'On Display'], [/[Ii]nicio de hora/, 'Hour’s start'], [/[Ff]in de hora/, 'Hour’s end'], [/Toques?/, 'Touch'], [/Encargos?/, 'Commission'], [/Recompensa/, 'Reward'],
-  [/[Rr]eún(?:e|es|en)/, 'Gather'], [/Bocetos?/, 'Sketches'], [/[Dd]esterrad[oa]s?|[Dd]estierr(?:a|as|an)/, 'Banished'], [/sin habilidades/, 'No abilities'], [/[Pp]etrific(?:a|as|an|ar|ad[oa]s?)/, 'Stone'],
+  [/Desvelos?/, 'Unveil'], [/[Ee]n exposición/, 'On Display'], [/[Ii]nicio de hora/, 'Hour’s start'], [/[Ff]in de hora/, 'Hour’s end'], [/Toques?/, 'Touch'], [/Trampas?/, 'Trap'], [/Encargos?/, 'Commission'], [/Recompensa/, 'Reward'],
+  [/[Rr]eún(?:e|es|en)|Reunir/, 'Gather'], [/Bocetos?/, 'Sketches'], [/[Dd]esterrad[oa]s?|[Dd]estierr(?:a|as|an)/, 'Banished'], [/sin habilidades/, 'No abilities'], [/[Pp]etrific(?:a|as|an|ar|ad[oa]s?)/, 'Stone'],
   [/[Rr]epint(?:a|as|an|ar|e|ad[oa]s?|arl[oa]s?)|[Rr]epínt(?:al[oa]s?)/, 'Repaint'], [/[Tt]rastocad[oa]s?/, 'Distorted'], [/[Tt]rast(?:oca|ocas|ocan|ocar|oque|ocarl[oa]s?|ócal[oa]s?)/, 'Distort'],
   [/subido la apuesta/, 'Raise the stakes'], [/[Dd]uelos?/, 'Duel'], [/[Ee]ntierr(?:a|as|an)|[Ee]nterr(?:ar|ad[oa]s?)/, 'Bury'], [/[Ee]xhum(?:a|as|an|ar|es?|en|arl[oa]s?|ad[oa]s?)|[Ee]xhúmal[oa]s?/, 'Exhume'], [/Beber|[Bb]eb(?:e|es|en)/, 'Drink'], [/boca abajo/, 'Face down'],
 ];
